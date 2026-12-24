@@ -1,0 +1,132 @@
+import { clamp, ramp, track, type Key } from "@/lib/math"
+
+/**
+ * The flight plan: where the rocket, camera, sky and planets are at a given flight clock.
+ * Pure numbers only. Frame n spans clock n..n+1 and its caption is fully visible n+0.2..n+0.8.
+ *
+ * Units: the stack stands with its engines at y = 0. The booster is 7 tall, the ship on top runs
+ * from 7.6 to 11.2. The rocket never leaves the origin; the world moves past it.
+ */
+export const CLOCK = { ignition: 1, liftoff: 1.95, cloudTop: 3.9, staging: 8.95, pitchOver: 12.7, dark: 18.42, touchdown: 19.3 }
+
+type Shot = {
+    at: number
+    /** Orbit around the focus point, in degrees, and the distance from it. */
+    az: number; el: number; dist: number
+    /** Height of the focus point on the rocket. */
+    focus: number
+    /** Where the focus lands on screen, -1..1 from the centre, for wide and for tall screens. */
+    wide: readonly [x: number, y: number]
+    tall: readonly [x: number, y: number]
+}
+
+const SHOTS: readonly Shot[] = [
+    { at: 0, az: -24, el: 1, dist: 27, focus: 5.6, wide: [0.42, 0], tall: [0.1, 0.24] },
+    { at: 0.7, az: -16, el: 0, dist: 23, focus: 5.2, wide: [0.4, 0], tall: [0.1, 0.24] },
+    { at: 1.4, az: 16, el: -34, dist: 3.1, focus: -0.05, wide: [0, 0.4], tall: [0, 0.34] },
+    { at: 1.8, az: 27, el: -29, dist: 3.7, focus: 0, wide: [0, 0.4], tall: [0, 0.34] },
+    { at: 2.5, az: 14, el: -2, dist: 42, focus: 5.4, wide: [0, 0.4], tall: [0, 0.4] },
+    { at: 3.5, az: -26, el: 8, dist: 17, focus: 8, wide: [0.46, 0], tall: [0.2, 0.42] },
+    { at: 4.5, az: -44, el: 13, dist: 15, focus: 8, wide: [0.44, 0], tall: [0.2, 0.42] },
+    { at: 5.5, az: -14, el: 21, dist: 33, focus: 3.5, wide: [0.44, 0], tall: [0.25, 0.42] },
+    { at: 6.5, az: 24, el: 25, dist: 15, focus: 7.6, wide: [0.46, 0], tall: [0.25, 0.42] },
+    { at: 7.5, az: 58, el: 31, dist: 11, focus: 8.6, wide: [0.46, 0.05], tall: [0.25, 0.44] },
+    { at: 8.5, az: 28, el: 27, dist: 31, focus: 4, wide: [0.44, 0.12], tall: [0.2, 0.36] },
+    { at: 9.5, az: 4, el: 37, dist: 21, focus: 7, wide: [0.42, 0.2], tall: [0.2, 0.5] },
+    { at: 10.5, az: -30, el: 34, dist: 13, focus: 9, wide: [0.46, 0.05], tall: [0.2, 0.48] },
+    { at: 11.5, az: -12, el: 12, dist: 4.6, focus: 10, wide: [0.5, 0], tall: [0.2, 0.46] },
+    { at: 12.5, az: -40, el: 30, dist: 11, focus: 9.3, wide: [0.46, 0.05], tall: [0.1, 0.5] },
+    { at: 13.5, az: 0, el: 5, dist: 14, focus: 9.4, wide: [-0.12, -0.56], tall: [0, -0.5] },
+    { at: 13.74, az: 0, el: 5, dist: 14, focus: 9.4, wide: [-0.12, -0.56], tall: [0, -0.5] },
+    { at: 14.3, az: 0, el: 3, dist: 46, focus: 9.4, wide: [0, 0], tall: [0, 0] },
+    { at: 15.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
+    { at: 16.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
+    { at: 17.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
+    { at: 18.3, az: 0, el: 4, dist: 46, focus: 9.4, wide: [0.1, 0], tall: [0, 0.1] },
+    { at: 18.46, az: -34, el: 9, dist: 34, focus: 9, wide: [0.3, 0.3], tall: [0.1, 0.4] },
+    { at: 19.3, az: -20, el: 5, dist: 15, focus: 8.6, wide: [0.42, -0.12], tall: [0.12, 0.32] },
+    { at: 20, az: -8, el: 4, dist: 13.5, focus: 8.6, wide: [0.42, -0.12], tall: [0.12, 0.32] },
+]
+
+const column = (pick: (shot: Shot) => number): Key[] => SHOTS.map((shot) => [shot.at, pick(shot)])
+const CAMERA = {
+    az: column((s) => s.az), el: column((s) => s.el), dist: column((s) => Math.log(s.dist)), focus: column((s) => s.focus),
+    wideX: column((s) => s.wide[0]), wideY: column((s) => s.wide[1]),
+    tallX: column((s) => s.tall[0]), tallY: column((s) => s.tall[1]),
+}
+
+export function cameraAt(clock: number, tall: boolean) {
+    return {
+        az: track(CAMERA.az, clock),
+        el: track(CAMERA.el, clock),
+        // A tall screen is narrow, so step back a little to keep the same width in view.
+        dist: Math.exp(track(CAMERA.dist, clock)) * (tall ? 1.25 : 1),
+        focus: track(CAMERA.focus, clock),
+        x: track(tall ? CAMERA.tallX : CAMERA.wideX, clock),
+        y: track(tall ? CAMERA.tallY : CAMERA.wideY, clock),
+    }
+}
+
+/** How far the ground has dropped away under the rocket. */
+const CLIMB: Key[] = [[1.95, 0], [2.2, 2], [2.5, 11], [3, 60], [3.5, 120], [4, 200]]
+/** Height above the Earth globe once it takes over from the launch site. */
+const ORBIT: Key[] = [[3.6, 34], [5.5, 46], [8.5, 72], [10.5, 104], [12.5, 140], [13.5, 200]]
+const THROTTLE: Key[] = [[1, 0], [1.25, 0.55], [1.9, 1], [8.75, 1], [8.9, 0], [9.2, 0], [9.5, 0.8], [12.6, 0.8], [13, 0.35], [18, 0.3], [18.5, 0.9], [19.2, 0.55], [19.3, 0]]
+/** The Moon's centre on a wide screen (-1..1) and its radius as a share of half the screen height. */
+const MOON_X: Key[] = [[12.6, 1.2], [13.5, 0.76], [15.5, 0.82], [17.8, 0.86], [18.3, 0.1]]
+const MOON_Y: Key[] = [[12.6, -0.2], [13.5, -0.45], [14.5, -0.6], [16.6, -0.64], [17.4, -0.48], [17.8, -0.46], [18.3, -0.35]]
+const MOON_SIZE: Key[] = [[12.6, 0.06], [13.5, 0.09], [15.5, 0.17], [17.6, 0.34], [17.85, 0.44], [18.3, 1.35]]
+
+export function flightAt(clock: number) {
+    const landed = clock >= CLOCK.dark
+    return {
+        /** Which set is on stage. The swap happens while the veil is fully dark. */
+        onMoon: landed,
+        veil: ramp(clock, 18.24, 18.4) * (1 - ramp(clock, 18.46, 18.7)),
+        climb: track(CLIMB, clock),
+        orbit: track(ORBIT, clock),
+        launchSite: clock < 3.7,
+        throttle: track(THROTTLE, clock),
+        ignition: ramp(clock, CLOCK.ignition, 1.8),
+        /** The pad's smoke keeps rolling out after the rocket has gone. */
+        smoke: clamp((clock - 1.05) / 1.9),
+        /** 0 at sea level, 1 in vacuum: the plume widens and turns blue. */
+        vacuum: ramp(clock, 4, 9),
+        /** 1 = full atmosphere overhead, 0 = black sky. */
+        air: 1 - ramp(clock, 3.2, 8.2),
+        stars: ramp(clock, 5.5, 9.5),
+        separation: clamp((clock - CLOCK.staging) / 1.1),
+        /** 0 nose up, 1 nose pointing along the direction of travel. */
+        pitch: ramp(clock, CLOCK.pitchOver, 13.4) * (landed ? 0 : 1),
+        /** Sideways distance flown: slides the stars and hands the Earth off to the left. */
+        travel: clamp((clock - 12.9) / 5.4),
+        moonX: track(MOON_X, clock),
+        moonY: track(MOON_Y, clock),
+        moonSize: track(MOON_SIZE, clock),
+        legs: ramp(clock, 18.4, 18.95),
+        /** Height left above the landing site. */
+        descent: 60 * Math.pow(1 - clamp((clock - 18.4) / (CLOCK.touchdown - 18.4)), 2),
+        dust: ramp(clock, 18.95, 19.3),
+        dustSettle: ramp(clock, 19.35, 19.85),
+    }
+}
+export type Flight = ReturnType<typeof flightAt>
+
+const ALTITUDE: Key[] = [[1.95, 0], [2.5, 0.4], [3.5, 6], [4.5, 14], [5.5, 28], [6.5, 46], [7.5, 62], [8.5, 84], [9, 100], [10.5, 210], [12.5, 408], [13, 600]]
+const TO_MOON: Key[] = [[13, 384400], [14.5, 290000], [15.5, 200000], [16.5, 120000], [17.5, 52000], [18.3, 1800], [18.46, 60], [19.3, 0]]
+const LAYERS: readonly [until: number, name: string][] = [
+    [12, "Troposphere"], [50, "Stratosphere"], [85, "Mesosphere"], [99.5, "Edge of space"], [Infinity, "Thermosphere"],
+]
+
+/** The instrument readout: what the flight computer would show. */
+export function telemetryAt(clock: number): { label: string; value: string } {
+    if (clock < 1) return { label: "Launch pad", value: "Ready" }
+    if (clock < CLOCK.liftoff) return { label: "Launch pad", value: "Ignition" }
+    if (clock < 13) {
+        const km = track(ALTITUDE, clock)
+        return { label: LAYERS.find(([until]) => km < until)![1], value: `${km < 10 ? km.toFixed(1) : Math.round(km)} km` }
+    }
+    if (clock >= CLOCK.touchdown) return { label: "The Moon", value: "Landed" }
+    const km = track(TO_MOON, clock)
+    return { label: "To the Moon", value: `${(km > 5000 ? Math.round(km / 100) * 100 : Math.round(km)).toLocaleString("en-US")} km` }
+}

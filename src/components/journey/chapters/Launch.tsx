@@ -1,0 +1,23 @@
+import { portfolioData } from "@/lib/data"
+import { Chapter, Frame } from "../Frame"
+
+/** On the pad, ignition, lift-off: the name and the two lines of the headline. */
+export function Launch({ version, lastUpdated }: { version: string; lastUpdated: string }) {
+    const { name, headline } = portfolioData.personal
+    return (
+        <Chapter id="launch">
+            <Frame index={0} layout="low" motion="first">
+                <h1 className="jr-name">{name}</h1>
+                <div className="jr-actions">
+                    <a className="jr-button" href="/resume.pdf" target="_blank" rel="noopener noreferrer">View Resume</a>
+                    <p className="jr-stamp">v{version}<br />Updated {lastUpdated}</p>
+                </div>
+            </Frame>
+            {headline.map((line, i) => (
+                <Frame key={line} index={i + 1} layout="lower">
+                    <p className="jr-line">{line}</p>
+                </Frame>
+            ))}
+        </Chapter>
+    )
+}

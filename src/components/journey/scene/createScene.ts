@@ -1,0 +1,308 @@
+import * as THREE from "three"
+import { ease, mix, ramp } from "@/lib/math"
+import { COURSE, headingAt, shipAt } from "../course"
+import { cameraAt, flightAt } from "../flight"
+import { createAsteroids } from "./asteroids"
+import { seeded } from "./noise"
+import { createEarth, createMoon } from "./planets"
+import { PuffField } from "./puffs"
+import { createRocket, FOOT_LEVEL, SHIP_CENTRE } from "./rocket"
+import { createLandingSite, createLaunchSite } from "./sites"
+import { createSky, createStarfield } from "./sky"
+import { glowTexture, puffTexture } from "./textures"
+
+const FOV = 34
+/** Low morning sun from the left, a little in front of the rocket. */
+const SUN = new THREE.Vector3(-0.78, 0.36, 0.5).normalize()
+const EARTH_RADIUS = 400
+
+/** A dark studio with strip lights: gives the hull and engines long, soft reflections. */
+function studioEnvironment(renderer: THREE.WebGLRenderer) {
+    const studio = new THREE.Scene()
+    studio.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: "#1b2434", side: THREE.BackSide })))
+    const strip = (color: string, power: number, w: number, h: number, x: number, y: number, z: number) => {
+        const light = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }))
+        light.position.set(x, y, z)
+        light.lookAt(0, 0, 0)
+        studio.add(light)
+    }
+    strip("#fff0dc", 9, 3.4, 22, -13, 2, 5)
+    strip("#a9c4ff", 5, 2, 22, 13, 1, -5)
+    strip("#ffffff", 2.2, 9, 9, 0, 15, 2)
+    strip("#ffb27a", 1.3, 16, 4, 4, -10, 10)
+    const generator = new THREE.PMREMGenerator(renderer)
+    const texture = generator.fromScene(studio, 0.03).texture
+    generator.dispose()
+    return texture
+}
+
+export type JourneyScene = {
+    ready: Promise<void>
+    resize(width: number, height: number, pixelRatio: number): void
+    /** Paints one frame. `time` drives flames and drift; the clock drives everything else. */
+    render(clock: number, time: number): void
+    dispose(): void
+}
+
+export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyScene {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" })
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFShadowMap
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 3000)
+    scene.environment = studioEnvironment(renderer)
+    const fog = new THREE.FogExp2("#000", 0)
+    scene.fog = fog
+
+    const loader = new THREE.TextureLoader()
+    const loads: Promise<void>[] = []
+    const load = (url: string, color: boolean) => {
+        const texture = new THREE.Texture()
+        if (color) texture.colorSpace = THREE.SRGBColorSpace
+        texture.wrapS = THREE.RepeatWrapping
+        texture.anisotropy = 8
+        loads.push(loader.loadAsync(url).then((loaded) => {
+            texture.image = loaded.image
+            texture.needsUpdate = true
+        }))
+        return texture
+    }
+
+    const puff = puffTexture(), glow = glowTexture()
+    const sky = createSky(renderer, SUN, small)
+    const stars = createStarfield(small ? 1200 : 4600)
+    const rocket = createRocket(glow)
+    const launchSite = createLaunchSite(glow)
+    const landingSite = createLandingSite(small)
+    const earth = createEarth(load("/journey/earth.webp", true), load("/journey/clouds.webp", false), SUN)
+    const moon = createMoon(load("/journey/moon.webp", true), load("/journey/moon-height.webp", false))
+    const asteroids = createAsteroids(small)
+    const moonFrame = new THREE.Group().add(moon)
+    scene.add(asteroids.group, sky.dome, stars.points, rocket.stack, launchSite, landingSite, earth.group, moonFrame)
+
+    const sun = new THREE.DirectionalLight("#fff", 3)
+    sun.castShadow = true
+    sun.shadow.mapSize.setScalar(small ? 1024 : 2048)
+    Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 16, bottom: -14, near: 1, far: 120 })
+    sun.shadow.bias = -0.0006
+    sun.shadow.normalBias = 0.02
+    const fill = new THREE.HemisphereLight("#7fa3d8", "#3a3026", 0.6)
+    scene.add(sun, sun.target, fill)
+
+    // Weather: launch smoke, a cloud deck to break through, and dust for the landing.
+    const smoke = new PuffField(small ? 110 : 190, puff), deck = new PuffField(small ? 150 : 260, puff), dust = new PuffField(small ? 60 : 110, puff)
+    smoke.mesh.renderOrder = 2
+    deck.mesh.renderOrder = 1
+    dust.mesh.renderOrder = 3
+    scene.add(smoke.mesh, deck.mesh, dust.mesh)
+    const scatter = (count: number, seed: number) => {
+        const random = seeded(seed)
+        return Array.from({ length: count }, () => ({ a: random(), b: random(), c: random(), d: random(), e: random() }))
+    }
+    const smokeSeeds = scatter(smoke.count, 5), dustSeeds = scatter(dust.count, 8)
+    // Far clouds first, so nearer ones blend over them.
+    const deckSeeds = scatter(deck.count, 21).map((s) => ({ ...s, far: 6 + Math.pow(s.b, 0.62) * 420 })).sort((p, q) => q.far - p.far)
+
+    const colors = {
+        zenith: [new THREE.Color("#24508f"), new THREE.Color("#1b4a96"), new THREE.Color("#04103a")],
+        horizon: [new THREE.Color("#c9835d"), new THREE.Color("#7ba4d6"), new THREE.Color("#2b62b8")],
+        glow: [new THREE.Color("#e0703a"), new THREE.Color("#4b5a72"), new THREE.Color("#10264a")],
+        smoke: ["#8a7468", "#1d1a22", "#f3d9c4", "#4c4550"].map((hex) => new THREE.Color(hex)),
+        sun: [new THREE.Color("#ffc793"), new THREE.Color("#fff4e2")],
+    }
+    const between = (out: THREE.Color, [a, b, c]: THREE.Color[], t: number) => (t < 1 ? out.copy(a).lerp(b, t) : out.copy(b).lerp(c, t - 1))
+    const sunView = new THREE.Vector3(), focus = new THREE.Vector3(), turn = new THREE.Euler(), spot = new THREE.Vector3()
+    const size = { width: 1, height: 1 }
+
+    function placeCamera(clock: number, time: number, shake: number) {
+        const tall = size.width / size.height < 0.9
+        const shot = cameraAt(clock, tall)
+        const az = THREE.MathUtils.degToRad(shot.az + Math.sin(time * 0.21) * 0.7), el = THREE.MathUtils.degToRad(shot.el + Math.sin(time * 0.17) * 0.35)
+        focus.set(0, shot.focus, 0)
+        camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(shot.dist).add(focus)
+        camera.lookAt(focus)
+        camera.position.x += Math.sin(time * 71) * shake
+        camera.position.y += Math.sin(time * 89) * shake
+        // Shift the picture, not the camera, so the rocket keeps its perspective beside the text.
+        camera.setViewOffset(size.width, size.height, (-shot.x * size.width) / 2, (shot.y * size.height) / 2, size.width, size.height)
+        camera.updateMatrixWorld()
+        return { shot, tall }
+    }
+
+    function render(clock: number, time: number) {
+        const flight = flightAt(clock)
+        const rumble = flight.throttle * (1 - ramp(clock, 2.4, 4)) * 0.012
+        const { shot, tall } = placeCamera(clock, time, rumble)
+        sunView.copy(SUN).transformDirection(camera.matrixWorldInverse)
+
+        // Sky: sunrise, then clear blue, then thin air giving way to the galaxy.
+        const phase = ramp(clock, 2, 3.8) + ramp(clock, 4, 7)
+        between(sky.uniforms.uZenith.value, colors.zenith, phase)
+        between(sky.uniforms.uHorizon.value, colors.horizon, phase)
+        between(sky.uniforms.uGlow.value, colors.glow, phase)
+        sky.uniforms.uAir.value = flight.onMoon ? 0 : flight.air
+        sky.uniforms.uStars.value = flight.onMoon ? 0.5 : flight.stars * mix(0.55, 1.25, ramp(clock, 12.6, 14))
+        sky.uniforms.uTurn.value = flight.travel * 0.07
+        stars.uniforms.uAlpha.value = flight.onMoon ? 0.6 : flight.stars
+        stars.uniforms.uTravel.value = flight.travel * 900 + (flight.onMoon ? 0 : time * 1.6 * flight.pitch)
+        stars.uniforms.uTime.value = time
+        stars.uniforms.uCentre.value.copy(camera.position)
+        stars.points.visible = flight.stars > 0
+        // Same mix as the sky's own horizon, so distant ground melts into it.
+        fog.color.copy(sky.uniforms.uGlow.value).multiplyScalar(0.5).add(sky.uniforms.uHorizon.value)
+        fog.density = flight.launchSite ? 0.0075 : 0
+
+        sun.color.copy(colors.sun[0]).lerp(colors.sun[1], ramp(clock, 2, 5))
+        sun.intensity = flight.onMoon ? 4.4 : mix(3, 3.8, 1 - flight.air)
+        sun.target.position.set(0, flight.onMoon ? 8 : 4, 0)
+        sun.position.copy(SUN).multiplyScalar(60).add(sun.target.position)
+        fill.intensity = flight.onMoon ? 0.05 : mix(0.12, 0.75, flight.air)
+        scene.environmentIntensity = flight.onMoon ? 0.4 : mix(0.5, 0.75, flight.air)
+
+        // In the asteroid belt the camera holds still and the ship flies its course across the picture.
+        const weaving = clock > COURSE.from && !flight.onMoon
+        rocket.update(time, flight, weaving ? headingAt(clock, tall, camera.aspect) : 0)
+        rocket.stack.position.set(Math.sin(time * 63) * rumble * 0.4, 0, 0)
+        const place = (out: THREE.Vector3, at: readonly [number, number], depth: number) => placeOnScreen(out, at, shot, depth)
+        if (weaving) {
+            const { x, y } = shipAt(clock, tall)
+            place(rocket.stack.position, [x, y + Math.sin(time * 0.9) * 0.008], shot.dist)
+            rocket.stack.position.y -= SHIP_CENTRE
+        }
+        asteroids.update(clock, time, tall, shot.dist, place)
+
+        launchSite.visible = flight.launchSite
+        launchSite.position.y = -flight.climb
+        updateSmoke(flight, time)
+        updateDeck(clock, flight.climb, time)
+
+        earth.group.visible = clock > 3.6
+        if (earth.group.visible) {
+            earth.uniforms.uTime.value = time
+            earth.uniforms.uAir.value = flight.onMoon ? 0 : flight.air
+            earth.uniforms.uHaze.value.copy(sky.uniforms.uGlow.value).multiplyScalar(0.5).add(sky.uniforms.uHorizon.value).multiplyScalar(flight.air)
+            if (flight.onMoon) {
+                // Seen from the landing site: a small, full Earth above the horizon.
+                earth.uniforms.uAlpha.value = 1
+                placeOnScreen(earth.group.position, tall ? [-0.42, 0.72] : [-0.12, 0.62], shot, 900)
+                earth.group.scale.setScalar(tall ? 26 : 40)
+            } else {
+                earth.uniforms.uAlpha.value = ramp(clock, 3.6, 4.6)
+                const leave = ease((clock - 12.8) / 1.9)
+                earth.group.position.set(-1050 * leave, -(EARTH_RADIUS + flight.orbit) + 190 * leave, -760 * leave)
+                earth.group.scale.setScalar(EARTH_RADIUS)
+                earth.group.visible = leave < 1
+            }
+        }
+
+        moonFrame.visible = clock > 12.6 && !flight.onMoon
+        if (moonFrame.visible) {
+            const depth = 1200, wide = [flight.moonX, flight.moonY] as const
+            placeOnScreen(moonFrame.position, tall ? [flight.moonX * 0.85, mix(0.7, flight.moonY, ramp(clock, 17.8, 18.3))] : wide, shot, depth)
+            moon.scale.setScalar(flight.moonSize * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * depth * (tall ? 0.6 : 1))
+            keepRound(moonFrame)
+            moon.quaternion.setFromEuler(turn.set(0.1, -1.75 + flight.travel * 0.35, 0)).premultiply(moonFrame.quaternion.clone().invert())
+        }
+
+        landingSite.visible = flight.onMoon
+        landingSite.position.y = FOOT_LEVEL - 0.03 - flight.descent
+        updateDust(flight, time)
+        renderer.toneMappingExposure = 1
+        renderer.render(scene, camera)
+    }
+
+    /** A wide lens stretches a ball near the edge of the picture; squash it by the same amount. */
+    function keepRound(frame: THREE.Object3D) {
+        const toward = camera.worldToLocal(spot.copy(frame.position)).normalize().clone()
+        const outward = new THREE.Vector3(toward.x, toward.y, 0)
+        if (outward.lengthSq() < 1e-6) return
+        outward.addScaledVector(toward, -outward.dot(toward)).normalize()
+        const across = new THREE.Vector3().crossVectors(toward, outward)
+        frame.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(outward, across.negate(), toward.clone().negate())).premultiply(camera.quaternion)
+        frame.scale.set(-toward.z, 1, 1)
+    }
+
+    /** Puts something far away at a point on screen (-1..1), undoing the shot's picture shift. */
+    function placeOnScreen(out: THREE.Vector3, [x, y]: readonly [number, number], shot: { x: number; y: number }, depth: number) {
+        const reach = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * depth
+        out.copy(camera.localToWorld(spot.set((x - shot.x) * reach * camera.aspect, (y - shot.y) * reach, -depth)))
+        return reach
+    }
+
+    function updateSmoke({ smoke: s, climb, launchSite: near, throttle }: ReturnType<typeof flightAt>, time: number) {
+        smoke.mesh.visible = near && s > 0
+        if (!smoke.mesh.visible) return
+        // Dark and fire-lit at ignition, paler once it rolls out into the morning light.
+        smoke.mesh.material.uniforms.uLit.value.copy(colors.smoke[0]).lerp(colors.smoke[2], ramp(s, 0.25, 0.75))
+        smoke.mesh.material.uniforms.uDark.value.copy(colors.smoke[1]).lerp(colors.smoke[3], ramp(s, 0.25, 0.75))
+        smokeSeeds.forEach((seed, i) => {
+            // Each puff leaves the trench in turn, rolls outward along the ground, then lifts.
+            const age = Math.max(0, s * 1.35 - seed.a * 0.6)
+            const reach = 1 - Math.exp(-age * 3.1)
+            const angle = seed.b * Math.PI * 2 + time * 0.012 * (seed.c - 0.5)
+            const out = (1.2 + seed.c * 27) * reach
+            const lift = -3.3 + (0.5 + seed.d * 6.5) * reach * (0.45 + (1 - seed.c) * 0.9)
+            const big = 1.4 + (3 + seed.e * 9) * reach
+            const alpha = Math.min(1, age * 9) * mix(0.95, 0.6, reach)
+            const heat = throttle * Math.exp(-out * 0.3) * 0.75 * Math.exp(-climb * 0.06)
+            smoke.set(i, Math.cos(angle) * out, lift - climb, Math.sin(angle) * out - 1.5, big, seed.e * 6.3 + age * 0.5, alpha, heat, 0.8 + seed.d * 0.3)
+        })
+        smoke.commit(sunView)
+    }
+
+    function updateDeck(clock: number, climb: number, time: number) {
+        const alpha = ramp(clock, 2.6, 3.1) * (1 - ramp(clock, 5.1, 6))
+        deck.mesh.visible = alpha > 0
+        if (!deck.mesh.visible) return
+        deck.tint("#fffaf2", "#7c93b8")
+        // The deck floats a fixed height above the ground, so the climb carries it down past the camera.
+        const level = 62 - Math.min(climb, 62) - ramp(clock, 3, 5.5) * 46
+        deckSeeds.forEach((seed, i) => {
+            const angle = seed.a * Math.PI * 2
+            const x = Math.cos(angle) * seed.far + ((time * 0.35) % 60) * 0.1, z = Math.sin(angle) * seed.far
+            const y = level + (seed.c - 0.5) * (9 + seed.far * 0.05)
+            deck.set(i, x, y, z, 13 + seed.d * 20 + seed.far * 0.2, seed.e * 6.3, alpha * (0.55 + seed.d * 0.4), 0, 0.9 + seed.c * 0.15)
+        })
+        deck.commit(sunView)
+    }
+
+    function updateDust({ onMoon, dust: d, dustSettle, descent }: ReturnType<typeof flightAt>, time: number) {
+        dust.mesh.visible = onMoon && d > 0 && dustSettle < 1
+        if (!dust.mesh.visible) return
+        dust.tint("#cfc8bf", "#4a4744")
+        dustSeeds.forEach((seed, i) => {
+            // No air on the Moon: dust flies out in a low, flat sheet and drops straight back.
+            const flow = (seed.a + time * 0.22) % 1, angle = seed.b * Math.PI * 2
+            const out = 0.9 + flow * (5 + seed.c * 13)
+            const alpha = d * (1 - dustSettle) * Math.sin(flow * Math.PI) * 0.5
+            dust.set(i, Math.cos(angle) * out, FOOT_LEVEL - descent + 0.12 + flow * seed.d * 1.1, Math.sin(angle) * out, 1.4 + flow * 4.4, seed.e * 6.3, alpha)
+        })
+        dust.commit(sunView)
+    }
+
+    return {
+        ready: Promise.all(loads).then(() => undefined),
+        resize(width, height, pixelRatio) {
+            size.width = width
+            size.height = height
+            renderer.setPixelRatio(pixelRatio)
+            renderer.setSize(width, height, false)
+            camera.aspect = width / height
+            stars.uniforms.uPixel.value = pixelRatio * (small ? 0.62 : 1)
+        },
+        render,
+        dispose() {
+            scene.traverse((object) => {
+                if (!(object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.Sprite)) return
+                object.geometry.dispose()
+                for (const material of [object.material].flat()) {
+                    for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose()
+                    material.dispose()
+                }
+            })
+            for (const texture of [puff, glow, scene.environment, sky.uniforms.uGalaxy.value]) texture?.dispose()
+            renderer.dispose()
+        },
+    }
+}
