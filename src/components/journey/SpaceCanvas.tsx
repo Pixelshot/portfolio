@@ -28,7 +28,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
         const reading = telemetryAt(planClock(shown))
         if (label.current && label.current.textContent !== reading.label) label.current.textContent = reading.label
         if (value.current && value.current.textContent !== reading.value) value.current.textContent = reading.value
-        if (count.current) showCount(count.current, countdownAt(shown))
+        if (count.current && scene.current) showCount(count.current, countdownAt(shown), scene.current.rocketEdge)
     }
 
     useEffect(() => {

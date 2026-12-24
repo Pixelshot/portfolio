@@ -1,6 +1,6 @@
 import type { RefObject } from "react"
 
-/** The big launch count over the pad. The 3D view sets its number, so the two never drift apart: see `showCount`. */
+/** The big launch count, right beside the rocket. The 3D view sets its number and its place: see `showCount`. */
 export function Countdown({ count }: { count: RefObject<HTMLParagraphElement | null> }) {
     return (
         <p className="jr-count" ref={count} aria-hidden="true">
@@ -10,7 +10,9 @@ export function Countdown({ count }: { count: RefObject<HTMLParagraphElement | n
     )
 }
 
-export function showCount(el: HTMLParagraphElement, count: number | null) {
+/** `edge` gives the left side of the rocket on screen. The count keeps next to it as the camera moves in. */
+export function showCount(el: HTMLParagraphElement, count: number | null, edge: () => number) {
+    if (count !== null) el.style.setProperty("--rocket", `${edge().toFixed(1)}px`)
     const on = count === null ? "" : count === 0 ? "zero" : "on"
     // At zero it bursts and fades by itself, so scrolling on must not call it back.
     if (el.dataset.count !== on) el.dataset.count = on

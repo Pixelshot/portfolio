@@ -61,13 +61,14 @@ html, body { background: #05070d; }
 }
 .jr-readout span:last-child { font-size: 19px; color: var(--ink); }
 
-/* The launch count, in the open sky beside the rocket. */
+/* The launch count, in the open sky right beside the rocket: --rocket is the left side of its hull. */
 .jr-count {
-  position: fixed; z-index: 1; top: calc(var(--bar) + 3.5vh); left: var(--edge); pointer-events: none;
+  position: fixed; z-index: 1; top: calc(var(--bar) + 3.5vh); left: 0; pointer-events: none; text-align: right;
+  transform: translateX(calc(var(--rocket, 60vw) - 100% - clamp(12px, 1.8vw, 30px)));
   opacity: 0; transition: opacity .35s ease; text-shadow: 0 0 40px rgb(5 8 16 / .35);
 }
 .jr-count span { display: block; font-family: var(--font-jetbrains-mono), monospace; font-size: clamp(13px, 1.3vw, 17px); }
-.jr-count b { display: block; width: max-content; transform-origin: 0 50%; font-size: clamp(64px, min(15vw, 20vh), 210px); font-weight: 700; line-height: .98; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.jr-count b { display: block; width: max-content; margin-left: auto; transform-origin: 100% 50%; font-size: clamp(64px, min(15vw, 20vh), 210px); font-weight: 700; line-height: .98; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .jr-count[data-count="on"] { opacity: 1; }
 .jr-count[data-count="zero"] { animation: jr-zero 1.2s ease both; }
 .jr-count[data-count="zero"] b { animation: jr-burst 1.2s cubic-bezier(.2, .6, .3, 1) both; }
@@ -233,8 +234,7 @@ html, body { background: #05070d; }
   .jr-frame { padding-bottom: 20px; }
   .jr-side { align-items: center; }
   .jr-side .jr-content { width: 56vw; }
-  /* No room above the name here, so the count goes between it and the rocket. */
-  .jr-count { top: calc(var(--bar) + 30px); left: 51vw; }
+  .jr-count { top: calc(var(--bar) + 30px); }
   .jr-text { font-size: 13px; line-height: 1.4; margin-top: 8px; }
   .jr-tags { display: none; }
   .jr-panel[data-lane="top"] { padding-top: calc(var(--bar) + 44px); padding-bottom: 14px; }
@@ -246,7 +246,6 @@ html, body { background: #05070d; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
   .jr-name { font-size: 40px; }
-  .jr-count { left: 49vw; }
   .jr-count b { font-size: 48px; }
 }
 

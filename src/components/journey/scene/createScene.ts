@@ -44,6 +44,8 @@ function studioEnvironment(renderer: THREE.WebGLRenderer) {
 }
 
 export type JourneyScene = {
+    /** Where the left side of the standing rocket is on screen, in pixels, in the last frame drawn. */
+    rocketEdge(): number
     /** The launch pad is built and its shaders are compiled: safe to show. */
     ready: Promise<void>
     /** Builds everything further along the flight, a piece at a time. `onChange` runs after each. */
@@ -473,6 +475,15 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
                 if (parts.length) buildNext()
                 onChange()
             }
+        },
+        rocketEdge() {
+            // Seen from below the hull leans, so take the furthest point out along it.
+            const edge = Math.min(...[2, 6, 10].map((y) => {
+                spot.set(-0.62, 0, 0).applyQuaternion(camera.quaternion)
+                spot.y += y
+                return spot.project(camera).x
+            }))
+            return ((edge + 1) / 2) * size.width
         },
         resize(width, height, pixelRatio) {
             size.width = width
