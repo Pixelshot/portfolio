@@ -25,7 +25,7 @@ export const portfolioData = {
     featured: [
         {
             title: "AI Trip Planner",
-            description: "A travel assistant built from several AI agents.\nIt matches places with TF-IDF and recommends trips with an Ollama LLM.",
+            description: "A travel assistant built from several AI agents.\nRecommends trips with TF-IDF and an Ollama LLM.",
             tags: ["Next.js", "TypeScript", "Tailwind CSS", "Ollama", "RAG", "TF-IDF", "AI Agents"],
             link: "https://www.g1-ai-trip-planner.dev/",
             linkLabel: "View Project",

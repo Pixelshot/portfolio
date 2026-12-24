@@ -50,6 +50,7 @@ So change `flight.ts` numbers as if there were four projects, whatever the real 
 - Resize the renderer before painting, never after. The other way round flashes one black frame.
 - Clouds, smoke and dust need `markSolid` on whatever they touch, or they are cut off in straight lines.
 - Smoke is one big mesh, so the exhaust is drawn after it. Drawn before, it only shows in front of the engines.
+- Do not turn the camera while the Earth rises before the landing. The sky slides behind it and the Earth seems to swing.
 - The words must never cover the ship. Each project leaves a lane clear for it: see `laneOf`.
 - Browsers without CSS scroll timelines use the same keyframes through `--fp`. Set `data-jr-fallback` on `<html>` before
   the page loads to test that path.

@@ -214,7 +214,9 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
     function placeCamera(clock: number, time: number, shake: number) {
         const tall = size.width / size.height < 0.9
         const shot = cameraAt(clock, tall)
-        const az = THREE.MathUtils.degToRad(shot.az + Math.sin(time * 0.21) * 0.7), el = THREE.MathUtils.degToRad(shot.el + Math.sin(time * 0.17) * 0.35)
+        // A slow sway keeps still moments alive. It rests on the way down, so the Earth rises against a steady sky.
+        const sway = 1 - ramp(clock, 18.2, 18.5) * (1 - ramp(clock, 19.3, 20))
+        const az = THREE.MathUtils.degToRad(shot.az + Math.sin(time * 0.21) * 0.7 * sway), el = THREE.MathUtils.degToRad(shot.el + Math.sin(time * 0.17) * 0.35 * sway)
         focus.set(0, shot.focus, 0)
         camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(shot.dist).add(focus)
         camera.lookAt(focus)
