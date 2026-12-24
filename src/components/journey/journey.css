@@ -64,16 +64,16 @@ html, body { background: #05070d; }
 /* Chapters: each stage stays pinned while its frames take turns. Neighbours overlap by exactly
    one screen, so the next stage is already in place when this one lets go. */
 .jr-chapter {
-  position: relative; height: calc(var(--frames) * var(--frame) + 100lvh); margin-top: -100lvh;
+  position: relative; height: calc(var(--length) * var(--frame) + 100lvh); margin-top: -100lvh;
   view-timeline: --chapter block; pointer-events: none;
 }
 .jr-chapter[data-first] { margin-top: 0; }
-/* The crossing gets more scroll per frame, for the slalom between projects and time with each screenshot. */
+/* The crossing gets more scroll per frame, for the slalom between projects. Time with each screenshot comes on top: see pace.ts. */
 .jr-chapter[data-chapter="space"] { --frame: 400lvh; }
 /* So does the way down to the Moon. */
 .jr-chapter[data-chapter="moon"] { --frame: 190lvh; }
 .jr-stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
-.jr-anchor { position: absolute; top: calc((var(--i) + .42) * var(--frame)); }
+.jr-anchor { position: absolute; top: calc(var(--at) * var(--frame)); }
 
 /* Isolated, so the shading behind the words stays above the 3D view even with animations off. */
 /* The words keep to the part of the screen that is always visible; their shading runs on past it to the very edge. */
@@ -96,22 +96,23 @@ html, body { background: #05070d; }
 
 /* Motion: one set of keyframes, driven by the browser's scroll timeline where it exists and by a
    paused animation scrubbed from --fp where it does not. */
-.jr-frame, .jr-shot { animation: jr-fade linear both; }
+.jr-frame, .jr-shot, .jr-move-slide > .jr-content { animation: jr-fade linear both; }
 .jr-move-first { animation-name: jr-leave; }
 .jr-move-last { animation-name: jr-arrive; }
-.jr-move-slide { animation-name: jr-slide; }
+.jr-move-slide { animation-name: jr-slide-in; }
+.jr-move-slide > .jr-content { animation-name: jr-slide-out; }
 .jr-shot { animation-name: jr-turn; }
 .jr-shot-first { animation-name: jr-turn-out; }
 .jr-shot-last { animation-name: jr-turn-in; }
 .jr-shot-only { animation-name: none; }
 @supports (animation-timeline: view()) {
-  .jr:not([data-drive="js"]) :is(.jr-frame, .jr-shot) {
+  .jr:not([data-drive="js"]) :is(.jr-frame, .jr-shot, .jr-move-slide > .jr-content) {
     animation-timeline: --chapter;
-    animation-range-start: contain calc(var(--from) / var(--frames) * 100%);
-    animation-range-end: contain calc(var(--to) / var(--frames) * 100%);
+    animation-range-start: contain calc(var(--from) / var(--length) * 100%);
+    animation-range-end: contain calc(var(--to) / var(--length) * 100%);
   }
 }
-.jr[data-drive="js"] :is(.jr-frame, .jr-shot) { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
+.jr[data-drive="js"] :is(.jr-frame, .jr-shot, .jr-move-slide > .jr-content) { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
 
 @keyframes jr-fade {
   0%, 15% { opacity: 0; transform: translateY(5vh); }
@@ -128,18 +129,21 @@ html, body { background: #05070d; }
 }
 /* One project is gone before the next arrives: the ship crosses lanes in the open space between.
    The last stretch on either side is for the shading behind the words, which reaches further than they do. */
-@keyframes jr-slide {
-  0%, 26% { transform: translateX(132vw); }
-  28.5% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
-  39.5% { transform: translateX(1vw); }
-  60% { transform: translateX(-1vw); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
-  70.5% { transform: translateX(-105vw); }
-  73%, 100% { transform: translateX(-132vw); }
+@keyframes jr-slide-in {
+  0%, 65% { transform: translateX(132vw); }
+  71% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
+  100% { transform: none; }
 }
-/* The next screenshot is fully in before the last one lets go, so the frame never dims. */
-@keyframes jr-turn { 0%, 100% { opacity: 0; } 18%, 82% { opacity: 1; } }
-@keyframes jr-turn-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes jr-turn-in { 0% { opacity: 0; } 18%, 100% { opacity: 1; } }
+@keyframes jr-slide-out {
+  0% { transform: none; animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
+  27% { transform: translateX(-105vw); }
+  33%, 100% { transform: translateX(-132vw); }
+}
+/* One screenshot melts into the next over a quarter of its range at either end: TURN in pace.ts. The new one is
+   nearly in before the old one goes, so the sky never shows through the pair. */
+@keyframes jr-turn { 0%, 100% { opacity: 0; } 17%, 83% { opacity: 1; } }
+@keyframes jr-turn-out { 0%, 83% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes jr-turn-in { 0% { opacity: 0; } 17%, 100% { opacity: 1; } }
 
 /* Type */
 .jr-name { font-size: clamp(52px, min(10.4vw, 19vh), 168px); font-weight: 700; line-height: .92; letter-spacing: -.045em; max-width: 6.4em; text-wrap: balance; }
@@ -233,7 +237,7 @@ html, body { background: #05070d; }
   /* Stacked frames: the shading fades out both ways, so one never ends in a line against the next. */
   .jr .jr-frame:is(.jr-side, .jr-low, .jr-lower)::before { inset: 0; background: linear-gradient(rgb(var(--shade) / 0), rgb(var(--shade) / .5) 30%, rgb(var(--shade) / .62) 55%, rgb(var(--shade) / .5) 80%, rgb(var(--shade) / 0)); }
   .jr-frame a { pointer-events: auto; }
-  .jr .jr-frame, .jr .jr-shot { animation: none; }
+  .jr .jr-frame, .jr .jr-shot, .jr .jr-content { animation: none; }
   .jr-anchor { top: calc(var(--i) * 100svh); }
   [data-chapter="moon"] .jr-anchor { top: 0; }
   .jr-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
