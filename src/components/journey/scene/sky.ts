@@ -17,17 +17,20 @@ export function bakeGalaxy(renderer: THREE.WebGLRenderer, width: number) {
         fragmentShader: /* glsl */ `
 varying vec2 vUv;
 ${GLSL_NOISE}
+// pow() of a negative number is undefined, and Apple's chips turn it into black squares: square by hand.
+float sq(float x){ return x * x; }
 void main(){
   float lon = (vUv.x - .5) * 6.2831853, lat = (vUv.y - .5) * 3.14159265;
   vec3 d = vec3(cos(lat) * sin(lon), sin(lat), -cos(lat) * cos(lon));
   vec3 pole = vec3(${POLE.toArray().map((n) => n.toFixed(6)).join(", ")}), core = normalize(cross(cross(pole, vec3(.22, .06, -1.)), pole));
-  float off = dot(d, pole), along = dot(normalize(d - pole * off), core);
+  float off = dot(d, pole); vec3 across = d - pole * off;
+  float along = min(dot(across / max(length(across), 1e-4), core), 1.);
   vec3 q = d * 3.2; vec3 warp = vec3(fbm(q + 3.), fbm(q + 11.), fbm(q + 23.)) - .5;
   float wisps = fbm(d * 5. + warp * 2.4), fine = fbm(d * 15. + warp * 5.);
   float width = mix(.12, .27, smoothstep(-.2, 1., along));
-  float band = exp(-pow((off + warp.y * .13) / width, 2.));
-  float bulge = exp(-pow(off / .17, 2.) - pow((1. - along) / .13, 1.4));
-  float lane = smoothstep(.4, .62, fbm(vec3(d * 7.5 + warp * 4.4)) * (.72 + .5 * fine)) * exp(-pow((off - warp.x * .11) / .1, 2.));
+  float band = exp(-sq((off + warp.y * .13) / width));
+  float bulge = exp(-sq(off / .17) - pow((1. - along) / .13, 1.4));
+  float lane = smoothstep(.4, .62, fbm(vec3(d * 7.5 + warp * 4.4)) * (.72 + .5 * fine)) * exp(-sq((off - warp.x * .11) / .1));
   float light = band * (.1 + 1.9 * pow(wisps, 2.4)) * (.25 + 1.2 * pow(fine, 1.4)) * mix(.3, 1.05, smoothstep(-.7, 1., along));
   vec3 color = mix(vec3(.12, .24, .62), vec3(.7, .5, .62), smoothstep(.1, 1., along) * band) * light * .62;
   color += vec3(1., .66, .38) * bulge * (.2 + 1.1 * wisps * fine) * .5;

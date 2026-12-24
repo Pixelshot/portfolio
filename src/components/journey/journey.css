@@ -125,12 +125,15 @@ html, body { background: #05070d; }
   0%, 26% { opacity: 0; transform: translateY(5vh); }
   46%, 100% { opacity: 1; transform: none; }
 }
-/* One project is gone before the next arrives: the ship crosses lanes in the open space between. */
+/* One project is gone before the next arrives: the ship crosses lanes in the open space between.
+   The last stretch on either side is for the shading behind the words, which reaches further than they do. */
 @keyframes jr-slide {
-  0%, 28.5% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
+  0%, 26% { transform: translateX(132vw); }
+  28.5% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
   39.5% { transform: translateX(1vw); }
   60% { transform: translateX(-1vw); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
-  70.5%, 100% { transform: translateX(-105vw); }
+  70.5% { transform: translateX(-105vw); }
+  73%, 100% { transform: translateX(-132vw); }
 }
 /* The next screenshot is fully in before the last one lets go, so the frame never dims. */
 @keyframes jr-turn { 0%, 100% { opacity: 0; } 10%, 92% { opacity: 1; } }
