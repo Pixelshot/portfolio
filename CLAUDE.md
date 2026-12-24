@@ -68,3 +68,4 @@ npx eslint src/components/journey src/app src/lib src/hooks
 npm run build
 ```
 Then scroll the whole page at a phone, tablet and desktop size, and once with reduced motion on.
+Include an unfolded phone, about 890 by 545. Its browser bars take up to 100 px more, which `svh` sizes lose and `vh` sizes do not.
