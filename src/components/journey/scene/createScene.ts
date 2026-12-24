@@ -11,7 +11,7 @@ import { seeded } from "./noise"
 import { createEarth, createMoon } from "./planets"
 import { PuffField } from "./puffs"
 import { createRocket, FOOT_LEVEL, SHIP_CENTRE } from "./rocket"
-import { createLandingSite, createLaunchSite, GROUND } from "./sites"
+import { createLandingSite, createLaunchSite, GROUND, MOON_RADIUS } from "./sites"
 import { bakeGalaxy, createFarStars, createSky, createStarfield } from "./sky"
 import { glowTexture, puffTexture } from "./textures"
 
@@ -156,14 +156,14 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         },
         { by: 13.1, build: () => [(asteroids = createAsteroids(small)).group] },
         {
-            by: CLOCK.dark, build: () => {
+            by: CLOCK.arrival, build: () => {
                 landing = createLandingSite(small)
                 markSolid(landing.site)
                 return [landing.site]
             },
         },
         {
-            by: CLOCK.dark, build: () => {
+            by: CLOCK.arrival, build: () => {
                 astronaut = createAstronaut(SUN)
                 markSolid(astronaut.group)
                 landing!.site.add(astronaut.group)
@@ -188,7 +188,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         sun: [new THREE.Color("#ffc793"), new THREE.Color("#fff4e2")],
     }
     const between = (out: THREE.Color, [a, b, c]: THREE.Color[], t: number) => (t < 1 ? out.copy(a).lerp(b, t) : out.copy(b).lerp(c, t - 1))
-    const sunView = new THREE.Vector3(), focus = new THREE.Vector3(), turn = new THREE.Euler(), spot = new THREE.Vector3()
+    const sunView = new THREE.Vector3(), focus = new THREE.Vector3(), turn = new THREE.Euler(), spot = new THREE.Vector3(), moonAt = new THREE.Vector3(), moonUnder = new THREE.Vector3()
     const size = { width: 1, height: 1, ratio: 1 }
     function resizeStars() {
         if (far) far.uniforms.uPixel.value = size.ratio
@@ -223,15 +223,15 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         between(sky.uniforms.uZenith.value, colors.zenith, phase)
         between(sky.uniforms.uHorizon.value, colors.horizon, phase)
         between(sky.uniforms.uGlow.value, colors.glow, phase)
-        sky.uniforms.uAir.value = flight.onMoon ? 0 : flight.air
-        sky.uniforms.uStars.value = flight.onMoon ? 0.5 : flight.stars * mix(0.55, 1.25, ramp(clock, 12.6, 14))
+        sky.uniforms.uAir.value = flight.air
+        sky.uniforms.uStars.value = mix(flight.stars * mix(0.55, 1.25, ramp(clock, 12.6, 14)), 0.5, flight.arrival)
         sky.uniforms.uTurn.value = flight.travel * 0.07
         if (far && near) {
             far.points.visible = near.points.visible = flight.stars > 0
             far.uniforms.uAlpha.value = Math.min(1, sky.uniforms.uStars.value * 1.3)
             far.uniforms.uTurn.value = sky.uniforms.uTurn.value
-            near.uniforms.uAlpha.value = flight.onMoon ? 0.6 : flight.stars
-            near.uniforms.uTravel.value = flight.travel * 900 + (flight.onMoon ? 0 : time * 1.6 * flight.pitch)
+            near.uniforms.uAlpha.value = flight.stars * mix(1, 0.6, flight.arrival)
+            near.uniforms.uTravel.value = flight.travel * 900 + time * 1.6 * flight.pitch
             near.uniforms.uTime.value = time
             near.uniforms.uCentre.value.copy(camera.position)
         }
@@ -240,14 +240,14 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         fog.density = flight.launchSite ? 0.0075 : 0
 
         sun.color.copy(colors.sun[0]).lerp(colors.sun[1], ramp(clock, 2, 5))
-        sun.intensity = flight.onMoon ? 4.4 : mix(3, 3.8, 1 - flight.air)
-        sun.target.position.set(0, flight.onMoon ? 8 : 4, 0)
+        sun.intensity = mix(mix(3, 3.8, 1 - flight.air), 4.4, flight.arrival)
+        sun.target.position.set(0, mix(4, 8, flight.arrival), 0)
         sun.position.copy(SUN).multiplyScalar(60).add(sun.target.position)
-        fill.intensity = flight.onMoon ? 0.05 : mix(0.12, 0.75, flight.air)
-        scene.environmentIntensity = flight.onMoon ? 0.4 : mix(0.5, 0.75, flight.air)
+        fill.intensity = mix(mix(0.12, 0.75, flight.air), 0.05, flight.arrival)
+        scene.environmentIntensity = mix(mix(0.5, 0.75, flight.air), 0.4, flight.arrival)
 
         // In the asteroid belt the camera holds still and the ship flies its course across the picture.
-        const weaving = clock > COURSE.from && !flight.onMoon
+        const weaving = clock > COURSE.from && clock < CLOCK.arrival
         const stunt = stuntAt(weaving ? clock : 0)
         rocket.update(time, flight, weaving ? headingAt(clock, tall, camera.aspect) : 0, stunt)
         rocket.stack.position.set(Math.sin(time * 63) * rumble * 0.4, 0, 0)
@@ -255,7 +255,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         if (weaving) {
             const { x, y } = shipAt(clock, tall)
             // A corkscrew also swings above and below the path, and nearer the viewer halfway round.
-            const lift = Math.sin(time * 0.9) * 0.008 + Math.sin(stunt.roll) * stunt.swing * 0.09
+            const lift = Math.sin(time * 0.9) * 0.008 * (1 - ramp(clock, 18, CLOCK.arrival)) + Math.sin(stunt.roll) * stunt.swing * 0.09
             place(rocket.stack.position, [x, y + lift], shot.dist * (1 - 0.13 * stunt.swing * (1 - Math.cos(stunt.roll))))
             rocket.stack.position.y -= SHIP_CENTRE
         }
@@ -269,11 +269,12 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         if (earth) earth.group.visible = clock > 3.6 && !earth.images.missing
         if (earth?.group.visible) {
             earth.uniforms.uTime.value = time
-            earth.uniforms.uAir.value = flight.onMoon ? 0 : flight.air
+            earth.uniforms.uAir.value = flight.air
             earth.uniforms.uHaze.value.copy(sky.uniforms.uGlow.value).multiplyScalar(0.5).add(sky.uniforms.uHorizon.value).multiplyScalar(flight.air)
-            if (flight.onMoon) {
+            if (clock > CLOCK.arrival) {
                 // Seen from the landing site: a small, full Earth above the horizon.
-                earth.uniforms.uAlpha.value = 1
+                earth.uniforms.uAlpha.value = flight.earthrise
+                earth.group.visible = flight.earthrise > 0
                 placeOnScreen(earth.group.position, tall ? [-0.42, 0.72] : [-0.12, 0.62], shot, 900)
                 earth.group.scale.setScalar(tall ? 26 : 40)
             } else {
@@ -285,20 +286,15 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             }
         }
 
-        if (moon) moon.frame.visible = clock > 12.6 && !flight.onMoon && !moon.images.missing
-        if (moon?.frame.visible) {
-            const depth = 1200, wide = [flight.moonX, flight.moonY] as const
-            placeOnScreen(moon.frame.position, tall ? [flight.moonX * 0.85, mix(0.7, flight.moonY, ramp(clock, 17.8, 18.3))] : wide, shot, depth)
-            moon.ball.scale.setScalar(flight.moonSize * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * depth * (tall ? 0.6 : 1))
-            keepRound(moon.frame)
-            moon.ball.quaternion.setFromEuler(turn.set(0.1, -1.75 + flight.travel * 0.35, 0)).premultiply(moon.frame.quaternion.clone().invert())
-        }
+        if (moon) moon.frame.visible = clock > 12.6 && !moon.images.missing
+        if (moon?.frame.visible) placeMoon(moon, flight, shot, tall, ramp(clock, 17.8, 18.3))
 
         if (landing) {
-            landing.site.visible = flight.onMoon
+            landing.site.visible = flight.ground > 0
+            landing.show.value = flight.ground
             landing.site.position.y = FOOT_LEVEL - 0.03 - flight.descent
         }
-        if (flight.onMoon) updateAstronaut(flight, time, tall)
+        if (landing?.site.visible) updateAstronaut(flight, time, tall)
         updateDust(flight, time)
         renderer.toneMappingExposure = 1
         if ([smoke, deck, dust].some((puffs) => puffs?.field.mesh.visible)) depth.render(scene, camera)
@@ -320,15 +316,38 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         astronaut.update(time, step, wave)
     }
 
-    /** A wide lens stretches a ball near the edge of the picture; squash it by the same amount. */
-    function keepRound(frame: THREE.Object3D) {
-        const toward = camera.worldToLocal(spot.copy(frame.position)).normalize().clone()
+    /**
+     * The Moon starts as a picture hung at a point on screen, and ends as solid ground: a ball right under the
+     * landing site. In between, its direction, apparent size and distance all slide from one to the other.
+     */
+    function placeMoon({ ball, frame }: { ball: ReturnType<typeof createMoon>; frame: THREE.Group }, flight: ReturnType<typeof flightAt>, shot: { x: number; y: number }, tall: boolean, closing: number) {
+        const depth = 1200, t = flight.arrival
+        placeOnScreen(moonAt, tall ? [flight.moonX * 0.85, mix(0.7, flight.moonY, closing)] : [flight.moonX, flight.moonY], shot, depth)
+        camera.worldToLocal(moonAt)
+        const hung = moonAt.length(), hungSize = Math.asin(Math.min(0.99, (flight.moonSize * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * depth * (tall ? 0.6 : 1)) / hung))
+        // Sunk a little, clear of the deepest crater in the landing site's own ground.
+        moonUnder.set(0, FOOT_LEVEL - flight.descent - 9 - MOON_RADIUS, 0)
+        camera.worldToLocal(moonUnder)
+        const under = moonUnder.length(), underSize = Math.asin(MOON_RADIUS / under)
+        const away = Math.exp(mix(Math.log(hung), Math.log(under), t))
+        const toward = moonAt.divideScalar(hung).lerp(moonUnder.divideScalar(under), t).normalize()
+        frame.position.copy(camera.localToWorld(spot.copy(toward).multiplyScalar(away)))
+        ball.scale.setScalar(away * Math.sin(mix(hungSize, underSize, t)))
+        // Its maps are too coarse for a close look: ease off their relief, and lean toward the soil's own colour.
+        ball.material.bumpScale = mix(9, 0.4, t)
+        ball.material.color.setRGB(mix(1.75, 1.95, t), mix(1.86, 1.86, t), mix(2.05, 1.76, t))
+        keepRound(frame, toward, t)
+        ball.quaternion.setFromEuler(turn.set(0.1, -1.75 + flight.travel * 0.35, 0)).premultiply(frame.quaternion.clone().invert())
+    }
+
+    /** A wide lens stretches a ball near the edge of the picture; squash it by the same amount. `letGo` 1 leaves it a true ball. */
+    function keepRound(frame: THREE.Object3D, toward: THREE.Vector3, letGo: number) {
         const outward = new THREE.Vector3(toward.x, toward.y, 0)
         if (outward.lengthSq() < 1e-6) return
         outward.addScaledVector(toward, -outward.dot(toward)).normalize()
         const across = new THREE.Vector3().crossVectors(toward, outward)
         frame.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(outward, across.negate(), toward.clone().negate())).premultiply(camera.quaternion)
-        frame.scale.set(-toward.z, 1, 1)
+        frame.scale.set(mix(Math.max(0.2, -toward.z), 1, letGo), 1, 1)
     }
 
     /** Puts something far away at a point on screen (-1..1), undoing the shot's picture shift. */
@@ -380,10 +399,10 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         field.commit(sunView)
     }
 
-    function updateDust({ onMoon, dust: d, dustSettle, descent }: ReturnType<typeof flightAt>, time: number) {
+    function updateDust({ dust: d, dustSettle, descent }: ReturnType<typeof flightAt>, time: number) {
         if (!dust) return
         const { field, seeds } = dust
-        field.mesh.visible = onMoon && d > 0 && dustSettle < 1
+        field.mesh.visible = d > 0 && dustSettle < 1
         if (!field.mesh.visible) return
         field.tint("#cfc8bf", "#4a4744")
         field.floor = FOOT_LEVEL - descent - 0.05

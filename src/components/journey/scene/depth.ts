@@ -5,7 +5,7 @@ const SOLID = 1
 /** Marks everything solid in a group, so smoke and dust can fade where they meet it. */
 export function markSolid(group: THREE.Object3D) {
     group.traverse((object) => {
-        if (object instanceof THREE.Mesh && ![object.material].flat().some((material) => material.transparent)) object.layers.enable(SOLID)
+        if (object instanceof THREE.Mesh && (object.userData.solid || ![object.material].flat().some((material) => material.transparent))) object.layers.enable(SOLID)
     })
 }
 

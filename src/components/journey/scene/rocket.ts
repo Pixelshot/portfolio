@@ -263,9 +263,9 @@ export function createRocket(glowMap: THREE.Texture) {
             ship.rotation.z = (-Math.PI / 2) * flight.pitch + heading
             // A slow roll about the ship's own long axis keeps light moving over the hull in cruise.
             ship.rotation.order = "ZYX"
-            ship.rotation.y = flight.pitch * time * 0.12 + stunt.roll
+            ship.rotation.y = flight.pitch * Math.sin(time * 0.11) * 1.5 + stunt.roll
             ship.rotation.x = stunt.swing * 0.4
-            hatch.open(flight.onMoon ? flight.hatch : 0)
+            hatch.open(flight.hatch)
             const swing = THREE.MathUtils.degToRad(141)
             for (const leg of legs) leg.rotation.x = flight.legs * swing
             // Pads lie flat against the hull until the legs come down, then sit level.
