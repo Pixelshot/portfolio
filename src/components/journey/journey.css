@@ -256,7 +256,8 @@ html, body { background: #05070d; }
   .jr-panel .jr-content { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
   .jr-portrait { width: 64px; margin-bottom: 12px; }
   .jr-contacts { grid-template-columns: auto auto; justify-content: start; gap: 0 28px; }
-  .jr-side::before { inset: -8vh 34% calc(-8vh - var(--below)) 0; }
+  /* Fades out sideways again: the tall-screen shading above would end in a hard line. */
+  .jr-side::before { inset: -8vh 34% calc(-8vh - var(--below)) 0; background: linear-gradient(270deg, var(--fade)); }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
   .jr-name { font-size: 40px; }
