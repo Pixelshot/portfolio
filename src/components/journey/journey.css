@@ -243,7 +243,9 @@ html, body { background: #05070d; }
 }
 /* The same, too narrow for the full desktop panel: stacked, the words would leave no height for the screenshots. */
 @media (min-aspect-ratio: 1/1) and (min-height: 521px) and (max-width: 900px) {
-  .jr-side .jr-title { max-width: 60vw; }
+  /* Clear of the ship on the right. */
+  .jr-side :is(.jr-title, .jr-bio) { max-width: 57vw; }
+  .jr-side .jr-text { max-width: 61vw; }
   .jr-panel .jr-content { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.06fr); gap: 28px; }
 }
 /* Phones on their side */
