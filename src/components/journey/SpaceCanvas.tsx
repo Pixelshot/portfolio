@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, type RefObject } from "react"
 import { useMotionLoop } from "@/hooks/useMotionLoop"
-import { planClock, telemetryAt } from "./flight"
+import { Countdown, showCount } from "./Countdown"
+import { countdownAt, planClock, telemetryAt } from "./flight"
 import { createQuality } from "./quality"
 import type { JourneyScene } from "./scene/createScene"
 
@@ -16,6 +17,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
     const canvas = useRef<HTMLCanvasElement>(null)
     const label = useRef<HTMLSpanElement>(null)
     const value = useRef<HTMLSpanElement>(null)
+    const count = useRef<HTMLParagraphElement>(null)
     const scene = useRef<JourneyScene | null>(null)
     // `shown` trails the scroll position a little, so a coarse mouse wheel still flies smoothly.
     const flight = useRef({ shown: 0, time: 0, still: false, ready: false, ratio: 1, quality: createQuality(1) })
@@ -26,6 +28,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
         const reading = telemetryAt(planClock(shown))
         if (label.current && label.current.textContent !== reading.label) label.current.textContent = reading.label
         if (value.current && value.current.textContent !== reading.value) value.current.textContent = reading.value
+        if (count.current) showCount(count.current, countdownAt(shown))
     }
 
     useEffect(() => {
@@ -106,6 +109,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
     return (
         <>
             <div className="jr-canvas" ref={holder} aria-hidden="true"><canvas ref={canvas} /></div>
+            <Countdown count={count} />
             <p className="jr-readout" aria-hidden="true"><span ref={label}>Launch pad</span><span ref={value}>Ready</span></p>
         </>
     )

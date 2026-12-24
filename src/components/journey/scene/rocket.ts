@@ -184,6 +184,8 @@ export function createRocket(glowMap: THREE.Texture) {
     }
     const boosterPlume = createPlume(0.52, 15, glowMap)
     boosterPlume.group.position.y = -0.24
+    // After the smoke, which would otherwise cover the fire everywhere except in front of the engines.
+    boosterPlume.group.renderOrder = 1
     booster.add(boosterPlume.group)
 
     // Ship: hull, ogive nose with a window, vacuum engine and four folding legs. Built about its pivot.
@@ -270,7 +272,8 @@ export function createRocket(glowMap: THREE.Texture) {
             // Until staging the booster burns; afterwards the ship's own engine takes over.
             const staged = separation > 0
             const boost = staged ? 0 : throttle, cruise = staged ? throttle : 0
-            boosterPlume.update(time, boost, vacuum, vacuum * 0.12)
+            // Softer on the pad, where the view is right under it and the fire would burn out to flat white.
+            boosterPlume.update(time, boost, vacuum, vacuum * 0.12, mix(0.36, 1, flight.smoke))
             shipPlume.update(time, cruise, 0.55, 1)
             throats.color.copy(hot).multiplyScalar(boost * 1.1)
             throats.opacity = boost
@@ -287,7 +290,7 @@ export function createRocket(glowMap: THREE.Texture) {
             ship.rotation.order = "ZYX"
             ship.rotation.y = flight.pitch * Math.sin(time * 0.11) * 1.5 + stunt.roll
             ship.rotation.x = stunt.swing * 0.4
-            ship.quaternion.premultiply(bank.setFromEuler(dive.set(0, 0.4 * flight.dive, -0.68 * flight.dive)))
+            ship.quaternion.premultiply(bank.setFromEuler(dive.set(0, 0.4 * flight.dive, 0.62 * flight.dive)))
             hatch.open(flight.hatch)
             if (passenger) {
                 // Down on the Moon they leave the window and head for the hatch.

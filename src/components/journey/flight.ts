@@ -149,6 +149,16 @@ const LAYERS: readonly [until: number, name: string][] = [
     [12, "Troposphere"], [50, "Stratosphere"], [85, "Mesosphere"], [99.5, "Edge of space"], [Infinity, "Thermosphere"],
 ]
 
+/**
+ * The launch countdown: 10 from the first bit of scrolling, 0 as the engines light. Null before it starts and once the
+ * fire has taken over.
+ */
+export function countdownAt(clock: number): number | null {
+    const start = 0.015
+    if (clock < start || clock > CLOCK.ignition + 0.1) return null
+    return Math.max(0, Math.ceil(((CLOCK.ignition - clock) / (CLOCK.ignition - start)) * 10))
+}
+
 /** The instrument readout: what the flight computer would show. */
 export function telemetryAt(clock: number): { label: string; value: string } {
     if (clock < 1) return { label: "Launch pad", value: "Ready" }
