@@ -80,10 +80,10 @@ export const portfolioData = {
             description: "Collaborated on cybersecurity initiatives encompassing threat analysis, security assessments, and defensive tooling. Applied CS and software engineering fundamentals to real-world cyber risk and mitigation strategies. Engaged in knowledge-sharing across network security, vulnerability assessment, and secure system design.",
         },
         {
-            title: "B.Sc. Computer Science (Hons) (ODL)",
+            title: "B.Sc. Computer Science (Hons)",
             company: "INTI International University",
             period: "2023 - 2026",
-            description: "Software Engineering major.\nFirst Class Honors with a CGPA of 3.88 / 4.00.",
+            description: "Software Engineering major.\nGraduated with First Class Honors (CGPA 3.88).",
         },
         {
             title: "Freelance Web Developer",
