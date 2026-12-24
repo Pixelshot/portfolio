@@ -21,6 +21,7 @@ It has been tried with seven projects. A project's screenshots share its stretch
 
 - The change between two screenshots plays over a set time, not with the scroll: `TURN` in `gallery.ts`, in milliseconds.
   Scrolling only picks which screenshot should show. A fast scroll goes straight to the latest one.
+- The launch countdown follows the scroll from 10 and reaches zero at `CLOCK.ignition`: see `countdownAt` in `flight.ts`.
 - `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` sets the pace of the whole crossing.
 
 ## Where things are
@@ -36,6 +37,7 @@ All in `src/components/journey`.
 | `course.ts` | The ship's path and the asteroids in the crossing |
 | `flight.ts` | Camera, rocket, sky and planets at each moment |
 | `scene/` | The 3D models and shaders |
+| `Countdown.tsx` | The launch count over the pad |
 | `quality.ts` | Lowers the sharpness on devices that cannot keep up |
 
 The flight clock counts frames. `flight.ts` is written for four projects, and `planClock` maps the real clock onto it.
@@ -46,6 +48,7 @@ So change `flight.ts` numbers as if there were four projects, whatever the real 
 - Never call `pow()` with a negative base in a shader. Apple devices return NaN, which shows as black squares.
 - Resize the renderer before painting, never after. The other way round flashes one black frame.
 - Clouds, smoke and dust need `markSolid` on whatever they touch, or they are cut off in straight lines.
+- Smoke is one big mesh, so the exhaust is drawn after it. Drawn before, it only shows in front of the engines.
 - The words must never cover the ship. Each project leaves a lane clear for it: see `laneOf`.
 - Browsers without CSS scroll timelines use the same keyframes through `--fp`. Set `data-jr-fallback` on `<html>` before
   the page loads to test that path.

@@ -61,6 +61,19 @@ html, body { background: #05070d; }
 }
 .jr-readout span:last-child { font-size: 19px; color: var(--ink); }
 
+/* The launch count, in the open sky beside the rocket. */
+.jr-count {
+  position: fixed; z-index: 1; top: calc(var(--bar) + 3.5vh); left: var(--edge); pointer-events: none;
+  opacity: 0; transition: opacity .35s ease; text-shadow: 0 0 40px rgb(5 8 16 / .35);
+}
+.jr-count span { display: block; font-family: var(--font-jetbrains-mono), monospace; font-size: clamp(13px, 1.3vw, 17px); }
+.jr-count b { display: block; width: max-content; transform-origin: 0 50%; font-size: clamp(64px, min(15vw, 20vh), 210px); font-weight: 700; line-height: .98; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.jr-count[data-count="on"] { opacity: 1; }
+.jr-count[data-count="zero"] { animation: jr-zero 1.2s ease both; }
+.jr-count[data-count="zero"] b { animation: jr-burst 1.2s cubic-bezier(.2, .6, .3, 1) both; }
+@keyframes jr-zero { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes jr-burst { 0% { transform: scale(1.14); } 40% { transform: none; } 100% { transform: scale(1.4); } }
+
 /* Chapters: each stage stays pinned while its frames take turns. Neighbours overlap by exactly
    one screen, so the next stage is already in place when this one lets go. */
 .jr-chapter {
@@ -70,6 +83,8 @@ html, body { background: #05070d; }
 .jr-chapter[data-first] { margin-top: 0; }
 /* The crossing gets more scroll per frame, for the slalom between projects and time with each screenshot. */
 .jr-chapter[data-chapter="space"] { --frame: 400lvh; }
+/* The launch gets room for its countdown. */
+.jr-chapter[data-chapter="launch"] { --frame: 150lvh; }
 /* So does the way down to the Moon. */
 .jr-chapter[data-chapter="moon"] { --frame: 190lvh; }
 .jr-stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
@@ -145,6 +160,8 @@ html, body { background: #05070d; }
 /* Type */
 .jr-name { font-size: clamp(52px, min(10.4vw, 19vh), 168px); font-weight: 700; line-height: .92; letter-spacing: -.045em; max-width: 6.4em; text-wrap: balance; }
 .jr-line { font-size: clamp(42px, min(8vw, 17vh), 124px); font-weight: 680; line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
+/* The headline runs across the fire. */
+.jr-lower .jr-line { text-shadow: 0 2px 10px rgb(5 8 16 / .45), 0 0 60px rgb(5 8 16 / .6); }
 .jr-title { font-size: clamp(30px, min(4.3vw, 9vh), 64px); font-weight: 670; line-height: 1.04; letter-spacing: -.032em; text-wrap: balance; }
 .jr-bio { font-size: clamp(21px, min(2.5vw, 5vh), 36px); font-weight: 550; line-height: 1.28; letter-spacing: -.018em; text-wrap: pretty; }
 .jr-bio + .jr-bio { margin-top: .6em; }
@@ -216,6 +233,8 @@ html, body { background: #05070d; }
   .jr-frame { padding-bottom: 20px; }
   .jr-side { align-items: center; }
   .jr-side .jr-content { width: 56vw; }
+  /* No room above the name here, so the count goes between it and the rocket. */
+  .jr-count { top: calc(var(--bar) + 30px); left: 51vw; }
   .jr-text { font-size: 13px; line-height: 1.4; margin-top: 8px; }
   .jr-tags { display: none; }
   .jr-panel[data-lane="top"] { padding-top: calc(var(--bar) + 44px); padding-bottom: 14px; }
@@ -224,6 +243,11 @@ html, body { background: #05070d; }
   .jr-portrait { width: 64px; margin-bottom: 12px; }
   .jr-contacts { grid-template-columns: auto auto; justify-content: start; gap: 0 28px; }
   .jr-side::before { inset: -8vh 34% calc(-8vh - var(--below)) 0; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  .jr-name { font-size: 40px; }
+  .jr-count { left: 49vw; }
+  .jr-count b { font-size: 48px; }
 }
 
 /* Reduced motion: the same frames as a plain page, one after another, over still views. */
@@ -241,5 +265,5 @@ html, body { background: #05070d; }
   .jr .jr-shot { position: relative; opacity: 1; }
   .jr-canvas canvas, .jr a { transition: none; }
   /* The words scroll through its corner here, so the distance readout would sit on top of them. */
-  .jr-readout { display: none; }
+  .jr-readout, .jr-count { display: none; }
 }

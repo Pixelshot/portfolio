@@ -64,14 +64,14 @@ export function createPlume(radius: number, length: number, glowMap: THREE.Textu
     const space = { core: new THREE.Color("#eaf3ff"), edge: new THREE.Color("#2f7dff"), glow: new THREE.Color("#6fa8ff") }
     return {
         group,
-        /** `vacuum` spreads the plume; `blue` takes its colour from kerosene orange to clean blue. */
-        update(time: number, throttle: number, vacuum: number, blue = vacuum) {
+        /** `vacuum` spreads the plume; `blue` takes its colour from kerosene orange to clean blue; `strength` dims it. */
+        update(time: number, throttle: number, vacuum: number, blue = vacuum, strength = 1) {
             group.visible = throttle > 0.004
             if (!group.visible) return
             const flicker = 1 + Math.sin(time * 47) * 0.03 + Math.sin(time * 83) * 0.03
             for (const [u, reach, power] of [[core, 0.62, 1.7], [sheath, 1, 0.85]] as const) {
                 u.uTime.value = time
-                u.uPower.value = power * throttle * flicker * mix(1, 0.55, vacuum)
+                u.uPower.value = power * strength * throttle * flicker * mix(1, 0.55, vacuum)
                 u.uLength.value = length * reach * mix(0.25, 1, throttle) * mix(1, 0.8, vacuum)
                 u.uFlare.value = vacuum * 2.2
                 u.uCore.value.copy(air.core).lerp(space.core, blue)
