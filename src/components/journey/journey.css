@@ -111,7 +111,7 @@ html, body { background: #05070d; }
 .jr-centre, .jr-lower { place-items: center; text-align: center; }
 .jr-lower { padding-top: 46svh; }
 .jr-side { align-items: center; }
-.jr-side .jr-content { width: min(46vw, 620px); }
+.jr-side .jr-content { width: min(46vw, 660px); }
 
 /* Motion: one set of keyframes, driven by the browser's scroll timeline where it exists and by a
    paused animation scrubbed from --fp where it does not. */
@@ -171,7 +171,9 @@ html, body { background: #05070d; }
 .jr-bio + .jr-bio { margin-top: .6em; }
 .jr-eyebrow { font-size: clamp(16px, 1.5vw, 21px); font-weight: 600; color: var(--accent); margin-bottom: 10px; }
 .jr-company { font-size: clamp(17px, 1.6vw, 23px); font-weight: 600; margin-top: 12px; }
-.jr-text { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.55; color: var(--soft); margin-top: 14px; max-width: 58ch; white-space: pre-line; text-wrap: pretty; }
+.jr-text { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.55; color: var(--soft); margin-top: 14px; max-width: 62ch; }
+.jr-text span { display: block; text-wrap: pretty; }
+.jr-text span + span { margin-top: .4em; }
 .jr-lede { font-size: clamp(16px, 1.5vw, 21px); line-height: 1.5; margin: 22px auto 0; max-width: 40ch; color: var(--soft); text-wrap: balance; }
 .jr-tags { font-size: 14px; line-height: 1.6; margin-top: 14px; color: var(--soft); max-width: 48ch; }
 
@@ -192,7 +194,7 @@ html, body { background: #05070d; }
 .jr-panel { --lane: 19svh; align-items: center; }
 .jr-panel[data-lane="top"] { padding-top: calc(var(--bar) + var(--lane) * .8); padding-bottom: 76px; }
 .jr-panel[data-lane="bottom"] { padding-bottom: calc(var(--lane) + 8px); }
-.jr-panel .jr-content { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: clamp(28px, 4.5vw, 80px); align-items: center; height: 100%; }
+.jr-panel .jr-content { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(400px, 1fr); gap: clamp(28px, 4.5vw, 80px); align-items: center; height: 100%; }
 .jr-panel .jr-content::before { content: none; }
 .jr-gallery { position: relative; height: 100%; }
 .jr-shot { position: absolute; inset: 0; }
@@ -241,7 +243,8 @@ html, body { background: #05070d; }
 }
 /* The same, too narrow for the full desktop panel: stacked, the words would leave no height for the screenshots. */
 @media (min-aspect-ratio: 1/1) and (min-height: 521px) and (max-width: 900px) {
-  .jr-panel .jr-content { grid-template: minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; }
+  .jr-side .jr-title { max-width: 60vw; }
+  .jr-panel .jr-content { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.06fr); gap: 28px; }
 }
 /* Phones on their side */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {

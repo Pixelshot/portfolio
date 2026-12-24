@@ -54,13 +54,14 @@ const SHOTS: readonly Shot[] = [
     { at: 16.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
     { at: 17.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
     { at: 18.3, az: 0, el: 4, dist: 46, focus: 9.4, wide: [0.1, 0], tall: [0, 0.1] },
-    // Down to the Moon: rise above the ship to look down on the surface, then sink with it to eye level.
-    { at: 18.46, az: -8, el: 44, dist: 44, focus: 9.4, wide: [0.12, 0.12], tall: [0.02, 0.18] },
-    { at: 18.6, az: -17, el: 36, dist: 38, focus: 9.4, wide: [0.18, 0.18], tall: [0.05, 0.28] },
-    { at: 18.8, az: -28, el: 24, dist: 30, focus: 9, wide: [0.3, 0.12], tall: [0.1, 0.36] },
-    { at: 19.02, az: -26, el: 12, dist: 21, focus: 8.8, wide: [0.4, -0.02], tall: [0.12, 0.36] },
-    { at: 19.3, az: -20, el: 5, dist: 15, focus: 8.6, wide: [0.36, -0.12], tall: [0.06, 0.32] },
-    { at: 20, az: -8, el: 4, dist: 13.5, focus: 8.6, wide: [0.28, -0.12], tall: [-0.02, 0.32] },
+    // Down to the Moon: rise above the ship to look down on the surface, then sink with it to eye level. It turns no more
+    // from here on and hardly drifts sideways: that slides the sky, and the Earth would seem to swing as it rises.
+    { at: 18.46, az: -8, el: 44, dist: 44, focus: 9.4, wide: [0.2, 0.12], tall: [0, 0.18] },
+    { at: 18.6, az: -8, el: 36, dist: 38, focus: 9.4, wide: [0.26, 0.18], tall: [0, 0.28] },
+    { at: 18.8, az: -8, el: 24, dist: 30, focus: 9, wide: [0.28, 0.12], tall: [0, 0.36] },
+    { at: 19.02, az: -8, el: 12, dist: 21, focus: 8.8, wide: [0.28, -0.02], tall: [0, 0.36] },
+    { at: 19.3, az: -8, el: 5, dist: 15, focus: 8.6, wide: [0.28, -0.12], tall: [0, 0.32] },
+    { at: 20, az: -8, el: 4, dist: 13.5, focus: 8.6, wide: [0.28, -0.12], tall: [0, 0.32] },
 ]
 
 const column = (pick: (shot: Shot) => number): Key[] => SHOTS.map((shot) => [shot.at, pick(shot)])

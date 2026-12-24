@@ -5,6 +5,7 @@ import { laneOf } from "../course"
 import { PROJECTS } from "../chapters"
 import { Chapter, Frame } from "../Frame"
 import { TURN } from "../gallery"
+import { Statements } from "../Statements"
 
 type Project = { title: string; description: string; tags: string[]; link: string; linkLabel: string; galleryImages: string[] }
 
@@ -36,7 +37,7 @@ export function Space() {
                     <div className="jr-brief">
                         <p className="jr-eyebrow">{kind}</p>
                         <h3 className="jr-title">{project.title}</h3>
-                        <p className="jr-text">{project.description}</p>
+                        <Statements text={project.description} />
                         <p className="jr-tags">{project.tags.join(", ")}</p>
                         <a className="jr-link" href={project.link} target="_blank" rel="noopener noreferrer">
                             {project.linkLabel}<ArrowUpRight aria-hidden="true" />
