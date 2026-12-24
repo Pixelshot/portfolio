@@ -141,7 +141,9 @@ export function createLandingSite(small: boolean) {
     const matrix = new THREE.Matrix4(), turn = new THREE.Quaternion(), euler = new THREE.Euler()
     for (let i = 0; i < count; i++) {
         const angle = random() * Math.PI * 2, far = 2.6 + Math.pow(random(), 1.8) * 48
-        const x = Math.cos(angle) * far, z = Math.sin(angle) * far, size = clamp(0.03 + Math.pow(random(), 7) * 0.8, 0, 0.12 + far * 0.03)
+        const x = Math.cos(angle) * far, z = Math.sin(angle) * far, grown = clamp(0.03 + Math.pow(random(), 7) * 0.8, 0, 0.12 + far * 0.03)
+        // Nothing where the astronaut stands, or just in front of their boots.
+        const size = Math.hypot(x + 1.85, z - 2.9) < 1.25 ? 0 : grown
         turn.setFromEuler(euler.set(random() * 0.6, random() * 6.3, random() * 0.6))
         matrix.compose(new THREE.Vector3(x, heightAt(x, z) + size * 0.15, z), turn, new THREE.Vector3(size, size, size))
         rocks.setMatrixAt(i, matrix)
@@ -150,5 +152,5 @@ export function createLandingSite(small: boolean) {
     rocks.frustumCulled = false
     const site = new THREE.Group()
     site.add(ground, rocks)
-    return site
+    return { site, heightAt }
 }

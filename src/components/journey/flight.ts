@@ -108,6 +108,9 @@ export function flightAt(clock: number) {
         descent: 60 * Math.pow(1 - clamp((clock - 18.4) / (CLOCK.touchdown - 18.4)), 2),
         dust: ramp(clock, 18.95, 19.3),
         dustSettle: ramp(clock, 19.35, 19.85),
+        /** The astronaut's way from the ship to their spot, 0..1, and how far the waving arm is up. */
+        walk: clamp((clock - 19.36) / 0.4),
+        wave: ramp(clock, 19.7, 19.86),
     }
 }
 export type Flight = ReturnType<typeof flightAt>

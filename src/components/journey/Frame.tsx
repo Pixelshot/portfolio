@@ -20,8 +20,8 @@ export function Chapter({ id, children }: { id: ChapterId; children: ReactNode }
         </section>
     )
 }
-// Contact counts as current from the descent, but its link goes on to the landing.
-const anchorFrame = (id: string, from: number) => (id === "contact" ? from + 1 : from)
+// Contact counts as current from the descent, but its link goes on until the astronaut is out and waving.
+const anchorFrame = (id: string, from: number) => (id === "contact" ? from + 1.5 : from)
 
 type FrameProps = {
     /** Position in the chapter. */
