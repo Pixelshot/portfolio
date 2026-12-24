@@ -16,6 +16,8 @@ This project is built using the following technologies:
 
 The page lives in `src/components/journey`: `flight.ts` and `course.ts` hold the flight plan, `chapters/` the content, `scene/` the 3D models. The Earth, cloud and Moon maps in `public/journey` are NASA imagery, taken from the `three-globe` and `globe.gl` packages.
 
+To add a project, or to work on the flight itself, start with [CLAUDE.md](CLAUDE.md).
+
 ## Gallery
 
 ### Projects Section

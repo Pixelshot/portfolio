@@ -21,7 +21,7 @@ export const portfolioData = {
     ],
     // The flight to the Moon stops once for each entry in `featured` (your own work), then once for each in `projects`
     // (contributions). Add an entry and the scroll length, the ship's path and the menu follow. Put its screenshots in
-    // public/journey/shots. One is enough, and two to four work best.
+    // public/journey/shots. One is enough, and every extra one adds its own stretch of scrolling. See CLAUDE.md.
     featured: [
         {
             title: "AI Trip Planner",
