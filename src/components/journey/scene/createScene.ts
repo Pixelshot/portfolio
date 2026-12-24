@@ -76,7 +76,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
     const rocket = createRocket(glow)
     const launchSite = createLaunchSite(glow)
     const { site: landingSite, heightAt } = createLandingSite(small)
-    const astronaut = createAstronaut()
+    const astronaut = createAstronaut(SUN)
     landingSite.add(astronaut.group)
     const earth = createEarth(load("/journey/earth.webp", true), load("/journey/clouds.webp", false), SUN)
     const moon = createMoon(load("/journey/moon.webp", true), load("/journey/moon-height.webp", false))
