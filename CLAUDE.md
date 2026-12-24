@@ -14,18 +14,14 @@ The projects section is built to grow. No layout or animation work is needed.
    into two short statements.
 3. Run the checks below and look at the new stop on a phone size and a desktop size.
 
-These follow from the list by themselves: page length, the ship's path, asteroids, menu, Moon approach, and the time
-each screenshot gets. It has been tried with seven projects, and with one to six screenshots in a project.
+These follow from the list by themselves: page length, the ship's path, asteroids, menu and the Moon approach.
+It has been tried with seven projects. A project's screenshots share its stretch of scrolling, so two to four work best.
 
 ## Pace
 
-`src/components/journey/pace.ts` sets how much scrolling everything takes.
-
-- `SHOT` is the scroll each screenshot gets, in frames of the crossing. One frame is four screens, so 0.3 is 1.2 screens.
-  Raise it to slow the screenshots down. Each one gets the same amount however many there are.
-- `TURN` is the length of the change between two screenshots. The `jr-turn` keyframes in `journey.css` depend on it
-  being a third of `SHOT`.
-- `--frame` for `space` in `journey.css` sets the flying between projects.
+- The change between two screenshots plays over a set time, not with the scroll: `TURN` in `gallery.ts`, in milliseconds.
+  Scrolling only picks which screenshot should show. A fast scroll goes straight to the latest one.
+- `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` sets the pace of the whole crossing.
 
 ## Where things are
 
@@ -35,7 +31,8 @@ All in `src/components/journey`.
 | --- | --- |
 | `chapters.ts` | The order of the story and the list of projects |
 | `chapters/` | The words and pictures, one file per chapter |
-| `pace.ts` | Scroll position to flight clock and back |
+| `scrollDrive.ts` | Scroll position to flight clock |
+| `gallery.ts` | When and how fast a project's screenshots change |
 | `course.ts` | The ship's path and the asteroids in the crossing |
 | `flight.ts` | Camera, rocket, sky and planets at each moment |
 | `scene/` | The 3D models and shaders |
