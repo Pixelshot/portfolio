@@ -285,17 +285,23 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         updateSmoke(flight, time)
         updateDeck(clock, flight.climb, time)
 
+        if (moon) moon.frame.visible = clock > 12.6 && !moon.images.missing
+        if (moon?.frame.visible) placeMoon(moon, flight, shot, tall, ramp(clock, 17.8, 18.3))
+
         if (earth) earth.group.visible = clock > 3.6 && !earth.images.missing
         if (earth?.group.visible) {
             earth.uniforms.uTime.value = time
             earth.uniforms.uAir.value = flight.air
             earth.uniforms.uHaze.value.copy(sky.uniforms.uGlow.value).multiplyScalar(0.5).add(sky.uniforms.uHorizon.value).multiplyScalar(flight.air)
             if (clock > CLOCK.arrival) {
-                // Seen from the landing site: a small, full Earth above the horizon.
-                earth.uniforms.uAlpha.value = flight.earthrise
-                earth.group.visible = flight.earthrise > 0
-                placeOnScreen(earth.group.position, tall ? [-0.42, 0.72] : [-0.12, 0.62], shot, 900)
-                placeEarth(earth, tall ? 26 : 38)
+                // Seen from the landing site: a small, full Earth that has risen from behind the Moon.
+                const [x, y] = tall ? [-0.42, 0.72] : [-0.12, 0.62], radius = tall ? 26 : 38, rise = tall ? flight.earthriseTall : flight.earthrise
+                const edge = moon?.frame.visible ? moonEdge(moon, x, shot) : null
+                earth.uniforms.uAlpha.value = edge === null ? rise : 1
+                earth.group.visible = rise > 0
+                const hidden = edge === null ? y : edge - (1.15 * radius) / (900 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
+                placeOnScreen(earth.group.position, [x, mix(hidden, y, rise)], shot, 900)
+                placeEarth(earth, radius)
             } else {
                 earth.uniforms.uAlpha.value = ramp(clock, 3.6, 4.6)
                 const leave = ease((clock - 12.8) / 1.9)
@@ -307,9 +313,6 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
                 earth.group.visible = leave < 1
             }
         }
-
-        if (moon) moon.frame.visible = clock > 12.6 && !moon.images.missing
-        if (moon?.frame.visible) placeMoon(moon, flight, shot, tall, ramp(clock, 17.8, 18.3))
 
         if (landing) {
             landing.site.visible = flight.ground > 0
@@ -374,6 +377,16 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         ball.material.color.setRGB(mix(1.75, 1.95, t), mix(1.86, 1.86, t), mix(2.05, 1.76, t))
         keepRound(frame, toward, t)
         ball.quaternion.setFromEuler(turn.set(0.1, -1.75 + flight.travel * 0.35, 0)).premultiply(frame.quaternion.clone().invert())
+    }
+
+    /** How high the Moon's upper edge is on screen (-1..1) at `x`, or null where the Moon does not reach. */
+    function moonEdge({ ball, frame }: { ball: ReturnType<typeof createMoon>; frame: THREE.Group }, x: number, shot: { x: number; y: number }) {
+        const lens = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), c = camera.worldToLocal(spot.copy(frame.position))
+        // Sight lines (across, up, -1) that just touch the ball: a quadratic in `up`.
+        const across = (x - shot.x) * lens * camera.aspect, k = c.lengthSq() - ball.scale.x ** 2, along = across * c.x - c.z
+        const a = c.y ** 2 - k, b = along * c.y, d = b * b - a * (along ** 2 - (across ** 2 + 1) * k)
+        if (k <= 0 || !a || d < 0) return null
+        return (-b - Math.sqrt(d)) / a / lens + shot.y
     }
 
     /** The Earth over the landing site: a round, nearly full disc with home in view, whatever corner of the picture it is in. */

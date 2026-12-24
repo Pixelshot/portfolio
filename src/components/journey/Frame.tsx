@@ -31,13 +31,15 @@ type FrameProps = {
     motion?: "fade" | "first" | "last" | "slide"
     /** Leaves a strip clear along the top or bottom for the ship to fly through. */
     lane?: "top" | "bottom"
+    /** When it starts to come in and when it is gone, in frames from its own start. */
+    span?: readonly [from: number, to: number]
     children: ReactNode
 }
 
 /** One full screen of the story. */
-export function Frame({ index, layout, motion = "fade", lane, children }: FrameProps) {
+export function Frame({ index, layout, motion = "fade", lane, span = [-0.2, 1.2], children }: FrameProps) {
     return (
-        <div className={`jr-frame jr-${layout} jr-move-${motion}`} data-frame={index} data-lane={lane} {...range(index - 0.2, index + 1.2)}>
+        <div className={`jr-frame jr-${layout} jr-move-${motion}`} data-frame={index} data-lane={lane} {...range(index + span[0], index + span[1])}>
             <div className="jr-content">{children}</div>
         </div>
     )

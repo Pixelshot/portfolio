@@ -1,6 +1,9 @@
 import { portfolioData } from "@/lib/data"
 import { Chapter, Frame } from "../Frame"
 
+/** The first line waits for the count to finish and comes in with the fire. */
+const AFTER_ZERO = [0.05, 1.15] as const
+
 /** On the pad, ignition, lift-off: the name and the two lines of the headline. */
 export function Launch({ version, lastUpdated }: { version: string; lastUpdated: string }) {
     const { name, headline } = portfolioData.personal
@@ -14,7 +17,7 @@ export function Launch({ version, lastUpdated }: { version: string; lastUpdated:
                 </div>
             </Frame>
             {headline.map((line, i) => (
-                <Frame key={line} index={i + 1} layout="lower">
+                <Frame key={line} index={i + 1} layout="lower" span={i ? undefined : AFTER_ZERO}>
                     <p className="jr-line">{line}</p>
                 </Frame>
             ))}

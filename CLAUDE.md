@@ -22,6 +22,7 @@ It has been tried with seven projects. A project's screenshots share its stretch
 - The change between two screenshots plays over a set time, not with the scroll: `TURN` in `gallery.ts`, in milliseconds.
   Scrolling only picks which screenshot should show. A fast scroll goes straight to the latest one.
 - The launch countdown follows the scroll from 10 and reaches zero at `CLOCK.ignition`: see `countdownAt` in `flight.ts`.
+  The headline waits for it: `data-counting` on the page hides those words until the count has faded.
 - `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` sets the pace of the whole crossing.
 
 ## Where things are
