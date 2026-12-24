@@ -1,4 +1,4 @@
-import { Github, Linkedin, Mail, Twitter } from "lucide-react";
+import { Github, Linkedin, Mail } from "lucide-react";
 
 export const portfolioData = {
     personal: {
@@ -20,6 +20,29 @@ export const portfolioData = {
         "Babel", "Remix", "Node.js", "Express", "MongoDB",
         "PostgreSQL", "Prisma", "Supabase", "Vercel", "WordPress"
     ],
+    featured: [
+        {
+            title: "AI Trip Planner",
+            description: "A multi-agent AI travel assistant powered by content-based filtering and RAG. The system uses TF-IDF for semantic similarity matching and Ollama LLM for intelligent trip recommendations.",
+            tags: ["Next.js", "TypeScript", "Tailwind CSS", "Ollama", "RAG", "TF-IDF", "AI Agents"],
+            link: "https://www.g1-ai-trip-planner.dev/",
+            linkLabel: "View Project",
+            galleryImages: [
+                "/journey/shots/trip-chat.webp",
+                "/journey/shots/trip-form.webp",
+                "/journey/shots/trip-agents.webp",
+                "/journey/shots/trip-results.webp",
+            ],
+        },
+        {
+            title: "Flighty MY",
+            description: "A React Native flight tracking app built with Expo and NativeWind. Features real-time flight status, dark mode support, and a beautiful, native-feeling UI.",
+            tags: ["React Native", "Expo", "TypeScript", "NativeWind", "Mobile"],
+            link: "https://github.com/Pixelshot/flighty-my",
+            linkLabel: "View Project",
+            galleryImages: ["/journey/shots/flighty-light.webp", "/journey/shots/flighty-dark.webp", "/journey/shots/flighty-repo.webp"],
+        },
+    ],
     projects: [
         {
             title: "synthwave-vscode",
@@ -28,8 +51,8 @@ export const portfolioData = {
             link: "https://github.com/robb0wen/synthwave-vscode",
             linkLabel: "View Extension",
             galleryImages: [
-                "/img/synthwave-vscode-banner.png",
-                "/img/synthwave-vscode-code.png"
+                "/journey/shots/synthwave-banner.webp",
+                "/journey/shots/synthwave-code.webp"
             ],
             galleryLayout: "stacked"
         },
@@ -40,8 +63,8 @@ export const portfolioData = {
             link: "https://docs.astro.build/en/getting-started/",
             linkLabel: "View Documentation",
             galleryImages: [
-                "/img/astro-docs-repo.png",
-                "/img/astro-docs-site.png"
+                "/journey/shots/astro-repo.webp",
+                "/journey/shots/astro-site.webp"
             ],
             galleryLayout: "side-by-side"
         },
