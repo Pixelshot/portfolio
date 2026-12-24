@@ -1,7 +1,7 @@
 import Image from "next/image"
 import { ArrowUpRight } from "lucide-react"
-import { portfolioData } from "@/lib/data"
 import { laneOf } from "../course"
+import { PROJECTS } from "../chapters"
 import { Chapter, Frame, range } from "../Frame"
 
 type Project = { title: string; description: string; tags: string[]; link: string; linkLabel: string; galleryImages: string[] }
@@ -9,14 +9,15 @@ type Project = { title: string; description: string; tags: string[]; link: strin
 /** Screenshots take turns while their project holds the screen. */
 function Gallery({ project, index }: { project: Project; index: number }) {
     const { galleryImages, title } = project
-    const share = 0.4 / galleryImages.length
+    // Neighbours overlap while one gives way to the next: .18 of each one's range, as in the jr-turn keyframes.
+    const share = 0.4 / galleryImages.length, overlap = share * 0.28
     return (
         <div className="jr-gallery">
             {galleryImages.map((src, i) => {
                 const from = index + 0.28 + i * share
-                const only = i === 0 ? "jr-shot-first" : i === galleryImages.length - 1 ? "jr-shot-last" : ""
+                const only = galleryImages.length === 1 ? "jr-shot-only" : i === 0 ? "jr-shot-first" : i === galleryImages.length - 1 ? "jr-shot-last" : ""
                 return (
-                    <div key={src} className={`jr-shot ${only}`} {...range(from - 0.03, from + share + 0.06)}>
+                    <div key={src} className={`jr-shot ${only}`} {...range(from - overlap, from + share + overlap)}>
                         <Image src={src} alt={`${title}, screenshot ${i + 1} of ${galleryImages.length}`} fill sizes="(max-width: 900px) 92vw, 56vw" />
                     </div>
                 )
@@ -27,18 +28,13 @@ function Gallery({ project, index }: { project: Project; index: number }) {
 
 /** The crossing: the page turns sideways and each project is a stop on the way to the Moon. */
 export function Space() {
-    const { featured, projects } = portfolioData
-    const stops = [
-        ...featured.map((project) => ({ kind: "Project", project })),
-        ...projects.map((project) => ({ kind: "Contribution", project })),
-    ]
     return (
         <Chapter id="space">
             <Frame index={0} layout="centre">
                 <h2 className="jr-line">Projects</h2>
                 <p className="jr-lede">A selection of engineering projects demonstrating full-stack capabilities, AI integration, and mobile development expertise.</p>
             </Frame>
-            {stops.map(({ kind, project }, i) => (
+            {PROJECTS.map(({ kind, project }, i) => (
                 <Frame key={project.title} index={i + 1} layout="panel" motion="slide" lane={laneOf(i)}>
                     <Gallery project={project} index={i + 1} />
                     <div className="jr-brief">

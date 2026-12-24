@@ -49,9 +49,10 @@ export function createAsteroids(small: boolean) {
     const stone = new THREE.MeshStandardMaterial({ color: "#a3988c", roughness: 0.96, map: grain, bumpMap: grain, bumpScale: 3, envMapIntensity: 0.35, fog: false })
     const shapes = [boulder(3, small ? 14 : 22), boulder(8, small ? 14 : 22), boulder(15, small ? 14 : 22)]
     const random = seeded(52)
-    const drift: Rock[] = Array.from({ length: small ? 70 : 140 }, () => {
+    const span = COURSE.to - COURSE.from
+    const drift: Rock[] = Array.from({ length: Math.round((small ? 15 : 30) * span) }, () => {
         const near = 0.25 + random() * 0.45
-        return { at: 13.7 + random() * 4.5, y: random() * 2.1 - 1.05, size: 0.008 + Math.pow(random(), 3) * 0.045, near }
+        return { at: COURSE.from - 0.04 + random() * (span - 0.18), y: random() * 2.1 - 1.05, size: 0.008 + Math.pow(random(), 3) * 0.045, near }
     }).filter(staysClear)
     const rocks = [...HAZARDS, ...drift].map((rock, i) => {
         const mesh = new THREE.Mesh(shapes[i % shapes.length], stone)
@@ -71,7 +72,7 @@ export function createAsteroids(small: boolean) {
                 if (!mesh.visible) continue
                 const reach = place(mesh.position, [x, rock.y], depth / rock.near)
                 // The far ones dwindle away as the ship leaves the belt for the Moon.
-                mesh.scale.setScalar(size * reach * (rock.near < 1 ? 1 - ramp(clock, 18.1, 18.5) : 1))
+                mesh.scale.setScalar(size * reach * (rock.near < 1 ? 1 - ramp(clock, COURSE.to - 0.32, COURSE.to + 0.08) : 1))
                 const turn = time + clock * 7
                 mesh.rotation.set(start.x + spin.x * turn, start.y + spin.y * turn, start.z + spin.z * turn)
             }

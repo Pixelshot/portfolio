@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react"
 import { useMotionLoop } from "@/hooks/useMotionLoop"
-import { telemetryAt } from "./flight"
+import { planClock, telemetryAt } from "./flight"
 import { createQuality } from "./quality"
 import type { JourneyScene } from "./scene/createScene"
 
@@ -23,7 +23,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
     const paint = () => {
         const { shown, time } = flight.current
         scene.current?.render(shown, time)
-        const reading = telemetryAt(shown)
+        const reading = telemetryAt(planClock(shown))
         if (label.current && label.current.textContent !== reading.label) label.current.textContent = reading.label
         if (value.current && value.current.textContent !== reading.value) value.current.textContent = reading.value
     }

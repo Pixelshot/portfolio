@@ -1,3 +1,11 @@
+import { portfolioData } from "@/lib/data"
+
+/** Every stop of the crossing, in order. Add an entry to `featured` or `projects` in the data and the rest follows. */
+export const PROJECTS = [
+    ...portfolioData.featured.map((project) => ({ kind: "Project", project })),
+    ...portfolioData.projects.map((project) => ({ kind: "Contribution", project })),
+]
+
 /**
  * The journey in reading order. Every frame fills the screen, and the flight clock counts frames:
  * clock 4.5 is the middle of the fifth frame. The flight plan (flight.ts) is keyed to this clock.
@@ -5,7 +13,7 @@
 export const CHAPTERS = [
     { id: "launch", frames: 3 },
     { id: "background", frames: 10 },
-    { id: "space", frames: 5 },
+    { id: "space", frames: 1 + PROJECTS.length },
     { id: "moon", frames: 2 },
 ] as const
 
@@ -28,7 +36,7 @@ export const chapterStart = (id: ChapterId) => {
 /** Nav links: an anchor inside a chapter, and the clock from which it counts as current. */
 export const STOPS = [
     { id: "experience", label: "Experience", from: 3 },
-    { id: "projects", label: "Projects", from: 13 },
-    { id: "contributions", label: "Contributions", from: 16 },
-    { id: "contact", label: "Contact", from: 18 },
+    { id: "projects", label: "Projects", from: chapterStart("space") },
+    { id: "contributions", label: "Contributions", from: chapterStart("space") + 1 + portfolioData.featured.length },
+    { id: "contact", label: "Contact", from: chapterStart("moon") },
 ] as const

@@ -1,11 +1,14 @@
 import { mix, track, type Key } from "@/lib/math"
+import { chapterStart, PROJECTS } from "./chapters"
 
 /**
  * The crossing's slalom. While a project holds the screen the ship runs along a clear lane above
  * or below it; as the next project slides in, a rock blocks that lane and the ship arcs across to
  * the other one. Positions are on screen, -1..1 from the centre, so they fit any window.
+ * It all follows from the list of projects: one more project is one more lane, turn and set of rocks.
  */
-export const COURSE = { from: 13.74, to: 18.42 }
+const START = chapterStart("space"), MOON = chapterStart("moon")
+export const COURSE = { from: START + 0.74, to: MOON + 0.42 }
 
 /** Half screen widths of scenery that pass the ship in one frame of scrolling. */
 const SPEED = { wide: 3, tall: 5.4 }
@@ -15,13 +18,13 @@ const LANE = { wide: { top: 0.7, bottom: -0.8 }, tall: { top: 0.76, bottom: -0.7
 export const laneOf = (stop: number): "top" | "bottom" => (stop % 2 === 0 ? "top" : "bottom")
 
 /** The clock at which each project's frame starts, and the part of it when the ship holds its lane. */
-const STOPS = [14, 15, 16, 17]
+const STOPS = PROJECTS.map((_, i) => START + 1 + i)
 const HOLD = { from: 0.28, to: 0.695 }
 
 /** When the ship is changing lanes: into the first, between projects, and out toward the Moon. */
 export const CROSSINGS: readonly (readonly [from: number, to: number])[] = [
     [COURSE.from, STOPS[0] + HOLD.from],
-    ...STOPS.map((at, i) => [at + HOLD.to, i < STOPS.length - 1 ? at + 1 + HOLD.from : 18.3] as const),
+    ...STOPS.map((at, i) => [at + HOLD.to, i < STOPS.length - 1 ? at + 1 + HOLD.from : MOON + 0.3] as const),
 ]
 
 /** One value per lane change, held between them. A long, even glide with soft ends, not a sudden climb. */
@@ -59,12 +62,15 @@ export type Rock = {
     near: number
 }
 
-/** The rocks that force each turn, placed by hand. The first in each group sits in the ship's lane. */
+/** The rocks around each turn, timed from the start of the stop before it. The first one sits in the lane being left. */
+const TURNS = {
+    top: [{ at: 1.06, y: 0.72, size: 0.2 }, { at: 1.24, y: 0.12, size: 0.1 }, { at: 0.68, y: -0.62, size: 0.13 }],
+    bottom: [{ at: 1.06, y: -0.78, size: 0.22 }, { at: 1.25, y: -0.1, size: 0.12 }, { at: 0.68, y: 0.62, size: 0.1 }],
+}
 export const HAZARDS: readonly Rock[] = [
-    { at: 15.06, y: 0.72, size: 0.2, near: 1 }, { at: 15.24, y: 0.12, size: 0.1, near: 1 }, { at: 14.68, y: -0.62, size: 0.13, near: 1 },
-    { at: 16.06, y: -0.78, size: 0.22, near: 1 }, { at: 16.25, y: -0.1, size: 0.12, near: 1 }, { at: 15.68, y: 0.62, size: 0.1, near: 1 },
-    { at: 17.06, y: 0.76, size: 0.24, near: 1 }, { at: 17.26, y: 0.08, size: 0.09, near: 1 }, { at: 16.68, y: -0.6, size: 0.14, near: 1 },
-    { at: 18.02, y: 0.6, size: 0.16, near: 1 },
+    ...STOPS.slice(0, -1).flatMap((stop, i) => TURNS[laneOf(i)].map(({ at, y, size }) => ({ at: stop + at, y, size: size * (i % 4 > 1 ? 1.15 : 1), near: 1 }))),
+    // One last rock on the way out, on the side the ship is not coming from.
+    { at: MOON + 0.02, y: laneOf(STOPS.length - 1) === "top" ? -0.6 : 0.6, size: 0.16, near: 1 },
 ]
 
 /** Where a rock is on screen, and how big. A narrow window gets smaller rocks, arriving a touch later. */
@@ -76,7 +82,9 @@ export const rockAt = (rock: Rock, clock: number, tall: boolean) => ({
 /** Whether a background rock stays visibly clear of the ship for the whole crossing. */
 export function staysClear(rock: Rock) {
     for (const [tall, aspect] of [[false, 1.6], [true, 0.5]] as const) {
-        for (let clock = COURSE.from; clock < COURSE.to; clock += 0.02) {
+        // Only while it is on screen.
+        const reach = 1.6 / (SPEED[tall ? "tall" : "wide"] * rock.near)
+        for (let clock = Math.max(COURSE.from, rock.at - reach); clock < Math.min(COURSE.to, rock.at + reach); clock += 0.02) {
             const ship = shipAt(clock, tall), { x, size } = rockAt(rock, clock, tall)
             if (Math.hypot((x - ship.x) * aspect, rock.y - ship.y) < size + 0.13) return false
         }

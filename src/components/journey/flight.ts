@@ -1,4 +1,5 @@
-import { clamp, ramp, track, type Key } from "@/lib/math"
+import { clamp, mix, ramp, track, type Key } from "@/lib/math"
+import { chapterStart } from "./chapters"
 
 /**
  * The flight plan: where the rocket, camera, sky and planets are at a given flight clock.
@@ -8,6 +9,16 @@ import { clamp, ramp, track, type Key } from "@/lib/math"
  * from 7.6 to 11.2. The rocket never leaves the origin; the world moves past it.
  */
 export const CLOCK = { ignition: 1, liftoff: 1.95, cloudTop: 3.9, staging: 8.95, pitchOver: 12.7, arrival: 18.3, touchdown: 19.3 }
+
+/**
+ * This plan is written for a crossing of four projects, with the Moon chapter at 18. With more or fewer, the cruise
+ * between them takes longer or shorter and everything after it moves along: this turns the page's clock into the plan's.
+ */
+export function planClock(clock: number) {
+    const from = 14.4, moon = 18, to = chapterStart("moon") - 0.5
+    if (clock <= from) return clock
+    return clock >= to ? clock - to + moon - 0.5 : mix(from, moon - 0.5, (clock - from) / (to - from))
+}
 
 type Shot = {
     at: number
@@ -48,8 +59,8 @@ const SHOTS: readonly Shot[] = [
     { at: 18.6, az: -17, el: 36, dist: 38, focus: 9.4, wide: [0.18, 0.18], tall: [0.05, 0.28] },
     { at: 18.8, az: -28, el: 24, dist: 30, focus: 9, wide: [0.3, 0.12], tall: [0.1, 0.36] },
     { at: 19.02, az: -26, el: 12, dist: 21, focus: 8.8, wide: [0.4, -0.02], tall: [0.12, 0.36] },
-    { at: 19.3, az: -20, el: 5, dist: 15, focus: 8.6, wide: [0.42, -0.12], tall: [0.12, 0.32] },
-    { at: 20, az: -8, el: 4, dist: 13.5, focus: 8.6, wide: [0.42, -0.12], tall: [0.12, 0.32] },
+    { at: 19.3, az: -20, el: 5, dist: 15, focus: 8.6, wide: [0.36, -0.12], tall: [0.06, 0.32] },
+    { at: 20, az: -8, el: 4, dist: 13.5, focus: 8.6, wide: [0.28, -0.12], tall: [-0.02, 0.32] },
 ]
 
 const column = (pick: (shot: Shot) => number): Key[] => SHOTS.map((shot) => [shot.at, pick(shot)])
@@ -107,6 +118,8 @@ export function flightAt(clock: number) {
         separation: clamp((clock - CLOCK.staging) / 1.1),
         /** 0 nose up, 1 nose pointing along the direction of travel. It stands up again to land on its engine. */
         pitch: ramp(clock, CLOCK.pitchOver, 13.4) * (1 - ramp(clock, 18.3, 18.72)),
+        /** Banks in toward the Moon on the approach: nose down and away from the viewer, then out of it into the landing flip. */
+        dive: ramp(clock, 17.94, 18.24) * (1 - ramp(clock, 18.36, 18.7)),
         /** Sideways distance flown: slides the stars and hands the Earth off to the left. */
         travel: clamp((clock - 12.9) / 5.4),
         moonX: track(MOON_X, clock),
@@ -123,6 +136,9 @@ export function flightAt(clock: number) {
         hatch: ramp(clock, 19.32, 19.46),
         walk: clamp((clock - 19.43) / 0.4),
         wave: ramp(clock, 19.79, 19.92),
+        /** The flag: its pole runs up, then the cloth is drawn out. */
+        pole: ramp(clock, 19.52, 19.72),
+        flag: clamp((clock - 19.68) / 0.21),
     }
 }
 export type Flight = ReturnType<typeof flightAt>

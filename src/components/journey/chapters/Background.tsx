@@ -9,7 +9,7 @@ export function Background() {
     return (
         <Chapter id="background">
             <Frame index={0} layout="side">
-                <Image className="jr-portrait" src="/portfolio-profile.jpg" alt="Portrait of The Cyber Economist" width={585} height={1024} sizes="160px" />
+                <Image className="jr-portrait" src="/journey/portrait.webp" alt="Portrait of The Cyber Economist" width={560} height={560} sizes="160px" />
                 <h2 className="sr-only">Experience</h2>
                 <p className="jr-bio">{personal.bio}</p>
             </Frame>
