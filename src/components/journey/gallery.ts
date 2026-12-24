@@ -10,6 +10,9 @@ export const TURN = 1800
 /** The least time a screenshot then stays put before the next change. */
 const REST = 400
 
+/** How many frames ahead its pictures are fetched. The browser itself waits until they are nearly on screen. */
+const AHEAD = 5
+
 /** The part of a project's frame that its screenshots share out between them. */
 const SHOW = { from: 0.28, to: 0.68 }
 
@@ -20,7 +23,7 @@ export const shotAt = (within: number, count: number) =>
 /** Runs one project's gallery. `frame` is the clock at which the project's frame starts. */
 export function createGallery(root: HTMLElement, frame: number) {
     const shots = [...root.children] as HTMLElement[]
-    let current = 0, wanted = 0, busy = 0
+    let current = 0, wanted = 0, busy = 0, fetched = false
 
     const show = (next: number) => {
         shots.forEach((shot, i) => {
@@ -45,6 +48,10 @@ export function createGallery(root: HTMLElement, frame: number) {
     return {
         update(clock: number) {
             const within = clock - frame
+            if (!fetched && within > -AHEAD) {
+                fetched = true
+                for (const image of root.querySelectorAll("img")) image.loading = "eager"
+            }
             wanted = shotAt(within, shots.length)
             if (within < 0 || within > 1) {
                 // Out of sight: be ready with the right one for when the project comes back in.
