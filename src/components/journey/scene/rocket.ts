@@ -1,6 +1,7 @@
 import * as THREE from "three"
 import { ease, mix } from "@/lib/math"
 import type { Flight } from "../flight"
+import { HATCH } from "../stroll"
 import { createPlume } from "./plume"
 import { hullTextures, ribTexture } from "./textures"
 
@@ -31,6 +32,7 @@ function createMaterials() {
         ship: paint(hullTextures({ seed: 9, soot: 0.1, stripe: "#e8935a", bands: [{ from: 0, to: 0.1, color: "#14171f" }, { from: 0.9, to: 0.93, color: "#e8935a" }] })),
         nose: paint(hullTextures({ seed: 12, soot: 0, bands: [{ from: 0.72, to: 1, color: "#14171f" }] })),
         dark: new THREE.MeshStandardMaterial({ color: "#15171c", roughness: 0.55, metalness: 0.35, fog: false }),
+        lining: new THREE.MeshStandardMaterial({ color: "#b9b6ae", roughness: 0.75, fog: false }),
         metal: new THREE.MeshStandardMaterial({ color: "#9a9ca3", roughness: 0.32, metalness: 1, fog: false }),
         bell: new THREE.MeshStandardMaterial({ color: "#8b817a", roughness: 0.34, metalness: 1, bumpMap: ribs, bumpScale: 2.4, side: THREE.DoubleSide, fog: false }),
         glass: new THREE.MeshPhysicalMaterial({ color: "#0a1220", roughness: 0.06, metalness: 0.2, clearcoat: 1, fog: false }),
@@ -76,6 +78,75 @@ function gridFin(materials: Materials) {
     return fin
 }
 
+/** The ship's straight hull with its hatch: a door that is a piece of the hull itself, and a lit cabin behind it. */
+function shipHull(materials: Materials) {
+    const height = 2.2, low = HATCH.sill - SHIP_BASE, high = HATCH.top - SHIP_BASE, { half } = HATCH, wall = 0.035
+    const hull = new THREE.Group()
+    // Any patch of the hull, keeping its place in the paintwork so the joins do not show.
+    const patch = (from: number, to: number, y0: number, y1: number) => {
+        const geometry = new THREE.CylinderGeometry(RADIUS, RADIUS, y1 - y0, Math.ceil((to - from) * 16), 1, true, from, to - from)
+        const uv = geometry.getAttribute("uv")
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, (from + uv.getX(i) * (to - from)) / (Math.PI * 2), mix(y0, y1, uv.getY(i)) / height)
+        return part(geometry, materials.ship, (y0 + y1) / 2)
+    }
+    const round = Math.PI * 2
+    hull.add(patch(0, round, 0, low), patch(0, round, high, height), patch(half, round - half, low, high))
+
+    // Bars bent around the hull: the frame of the doorway, and the edges of the door.
+    const bent = (from: number, to: number, y0: number, y1: number, inner: number, outer: number, material: THREE.Material) => {
+        const geometry = new THREE.BoxGeometry(to - from, y1 - y0, outer - inner, Math.max(1, Math.ceil((to - from) * 20)), 1, 1)
+        const p = geometry.getAttribute("position")
+        for (let i = 0; i < p.count; i++) {
+            const angle = (from + to) / 2 + p.getX(i), r = (inner + outer) / 2 + p.getZ(i)
+            p.setXYZ(i, Math.sin(angle) * r, p.getY(i), Math.cos(angle) * r)
+        }
+        geometry.computeVertexNormals()
+        const made = new THREE.Mesh(geometry, material)
+        made.position.y = (y0 + y1) / 2
+        made.castShadow = made.receiveShadow = true
+        return made
+    }
+    const lip = 0.035, inner = RADIUS - 0.05, outer = RADIUS + 0.008
+    hull.add(
+        bent(-half - lip, half + lip, low - 0.03, low, inner, outer, materials.dark), bent(-half - lip, half + lip, high, high + 0.03, inner, outer, materials.dark),
+        bent(-half - lip, -half, low, high, inner, outer, materials.dark), bent(half, half + lip, low, high, inner, outer, materials.dark),
+    )
+
+    // Cabin: padded walls lit by strip lights, seen only through the open doorway.
+    const cabin = new THREE.Group()
+    const lining = new THREE.MeshStandardMaterial({ color: "#c9c3b8", roughness: 0.9, side: THREE.BackSide, emissive: "#ffcf94", emissiveIntensity: 0.32, fog: false })
+    const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffe2b8").multiplyScalar(1.6), fog: false })
+    const walls = new THREE.Mesh(tube(inner, inner, high - low), lining)
+    walls.position.y = (low + high) / 2
+    walls.receiveShadow = true
+    const floor = part(new THREE.CircleGeometry(inner, 48), materials.dark, low + 0.002), ceiling = new THREE.Mesh(new THREE.CircleGeometry(inner, 48), lamp)
+    floor.rotation.x = -Math.PI / 2
+    ceiling.rotation.x = Math.PI / 2
+    ceiling.position.y = high - 0.002
+    cabin.add(walls, floor, ceiling)
+    for (const angle of [2.3, Math.PI, 3.98]) cabin.add(bent(angle - 0.035, angle + 0.035, low + 0.15, high - 0.12, inner - 0.02, inner - 0.004, lamp))
+    for (const y of [0.32, 0.62, 0.92]) cabin.add(bent(2.42, 3.86, low + y, low + y + 0.02, inner - 0.018, inner - 0.002, materials.metal))
+    hull.add(cabin)
+
+    // The door hangs on its right edge and swings outward.
+    const door = new THREE.Group(), leaf = new THREE.Group(), gap = 0.008
+    door.position.set(Math.sin(half) * RADIUS, 0, Math.cos(half) * RADIUS)
+    leaf.position.copy(door.position).negate()
+    const skin = patch(-half + gap, half - gap, low + gap, high - gap)
+    leaf.add(skin, bent(-half + gap, half - gap, low + gap, high - gap, RADIUS - wall, RADIUS - 0.002, materials.lining))
+    leaf.add(bent(-half + 0.1, half - 0.1, low + 0.12, high - 0.12, RADIUS - wall - 0.012, RADIUS - wall, materials.dark))
+    leaf.add(bent(-half + 0.07, -half + 0.13, low + 0.6, low + 0.82, RADIUS, RADIUS + 0.022, materials.metal))
+    door.add(leaf)
+    hull.add(door)
+    return {
+        hull,
+        open(amount: number) {
+            cabin.visible = amount > 0
+            door.rotation.y = amount * 1.95
+        },
+    }
+}
+
 export function createRocket(glowMap: THREE.Texture) {
     const materials = createMaterials()
     const throats = new THREE.MeshBasicMaterial({ color: "#000", side: THREE.DoubleSide, transparent: true, fog: false })
@@ -115,7 +186,9 @@ export function createRocket(glowMap: THREE.Texture) {
     const ship = new THREE.Group()
     ship.position.y = SHIP_CENTRE
     const at = (stackHeight: number) => stackHeight - SHIP_CENTRE
-    ship.add(part(tube(RADIUS, RADIUS, 2.2), materials.ship, at(SHIP_BASE + 1.1)))
+    const hatch = shipHull(materials)
+    hatch.hull.position.y = at(SHIP_BASE)
+    ship.add(hatch.hull)
     const ogive: THREE.Vector2[] = []
     for (let i = 0; i <= 40; i++) {
         const t = i / 40
@@ -190,6 +263,7 @@ export function createRocket(glowMap: THREE.Texture) {
             // A slow roll about the ship's own long axis keeps light moving over the hull in cruise.
             ship.rotation.order = "ZYX"
             ship.rotation.y = flight.pitch * time * 0.12
+            hatch.open(flight.onMoon ? flight.hatch : 0)
             const swing = THREE.MathUtils.degToRad(141)
             for (const leg of legs) leg.rotation.x = flight.legs * swing
             // Pads lie flat against the hull until the legs come down, then sit level.

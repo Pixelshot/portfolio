@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { ease, mix, ramp } from "@/lib/math"
 import { COURSE, headingAt, shipAt } from "../course"
 import { cameraAt, flightAt } from "../flight"
+import { HATCH, strollAt } from "../stroll"
 import { createAsteroids } from "./asteroids"
 import { createAstronaut } from "./astronaut"
 import { seeded } from "./noise"
@@ -216,18 +217,18 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         renderer.render(scene, camera)
     }
 
-    /** The astronaut hops out from behind the ship to a spot in the open, then waves at the visitor. */
-    function updateAstronaut({ walk, wave }: ReturnType<typeof flightAt>, time: number, tall: boolean) {
-        astronaut.group.visible = walk > 0
+    /** The astronaut climbs out of the hatch, bounds to a spot in the open, then waves at the visitor. */
+    function updateAstronaut({ hatch, walk, wave }: ReturnType<typeof flightAt>, time: number, tall: boolean) {
+        astronaut.group.visible = hatch > 0
         if (!astronaut.group.visible) return
         // The spot is fixed on the ground, chosen so the last shot shows it beside the ship.
         const [x, z] = tall ? [-1.5, 2] : [-1.7 - 0.25 * Math.min(camera.aspect, 1.8), 3]
-        const from = { x: 0.1, z: -0.9 }, p = ease(walk)
-        const here = { x: mix(from.x, x, p) - Math.sin(p * Math.PI) * 0.9, z: mix(from.z, z, p) }
-        astronaut.group.position.set(here.x, heightAt(here.x, here.z), here.z)
-        const facing = Math.atan2(camera.position.x - here.x, camera.position.z - here.z)
-        astronaut.group.rotation.y = mix(facing - 0.7, facing, ramp(walk, 0.6, 1))
-        astronaut.update(time, walk, wave)
+        const step = strollAt(walk, HATCH.sill - FOOT_LEVEL, { x, z })
+        astronaut.group.position.set(step.x, heightAt(step.x, step.z) + step.lift, step.z)
+        astronaut.group.scale.setScalar(step.size)
+        const facing = Math.atan2(camera.position.x - step.x, camera.position.z - step.z)
+        astronaut.group.rotation.y = mix(-0.75 * step.turn, facing, step.face)
+        astronaut.update(time, step, wave)
     }
 
     /** A wide lens stretches a ball near the edge of the picture; squash it by the same amount. */
