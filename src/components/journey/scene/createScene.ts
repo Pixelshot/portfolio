@@ -1,14 +1,15 @@
 import * as THREE from "three"
 import { ease, mix, ramp } from "@/lib/math"
 import { COURSE, headingAt, shipAt } from "../course"
-import { cameraAt, CLOCK, flightAt } from "../flight"
+import { cameraAt, CLOCK, flightAt, planClock } from "../flight"
 import { HATCH, strollAt } from "../stroll"
 import { createStunts } from "../stunts"
 import { createAsteroids } from "./asteroids"
 import { createAstronaut } from "./astronaut"
 import { createDepthPass, markSolid } from "./depth"
 import { seeded } from "./noise"
-import { createEarth, createMoon } from "./planets"
+import { createFlag, FLAG_WIDTH } from "./flag"
+import { createEarth, createMoon, faceOut } from "./planets"
 import { PuffField } from "./puffs"
 import { createRocket, FOOT_LEVEL, SHIP_CENTRE } from "./rocket"
 import { createLandingSite, createLaunchSite, GROUND, MOON_RADIUS } from "./sites"
@@ -19,6 +20,8 @@ const FOV = 34
 /** Low morning sun from the left, a little in front of the rocket. */
 const SUN = new THREE.Vector3(-0.78, 0.36, 0.5).normalize()
 const EARTH_RADIUS = 400
+/** The side of the Earth that looks down on the landing: Malaysia, a little below the middle. */
+const HOME = faceOut(12, 106)
 
 /** A dark studio with strip lights: gives the hull and engines long, soft reflections. */
 function studioEnvironment(renderer: THREE.WebGLRenderer) {
@@ -118,7 +121,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
     let earth: (ReturnType<typeof createEarth> & { images: { missing: number } }) | undefined
     let moon: { ball: ReturnType<typeof createMoon>; frame: THREE.Group; images: { missing: number } } | undefined
     let asteroids: ReturnType<typeof createAsteroids> | undefined
-    let landing: ReturnType<typeof createLandingSite> | undefined, astronaut: ReturnType<typeof createAstronaut> | undefined
+    let landing: ReturnType<typeof createLandingSite> | undefined, astronaut: ReturnType<typeof createAstronaut> | undefined, flag: ReturnType<typeof createFlag> | undefined
 
     /** The rest of the flight in the order it is met, and the clock by which each piece must exist. */
     const parts: { by: number; build(): THREE.Object3D[] }[] = [
@@ -141,7 +144,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         {
             by: 3.6, build: () => {
                 const images = { missing: 0 }
-                earth = { ...createEarth(load("/journey/earth.webp", true, images), load("/journey/clouds.webp", false, images), SUN), images }
+                earth = { ...createEarth(load("/journey/earth.webp", true, images), load("/journey/clouds.webp", false, images)), images }
                 return [earth.group]
             },
         },
@@ -173,7 +176,9 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             by: CLOCK.arrival, build: () => {
                 astronaut = createAstronaut(SUN)
                 markSolid(astronaut.group)
-                landing!.site.add(astronaut.group)
+                flag = createFlag()
+                markSolid(flag.group)
+                landing!.site.add(astronaut.group, flag.group)
                 dust = weather(small ? 60 : 110, 8, 3)
                 return [dust.field.mesh]
             },
@@ -217,7 +222,9 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         return { shot, tall }
     }
 
-    function render(clock: number, time: number) {
+    /** `at` is the page's own clock. The ship's course follows it; all the rest follows the flight plan. */
+    function render(at: number, time: number) {
+        const clock = planClock(at)
         // Usually long built by now; someone who jumps ahead gets the missing pieces here.
         while (parts.length && parts[0].by <= clock) buildNext()
         const flight = flightAt(clock)
@@ -237,6 +244,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             far.points.visible = near.points.visible = flight.stars > 0
             far.uniforms.uAlpha.value = Math.min(1, sky.uniforms.uStars.value * 1.3)
             far.uniforms.uTurn.value = sky.uniforms.uTurn.value
+            far.uniforms.uTime.value = time
             near.uniforms.uAlpha.value = flight.stars * mix(1, 0.6, flight.arrival)
             near.uniforms.uTravel.value = flight.travel * 900 + time * 1.6 * flight.pitch
             near.uniforms.uTime.value = time
@@ -254,19 +262,19 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         scene.environmentIntensity = mix(mix(0.5, 0.75, flight.air), 0.4, flight.arrival)
 
         // In the asteroid belt the camera holds still and the ship flies its course across the picture.
-        const weaving = clock > COURSE.from && clock < CLOCK.arrival
-        const stunt = stuntAt(weaving ? clock : 0)
-        rocket.update(time, flight, weaving ? headingAt(clock, tall, camera.aspect) : 0, stunt)
+        const weaving = at > COURSE.from && clock < CLOCK.arrival
+        const stunt = stuntAt(weaving ? at : 0)
+        rocket.update(time, flight, weaving ? headingAt(at, tall, camera.aspect) : 0, stunt)
         rocket.stack.position.set(Math.sin(time * 63) * rumble * 0.4, 0, 0)
-        const place = (out: THREE.Vector3, at: readonly [number, number], depth: number) => placeOnScreen(out, at, shot, depth)
+        const place = (out: THREE.Vector3, point: readonly [number, number], depth: number) => placeOnScreen(out, point, shot, depth)
         if (weaving) {
-            const { x, y } = shipAt(clock, tall)
+            const { x, y } = shipAt(at, tall)
             // A corkscrew also swings above and below the path, and nearer the viewer halfway round.
             const lift = Math.sin(time * 0.9) * 0.008 * (1 - ramp(clock, 18, CLOCK.arrival)) + Math.sin(stunt.roll) * stunt.swing * 0.09
             place(rocket.stack.position, [x, y + lift], shot.dist * (1 - 0.13 * stunt.swing * (1 - Math.cos(stunt.roll))))
             rocket.stack.position.y -= SHIP_CENTRE
         }
-        asteroids?.update(clock, time, tall, shot.dist, place)
+        asteroids?.update(at, time, tall, shot.dist, place)
 
         launchSite.visible = flight.launchSite
         launchSite.position.y = -flight.climb
@@ -283,12 +291,15 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
                 earth.uniforms.uAlpha.value = flight.earthrise
                 earth.group.visible = flight.earthrise > 0
                 placeOnScreen(earth.group.position, tall ? [-0.42, 0.72] : [-0.12, 0.62], shot, 900)
-                earth.group.scale.setScalar(tall ? 26 : 40)
+                placeEarth(earth, tall ? 26 : 38)
             } else {
                 earth.uniforms.uAlpha.value = ramp(clock, 3.6, 4.6)
                 const leave = ease((clock - 12.8) / 1.9)
                 earth.group.position.set(-1050 * leave, -(EARTH_RADIUS + flight.orbit) + 190 * leave, -760 * leave)
                 earth.group.scale.setScalar(EARTH_RADIUS)
+                earth.group.quaternion.identity()
+                earth.surface.quaternion.copy(earth.launch)
+                earth.uniforms.uSun.value.copy(SUN)
                 earth.group.visible = leave < 1
             }
         }
@@ -301,11 +312,25 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             landing.show.value = flight.ground
             landing.site.position.y = FOOT_LEVEL - 0.03 - flight.descent
         }
-        if (landing?.site.visible) updateAstronaut(flight, time, tall)
+        if (landing?.site.visible) {
+            updateAstronaut(flight, time, tall)
+            updateFlag(flight, tall)
+        }
         updateDust(flight, time)
         renderer.toneMappingExposure = 1
         if ([smoke, deck, dust].some((puffs) => puffs?.field.mesh.visible)) depth.render(scene, camera)
         renderer.render(scene, camera)
+    }
+
+    /** The Malaysian flag goes up on the open side of the ship while the astronaut walks out on the other. */
+    function updateFlag({ pole, flag: open }: ReturnType<typeof flightAt>, tall: boolean) {
+        if (!flag || !landing) return
+        // As far out as the last shot has room for, with the cloth clear of the edge of the picture.
+        const edge = (tall ? 4.5 : 2.5) * camera.aspect - 0.36, size = tall ? mix(0.66, 0.85, ramp(camera.aspect, 0.5, 0.75)) : mix(0.75, 1, ramp(camera.aspect, 1, 1.6))
+        const x = Math.min(tall ? 1.55 : 1.9, edge - FLAG_WIDTH * size - 0.12), z = 2.3
+        flag.group.position.set(x, landing.heightAt(x, z), z)
+        flag.group.rotation.y = -0.12
+        flag.update(pole, open, size)
     }
 
     /** The astronaut climbs out of the hatch, bounds to a spot in the open, then waves at the visitor. */
@@ -345,6 +370,18 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         ball.material.color.setRGB(mix(1.75, 1.95, t), mix(1.86, 1.86, t), mix(2.05, 1.76, t))
         keepRound(frame, toward, t)
         ball.quaternion.setFromEuler(turn.set(0.1, -1.75 + flight.travel * 0.35, 0)).premultiply(frame.quaternion.clone().invert())
+    }
+
+    /** The Earth over the landing site: a round, nearly full disc with home in view, whatever corner of the picture it is in. */
+    function placeEarth({ group, surface, uniforms }: NonNullable<typeof earth>, radius: number) {
+        const toward = camera.worldToLocal(spot.copy(group.position)).normalize().clone()
+        keepRound(group, toward, 0)
+        group.scale.multiplyScalar(radius)
+        const back = toward.clone().transformDirection(camera.matrixWorld).negate()
+        // Lit mostly from the viewer's side. Lit like the ground it would be a lopsided half, not a globe.
+        uniforms.uSun.value.copy(SUN).multiplyScalar(0.45).add(back).normalize()
+        const right = new THREE.Vector3(0, 1, 0).transformDirection(camera.matrixWorld).cross(back).normalize()
+        surface.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, back.clone().cross(right), back)).multiply(HOME).premultiply(group.quaternion.clone().invert())
     }
 
     /** A wide lens stretches a ball near the edge of the picture; squash it by the same amount. `letGo` 1 leaves it a true ball. */

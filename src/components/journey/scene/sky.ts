@@ -82,6 +82,15 @@ void main(){
     return { dome, uniforms }
 }
 
+/** Each star brightens and dims at random, at its own pace, and now and then flares. `seed` is 0..1. */
+const TWINKLE = /* glsl */ `
+float hash11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+vec2 twinkle(float seed, float time){
+  float t = time * (.4 + 1.5 * hash11(seed * 171. + 3.)) + seed * 61., i = floor(t), f = fract(t); f = f * f * (3. - 2. * f);
+  float light = mix(hash11(i + seed * 917.), hash11(i + 1. + seed * 917.), f), flare = smoothstep(.72, 1., light);
+  return vec2(.12 + 1.05 * light + 1.3 * flare, flare);
+}`
+
 /** The far stars: fixed points on the sky, crowded along the galaxy's band. Drawn as points, so they stay round and sharp. */
 export function createFarStars(count: number) {
     const random = seeded(19)
@@ -99,19 +108,21 @@ export function createFarStars(count: number) {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute("position", new THREE.BufferAttribute(place, 3))
     geometry.setAttribute("aLook", new THREE.BufferAttribute(look, 4))
-    const uniforms = { uTurn: { value: 0 }, uAlpha: { value: 0 }, uPixel: { value: 1 } }
+    const uniforms = { uTurn: { value: 0 }, uTime: { value: 0 }, uAlpha: { value: 0 }, uPixel: { value: 1 } }
     const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
         uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: /* glsl */ `
-attribute vec4 aLook; varying vec4 vLook; uniform float uTurn, uPixel;
+attribute vec4 aLook; varying vec4 vLook; uniform float uTurn, uTime, uPixel;
+${TWINKLE}
 void main(){
+  vec2 shine = twinkle(fract(dot(position, vec3(127.1, 311.7, 74.7))), uTime);
   // Turn with the galaxy behind them.
   float c = cos(uTurn * 6.2831853), s = sin(uTurn * 6.2831853);
   vec3 d = vec3(position.x * c + position.z * s, position.y, position.z * c - position.x * s);
   vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(d, 1.);
   gl_Position = p.xyww;
-  gl_PointSize = uPixel * (1.7 + 3.4 * aLook.a);
-  vLook = vec4(aLook.rgb, .3 + .7 * aLook.a);
+  gl_PointSize = uPixel * (1.7 + 3.4 * aLook.a + 1.1 * shine.y);
+  vLook = vec4(aLook.rgb, (.3 + .7 * aLook.a) * shine.x);
 }`,
         fragmentShader: /* glsl */ `
 varying vec4 vLook; uniform float uAlpha;
@@ -144,13 +155,14 @@ export function createStarfield(count: number) {
         uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: /* glsl */ `
 attribute vec4 aLook; varying vec4 vLook; uniform float uTravel, uTime, uPixel; uniform vec3 uCentre;
+${TWINKLE}
 void main(){
   vec3 box = vec3(900., 520., 760.), p = position * box;
   p.x -= uTravel; p = mod(p - uCentre + box * .5, box) - box * .5 + uCentre;
   vec4 view = viewMatrix * vec4(p, 1.);
-  float depth = -view.z, twinkle = .82 + .18 * sin(uTime * (1. + position.x * 2.) + position.y * 90.);
-  vLook = vec4(aLook.rgb, (.16 + .84 * aLook.a) * twinkle * smoothstep(30., 90., depth) * smoothstep(400., 260., depth));
-  gl_PointSize = uPixel * (1.7 + aLook.a * 11.) * clamp(170. / max(depth, 1.), .7, 1.6);
+  float depth = -view.z; vec2 shine = twinkle(position.y, uTime);
+  vLook = vec4(aLook.rgb, (.18 + .82 * aLook.a) * shine.x * smoothstep(30., 90., depth) * smoothstep(400., 260., depth));
+  gl_PointSize = uPixel * (1.7 + aLook.a * 11.) * (1. + .45 * shine.y) * clamp(170. / max(depth, 1.), .7, 1.6);
   gl_Position = projectionMatrix * view;
 }`,
         fragmentShader: /* glsl */ `

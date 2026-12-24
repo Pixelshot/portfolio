@@ -68,8 +68,8 @@ html, body { background: #05070d; }
   view-timeline: --chapter block; pointer-events: none;
 }
 .jr-chapter[data-first] { margin-top: 0; }
-/* The crossing gets more scroll per frame, for the slalom between projects. */
-.jr-chapter[data-chapter="space"] { --frame: 235lvh; }
+/* The crossing gets more scroll per frame, for the slalom between projects and time with each screenshot. */
+.jr-chapter[data-chapter="space"] { --frame: 400lvh; }
 /* So does the way down to the Moon. */
 .jr-chapter[data-chapter="moon"] { --frame: 190lvh; }
 .jr-stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
@@ -103,6 +103,7 @@ html, body { background: #05070d; }
 .jr-shot { animation-name: jr-turn; }
 .jr-shot-first { animation-name: jr-turn-out; }
 .jr-shot-last { animation-name: jr-turn-in; }
+.jr-shot-only { animation-name: none; }
 @supports (animation-timeline: view()) {
   .jr:not([data-drive="js"]) :is(.jr-frame, .jr-shot) {
     animation-timeline: --chapter;
@@ -136,9 +137,9 @@ html, body { background: #05070d; }
   73%, 100% { transform: translateX(-132vw); }
 }
 /* The next screenshot is fully in before the last one lets go, so the frame never dims. */
-@keyframes jr-turn { 0%, 100% { opacity: 0; } 10%, 92% { opacity: 1; } }
-@keyframes jr-turn-out { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes jr-turn-in { 0% { opacity: 0; } 10%, 100% { opacity: 1; } }
+@keyframes jr-turn { 0%, 100% { opacity: 0; } 18%, 82% { opacity: 1; } }
+@keyframes jr-turn-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes jr-turn-in { 0% { opacity: 0; } 18%, 100% { opacity: 1; } }
 
 /* Type */
 .jr-name { font-size: clamp(52px, min(10.4vw, 19vh), 168px); font-weight: 700; line-height: .92; letter-spacing: -.045em; max-width: 6.4em; text-wrap: balance; }
@@ -161,7 +162,7 @@ html, body { background: #05070d; }
 .jr-link svg { width: 18px; height: 18px; transition: transform .2s; }
 .jr-link:hover svg { transform: translate(2px, -2px); }
 
-.jr-portrait { width: clamp(104px, min(11vw, 20vh), 160px); aspect-ratio: 1; height: auto; object-fit: cover; object-position: 50% 6%; border-radius: 50%; margin-bottom: clamp(18px, 3vh, 30px); box-shadow: 0 0 0 5px #b9bdc6, 0 0 0 8px #4a4f5a, 0 18px 50px rgb(0 0 0 / .45); }
+.jr-portrait { width: clamp(104px, min(11vw, 20vh), 160px); aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 50%; margin-bottom: clamp(18px, 3vh, 30px); box-shadow: 0 0 0 5px #b9bdc6, 0 0 0 8px #4a4f5a, 0 18px 50px rgb(0 0 0 / .45); }
 .jr-skills { display: flex; flex-wrap: wrap; gap: .3em .95em; margin-top: 22px; font-size: clamp(17px, min(1.9vw, 4vh), 27px); font-weight: 560; letter-spacing: -.01em; }
 
 /* Project panels */

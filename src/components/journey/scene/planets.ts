@@ -16,8 +16,16 @@ function faceUp(lat: number, lon: number) {
     return new THREE.Quaternion().setFromUnitVectors(spot, new THREE.Vector3(0, 1, 0))
 }
 
+/** Turns a unit globe so that a place on its map faces +z with north up. */
+export function faceOut(lat: number, lon: number) {
+    const front = new THREE.Vector3(0, 1, 0).applyQuaternion(faceUp(lat, lon).invert())
+    const right = new THREE.Vector3(0, 1, 0).cross(front).normalize()
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, front.clone().cross(right), front)).invert()
+}
+
 /** The Earth as a unit sphere: day map, moving cloud cover with shadows, sea glint and blue limb. */
-export function createEarth(map: THREE.Texture, clouds: THREE.Texture, sun: THREE.Vector3) {
+export function createEarth(map: THREE.Texture, clouds: THREE.Texture) {
+    const sun = new THREE.Vector3()
     const group = new THREE.Group()
     const uniforms = { uMap: { value: map }, uClouds: { value: clouds }, uSun: { value: sun }, uTime: { value: 0 }, uAir: { value: 0 }, uHaze: { value: new THREE.Color() }, uAlpha: { value: 1 } }
     const surface = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128), new THREE.ShaderMaterial({
@@ -64,9 +72,10 @@ void main(){
 }`,
     }))
     // Kuala Lumpur sits under the launch site.
-    surface.quaternion.copy(faceUp(3.1, 101.7))
+    const launch = faceUp(3.1, 101.7)
+    surface.quaternion.copy(launch)
     group.add(surface, air)
-    return { group, uniforms }
+    return { group, surface, launch, uniforms }
 }
 
 /** The Moon as a unit sphere, from Lunar Reconnaissance Orbiter colour and height maps. */
