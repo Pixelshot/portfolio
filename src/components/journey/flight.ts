@@ -7,7 +7,7 @@ import { clamp, ramp, track, type Key } from "@/lib/math"
  * Units: the stack stands with its engines at y = 0. The booster is 7 tall, the ship on top runs
  * from 7.6 to 11.2. The rocket never leaves the origin; the world moves past it.
  */
-export const CLOCK = { ignition: 1, liftoff: 1.95, cloudTop: 3.9, staging: 8.95, pitchOver: 12.7, dark: 18.42, touchdown: 19.3 }
+export const CLOCK = { ignition: 1, liftoff: 1.95, cloudTop: 3.9, staging: 8.95, pitchOver: 12.7, arrival: 18.3, touchdown: 19.3 }
 
 type Shot = {
     at: number
@@ -43,7 +43,11 @@ const SHOTS: readonly Shot[] = [
     { at: 16.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
     { at: 17.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
     { at: 18.3, az: 0, el: 4, dist: 46, focus: 9.4, wide: [0.1, 0], tall: [0, 0.1] },
-    { at: 18.46, az: -34, el: 9, dist: 34, focus: 9, wide: [0.3, 0.3], tall: [0.1, 0.4] },
+    // Down to the Moon: rise above the ship to look down on the surface, then sink with it to eye level.
+    { at: 18.46, az: -8, el: 44, dist: 44, focus: 9.4, wide: [0.12, 0.12], tall: [0.02, 0.18] },
+    { at: 18.6, az: -17, el: 36, dist: 38, focus: 9.4, wide: [0.18, 0.18], tall: [0.05, 0.28] },
+    { at: 18.8, az: -28, el: 24, dist: 30, focus: 9, wide: [0.3, 0.12], tall: [0.1, 0.36] },
+    { at: 19.02, az: -26, el: 12, dist: 21, focus: 8.8, wide: [0.4, -0.02], tall: [0.12, 0.36] },
     { at: 19.3, az: -20, el: 5, dist: 15, focus: 8.6, wide: [0.42, -0.12], tall: [0.12, 0.32] },
     { at: 20, az: -8, el: 4, dist: 13.5, focus: 8.6, wide: [0.42, -0.12], tall: [0.12, 0.32] },
 ]
@@ -71,18 +75,23 @@ export function cameraAt(clock: number, tall: boolean) {
 const CLIMB: Key[] = [[1.95, 0], [2.2, 2], [2.5, 11], [3, 60], [3.5, 120], [4, 200]]
 /** Height above the Earth globe once it takes over from the launch site. */
 const ORBIT: Key[] = [[3.6, 34], [5.5, 46], [8.5, 72], [10.5, 104], [12.5, 140], [13.5, 200]]
-const THROTTLE: Key[] = [[1, 0], [1.25, 0.55], [1.9, 1], [8.75, 1], [8.9, 0], [9.2, 0], [9.5, 0.8], [12.6, 0.8], [13, 0.35], [18, 0.3], [18.5, 0.9], [19.2, 0.55], [19.3, 0]]
+const THROTTLE: Key[] = [[1, 0], [1.25, 0.55], [1.9, 1], [8.75, 1], [8.9, 0], [9.2, 0], [9.5, 0.8], [12.6, 0.8], [13, 0.35], [18, 0.3], [18.38, 0.12], [18.66, 0.9], [19.2, 0.55], [19.3, 0]]
 /** The Moon's centre on a wide screen (-1..1) and its radius as a share of half the screen height. */
 const MOON_X: Key[] = [[12.6, 1.2], [13.5, 0.76], [15.5, 0.82], [17.8, 0.86], [18.3, 0.1]]
 const MOON_Y: Key[] = [[12.6, -0.2], [13.5, -0.45], [14.5, -0.6], [16.6, -0.64], [17.4, -0.48], [17.8, -0.46], [18.3, -0.35]]
 const MOON_SIZE: Key[] = [[12.6, 0.06], [13.5, 0.09], [15.5, 0.17], [17.6, 0.34], [17.85, 0.44], [18.3, 1.35]]
 
+/** Height above the landing site, all the way down from orbit. */
+const DESCENT: Key[] = [[18.2, 520], [18.46, 270], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
+
 export function flightAt(clock: number) {
-    const landed = clock >= CLOCK.dark
     return {
-        /** Which set is on stage. The swap happens while the veil is fully dark. */
-        onMoon: landed,
-        veil: ramp(clock, 18.24, 18.4) * (1 - ramp(clock, 18.46, 18.7)),
+        /** 0 out in space, 1 at the landing site: light, stars and the Moon itself change over along it. */
+        arrival: ramp(clock, 18.24, 18.56),
+        /** The landing site's own ground comes into focus over the Moon's map as it draws near. */
+        ground: ramp(clock, 18.4, 18.74),
+        /** The Earth climbs into the landing site's sky. */
+        earthrise: ramp(clock, 18.8, 19.1),
         climb: track(CLIMB, clock),
         orbit: track(ORBIT, clock),
         launchSite: clock < 3.7,
@@ -96,16 +105,16 @@ export function flightAt(clock: number) {
         air: 1 - ramp(clock, 3.2, 8.2),
         stars: ramp(clock, 5.5, 9.5),
         separation: clamp((clock - CLOCK.staging) / 1.1),
-        /** 0 nose up, 1 nose pointing along the direction of travel. */
-        pitch: ramp(clock, CLOCK.pitchOver, 13.4) * (landed ? 0 : 1),
+        /** 0 nose up, 1 nose pointing along the direction of travel. It stands up again to land on its engine. */
+        pitch: ramp(clock, CLOCK.pitchOver, 13.4) * (1 - ramp(clock, 18.3, 18.72)),
         /** Sideways distance flown: slides the stars and hands the Earth off to the left. */
         travel: clamp((clock - 12.9) / 5.4),
         moonX: track(MOON_X, clock),
         moonY: track(MOON_Y, clock),
         moonSize: track(MOON_SIZE, clock),
-        legs: ramp(clock, 18.4, 18.95),
+        legs: ramp(clock, 18.74, 19.08),
         /** Height left above the landing site. */
-        descent: 60 * Math.pow(1 - clamp((clock - 18.4) / (CLOCK.touchdown - 18.4)), 2),
+        descent: track(DESCENT, clock),
         dust: ramp(clock, 18.95, 19.3),
         dustSettle: ramp(clock, 19.32, 19.62),
         /** The hatch swings open, the astronaut walks out to their spot, and the arm goes up to wave: each 0..1. */
@@ -117,7 +126,7 @@ export function flightAt(clock: number) {
 export type Flight = ReturnType<typeof flightAt>
 
 const ALTITUDE: Key[] = [[1.95, 0], [2.5, 0.4], [3.5, 6], [4.5, 14], [5.5, 28], [6.5, 46], [7.5, 62], [8.5, 84], [9, 100], [10.5, 210], [12.5, 408], [13, 600]]
-const TO_MOON: Key[] = [[13, 384400], [14.5, 290000], [15.5, 200000], [16.5, 120000], [17.5, 52000], [18.3, 1800], [18.46, 60], [19.3, 0]]
+const TO_MOON: Key[] = [[13, 384400], [14.5, 290000], [15.5, 200000], [16.5, 120000], [17.5, 52000], [18.46, 270], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
 const LAYERS: readonly [until: number, name: string][] = [
     [12, "Troposphere"], [50, "Stratosphere"], [85, "Mesosphere"], [99.5, "Edge of space"], [Infinity, "Thermosphere"],
 ]

@@ -87,6 +87,9 @@ export function createLaunchSite(glowMap: THREE.Texture) {
     return site
 }
 
+/** The curve of the ground matches a ball of this radius, so the whole Moon can sit right underneath. */
+export const MOON_RADIUS = 750
+
 /** A flat landing spot among craters. Its centre is level at y = 0. */
 export function createLandingSite(small: boolean) {
     const random = seeded(31)
@@ -98,7 +101,7 @@ export function createLandingSite(small: boolean) {
         const far = Math.hypot(x, z)
         let y = (fbm2(x * 0.035 + 40, z * 0.035 + 40, 5) - 0.5) * 9 * ease((far - 6) / 45) + (fbm2(x * 0.45, z * 0.45, 4) - 0.5) * 0.28 * ease((far - 1) / 7) * (1 - ease((far - 16) / 24))
         // Distant ridge, then the ground curves away: the Moon's horizon is close.
-        y += Math.pow(fbm2(x * 0.016 + 9, z * 0.016 + 3, 5), 2) * 34 * ease((far - 55) / 85) - (far * far) / 1500
+        y += Math.pow(fbm2(x * 0.016 + 9, z * 0.016 + 3, 5), 2) * 34 * ease((far - 55) / 85) - (far * far) / (2 * MOON_RADIUS)
         for (const c of craters) {
             const d = Math.hypot(x - c.x, z - c.z) / c.r
             if (d > 2) continue
@@ -122,6 +125,20 @@ export function createLandingSite(small: boolean) {
     geometry.computeVertexNormals()
     const grain = groundTexture(32, 0.75)
     const soil = new THREE.MeshStandardMaterial({ color: "#a09b95", roughness: 1, map: grain, bumpMap: grain, bumpScale: 2.6, envMapIntensity: 0.06, fog: false })
+    // Fades in over the Moon's own map on the way down, and thins out at its rim, so it never shows an edge.
+    const show = { value: 1 }
+    soil.transparent = true
+    soil.onBeforeCompile = (shader) => {
+        shader.uniforms.uShow = show
+        shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying float vAway;").replace("#include <project_vertex>", `#include <project_vertex>
+  vec4 spot = vec4(transformed, 1.);
+  #ifdef USE_INSTANCING
+    spot = instanceMatrix * spot;
+  #endif
+  vAway = length((modelMatrix * spot).xz);`)
+        shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vAway; uniform float uShow;")
+            .replace("#include <opaque_fragment>", "#include <opaque_fragment>\n  gl_FragColor.a *= uShow * (1. - smoothstep(mix(30., 148., uShow), 165., vAway));")
+    }
     const ground = new THREE.Mesh(geometry, soil)
     ground.receiveShadow = true
     ground.castShadow = true
@@ -147,7 +164,12 @@ export function createLandingSite(small: boolean) {
     }
     rocks.castShadow = rocks.receiveShadow = true
     rocks.frustumCulled = false
+    for (const mesh of [ground, rocks]) {
+        mesh.userData.solid = true
+        // Under the engine's flame and the dust.
+        mesh.renderOrder = -1
+    }
     const site = new THREE.Group()
     site.add(ground, rocks)
-    return { site, heightAt }
+    return { site, heightAt, show }
 }

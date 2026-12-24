@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { ramp } from "@/lib/math"
 import { COURSE, HAZARDS, rockAt, staysClear, type Rock } from "../course"
 import { fbm2, seeded } from "./noise"
 import { groundTexture } from "./textures"
@@ -62,14 +63,15 @@ export function createAsteroids(small: boolean) {
         group,
         /** `place` puts a mesh at a point on screen, at a depth, and returns half the screen height there. */
         update(clock: number, time: number, tall: boolean, depth: number, place: (out: THREE.Vector3, at: readonly [number, number], depth: number) => number) {
-            group.visible = clock > COURSE.from - 0.6 && clock < COURSE.to
+            group.visible = clock > COURSE.from - 0.6 && clock < COURSE.to + 0.2
             if (!group.visible) return
             for (const { rock, mesh, spin, start } of rocks) {
                 const { x, size } = rockAt(rock, clock, tall)
                 mesh.visible = Math.abs(x) < 1.6
                 if (!mesh.visible) continue
                 const reach = place(mesh.position, [x, rock.y], depth / rock.near)
-                mesh.scale.setScalar(size * reach)
+                // The far ones dwindle away as the ship leaves the belt for the Moon.
+                mesh.scale.setScalar(size * reach * (rock.near < 1 ? 1 - ramp(clock, 18.1, 18.5) : 1))
                 const turn = time + clock * 7
                 mesh.rotation.set(start.x + spin.x * turn, start.y + spin.y * turn, start.z + spin.z * turn)
             }
