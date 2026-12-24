@@ -10,7 +10,8 @@ export function Background() {
     return (
         <Chapter id="background">
             <Frame index={0} layout="side">
-                <Image className="jr-portrait" src="/journey/portrait.webp" alt="Portrait of The Cyber Economist" width={560} height={560} sizes="160px" />
+                {/* Tiny, and seen within seconds: fetched with the page. Left to the browser, it only starts on arrival. */}
+                <Image className="jr-portrait" loading="eager" src="/journey/portrait.webp" alt="Portrait of The Cyber Economist" width={560} height={560} sizes="160px" />
                 <h2 className="sr-only">Experience</h2>
                 {personal.bio.split("\n").map((line) => <p key={line} className="jr-bio">{line}</p>)}
             </Frame>
