@@ -14,7 +14,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "The Cyber Economist",
-  description: "Portfolio of an Economics major turned CS student working in the CyberSecurity sector.",
+  description: "Portfolio of a software engineer with degrees in computer science and economics, working in the cybersecurity sector.",
   openGraph: {
     images: [
       {

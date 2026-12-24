@@ -4,7 +4,7 @@ export const portfolioData = {
     personal: {
         name: "The Cyber Economist.",
         headline: ["With Economic Logic,", "And Unyielding Defence..."],
-        bio: "Economics major turned CS student (3.88 CGPA). Started coding in 2012. I blend economic efficiency with retro-futurist aesthetics.",
+        bio: "Computers have always been my passion. Economics taught me to weigh every trade-off and computer science taught me to build the answer. I hold degrees in both, with first class honors in computer science and a major in software engineering.",
         email: "pixelshot8@gmail.com",
         socials: [
             { name: "GitHub", url: "https://github.com/Pixelshot", icon: Github },
@@ -80,7 +80,7 @@ export const portfolioData = {
             title: "B.Sc. Computer Science (Hons) (ODL)",
             company: "INTI International University",
             period: "2023 - 2026",
-            description: "Software Engineering major.\nCGPA: 3.88 / 4.00 — Semester 14 of 16.",
+            description: "Software Engineering major.\nFirst Class Honors with a CGPA of 3.88 / 4.00.",
         },
         {
             title: "Freelance Web Developer",
