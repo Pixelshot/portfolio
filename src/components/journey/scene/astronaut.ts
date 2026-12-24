@@ -130,7 +130,6 @@ export function createAstronaut(sun: THREE.Vector3) {
         mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), 48, radius, 14), material)
 
     const group = new THREE.Group(), body = new THREE.Group()
-    group.scale.setScalar(0.92)
     group.add(body)
 
     // Torso and hips, the harness, the life-support backpack and the control unit on the chest.
@@ -213,20 +212,9 @@ export function createAstronaut(sun: THREE.Vector3) {
 
     return {
         group,
-        /** `walk` 0..1 takes three slow bounds out from the ship; `wave` 0..1 raises the arm. */
-        update(time: number, walk: number, wave: number) {
-            // Each bound is a low-gravity arc. The first starts high, as a jump down from the ship.
-            const bounds = [[0, 0.42, 0.9], [0.42, 0.74, 0.6], [0.74, 1, 0.34]]
-            const now = bounds.findIndex(([, to]) => walk < to)
-            let lift = 0, air = 0
-            if (now >= 0) {
-                const [from, to, height] = bounds[now], t = (walk - from) / (to - from)
-                air = Math.sin(t * Math.PI)
-                lift = 4 * t * (1 - t) * height + (now === 0 ? 1.1 * (1 - t * t) : 0)
-            }
-            const swing = now === 1 ? -1 : 1
+        /** Poses the figure: `air` tucks the legs in a bound, `wave` 0..1 raises the arm. */
+        update(time: number, { air, lead: swing }: { air: number; lead: number }, wave: number) {
             // A heavy backpack: the wearer leans forward a little to stay balanced.
-            body.position.y = lift
             body.rotation.set(0.05 + air * 0.14 + Math.sin(time * 1.3) * 0.005, 0, Math.sin(time * 0.9) * 0.008 * wave)
             legs.forEach(({ hip, knee }, i) => {
                 const lead = i === 0 ? swing : -swing
@@ -235,10 +223,10 @@ export function createAstronaut(sun: THREE.Vector3) {
             })
             // A suit is stiff: the wave is slow, mostly from the elbow.
             const beat = Math.sin(time * 3.4)
-            waving.shoulder.rotation.set(mix(-0.12 - air * 0.4, -0.12, wave), 0, mix(-0.3 - air * 0.45, -1.95 + beat * 0.03, wave))
+            waving.shoulder.rotation.set(mix(-0.12 - air * 0.4, -0.12, wave), 0, mix(-0.13 - air * 0.6, -1.95 + beat * 0.03, wave))
             waving.elbow.rotation.set(mix(-0.4, -0.05, wave), 0, mix(-0.1, -0.92 + beat * 0.26, wave))
             waving.wrist.rotation.z = beat * 0.1 * wave
-            resting.shoulder.rotation.set(-0.08 + air * 0.3, 0, 0.27 + air * 0.45)
+            resting.shoulder.rotation.set(-0.08 + air * 0.3, 0, 0.13 + wave * 0.14 + air * 0.6)
             resting.elbow.rotation.set(-0.42, 0, -0.1)
             helmet.rotation.y = Math.sin(time * 0.6) * 0.04
         },
