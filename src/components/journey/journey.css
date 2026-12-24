@@ -146,6 +146,7 @@ html, body { background: #05070d; }
 .jr-line { font-size: clamp(42px, min(8vw, 17vh), 124px); font-weight: 680; line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
 .jr-title { font-size: clamp(30px, min(4.3vw, 9vh), 64px); font-weight: 670; line-height: 1.04; letter-spacing: -.032em; text-wrap: balance; }
 .jr-bio { font-size: clamp(21px, min(2.5vw, 5vh), 36px); font-weight: 550; line-height: 1.28; letter-spacing: -.018em; text-wrap: pretty; }
+.jr-bio + .jr-bio { margin-top: .6em; }
 .jr-eyebrow { font-size: clamp(16px, 1.5vw, 21px); font-weight: 600; color: var(--accent); margin-bottom: 10px; }
 .jr-company { font-size: clamp(17px, 1.6vw, 23px); font-weight: 600; margin-top: 12px; }
 .jr-text { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.55; color: var(--soft); margin-top: 14px; max-width: 58ch; white-space: pre-line; text-wrap: pretty; }

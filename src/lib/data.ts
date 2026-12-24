@@ -4,7 +4,7 @@ export const portfolioData = {
     personal: {
         name: "The Cyber Economist.",
         headline: ["With Economic Logic,", "And Unyielding Defence..."],
-        bio: "Computers have always been my passion. Economics taught me to weigh every trade-off and computer science taught me to build the answer. I hold degrees in both, with first class honors in computer science and a major in software engineering.",
+        bio: "Computers have always been my passion. Economics taught me to weigh every trade-off and computer science taught me to build the answer.\nI pursued both and earned first class honors in computer science.",
         email: "pixelshot8@gmail.com",
         socials: [
             { name: "GitHub", url: "https://github.com/Pixelshot", icon: Github },
@@ -25,7 +25,7 @@ export const portfolioData = {
     featured: [
         {
             title: "AI Trip Planner",
-            description: "A multi-agent AI travel assistant powered by content-based filtering and RAG. The system uses TF-IDF for semantic similarity matching and Ollama LLM for intelligent trip recommendations.",
+            description: "A travel assistant built from several AI agents.\nIt matches places with TF-IDF and recommends trips with an Ollama LLM.",
             tags: ["Next.js", "TypeScript", "Tailwind CSS", "Ollama", "RAG", "TF-IDF", "AI Agents"],
             link: "https://www.g1-ai-trip-planner.dev/",
             linkLabel: "View Project",
@@ -38,7 +38,7 @@ export const portfolioData = {
         },
         {
             title: "Flighty MY",
-            description: "A React Native flight tracking app built with Expo and NativeWind. Features real-time flight status, dark mode support, and a beautiful, native-feeling UI.",
+            description: "A React Native app that tracks flights in real time.\nIt has dark mode and a clean, native feel.",
             tags: ["React Native", "Expo", "TypeScript", "NativeWind", "Mobile"],
             link: "https://github.com/Pixelshot/flighty-my",
             linkLabel: "View Project",
@@ -48,7 +48,7 @@ export const portfolioData = {
     projects: [
         {
             title: "synthwave-vscode",
-            description: "A retro-futurist VS Code theme with over 100k installs. Neon dreams for your IDE.",
+            description: "A retro-futurist VS Code theme with over 100k installs.\nNeon dreams for your IDE.",
             tags: ["Open Source", "CSS", "JavaScript", "Extension", "VS Code Theme"],
             link: "https://github.com/robb0wen/synthwave-vscode",
             linkLabel: "View Extension",
@@ -60,7 +60,7 @@ export const portfolioData = {
         },
         {
             title: "withastro/docs",
-            description: "Contributed to the official documentation of Astro. Optimized build times and improved accessibility.",
+            description: "Contributed to the official Astro documentation.\nOptimized build times and improved accessibility.",
             tags: ["Open Source", "Markdown", "Astro", "CSS"],
             link: "https://docs.astro.build/en/getting-started/",
             linkLabel: "View Documentation",
@@ -77,7 +77,7 @@ export const portfolioData = {
             title: "Cybersecurity Collaborator",
             company: "RPMY",
             period: "2025 - Present",
-            description: "Collaborated on cybersecurity initiatives encompassing threat analysis, security assessments, and defensive tooling. Applied CS and software engineering fundamentals to real-world cyber risk and mitigation strategies. Engaged in knowledge-sharing across network security, vulnerability assessment, and secure system design.",
+            description: "Worked on threat analysis, security assessments and defensive tooling.\nShared knowledge on network security and secure system design.",
         },
         {
             title: "B.Sc. Computer Science (Hons)",
@@ -89,25 +89,25 @@ export const portfolioData = {
             title: "Freelance Web Developer",
             company: "Self-Employed",
             period: "2017 - Present",
-            description: "Delivered end-to-end corporate web solutions for clients including Prudential Insurance Malaysia. Managed full project lifecycle from requirements gathering through design, development, and deployment.",
+            description: "Built corporate websites for clients including Prudential Insurance Malaysia.\nRan each project from requirements to launch.",
         },
         {
             title: "Head of Operations",
             company: "HY Connections Sdn. Bhd. (Parent of Equinox8)",
             period: "2016 - Present",
-            description: "Led operational strategy and internal process optimisation, overseeing cross-functional team execution.",
+            description: "Led operational strategy and improved internal processes.\nOversaw execution across teams.",
         },
         {
             title: "MaGIC Scholar",
             company: "MaGIC / Next Academy, Cyberjaya",
             period: "Oct 2015 - Dec 2015",
-            description: "Full-Stack Coding Bootcamp under the Malaysian Global Innovation & Creativity Centre. Government-backed scholarship selected via competitive interview. Passed 2 progressive technical assessments and completed a final project to graduate.",
+            description: "Earned a government-backed scholarship to a full-stack coding bootcamp.\nPassed two technical assessments and a final project to graduate.",
         },
         {
             title: "Head of Client Services",
             company: "Equinox8",
             period: "2012 - 2014",
-            description: "Managed a marketplace-style e-commerce platform with 10,000+ products — predating Lazada and Shopee in Malaysia. Oversaw end-to-end client services and logistics, coordinating between suppliers and Pos Malaysia for fulfilment.",
+            description: "Managed an online marketplace with over 10,000 products, before Lazada and Shopee.\nRan client services and logistics with suppliers and Pos Malaysia.",
         },
         {
             title: "Bachelor of Arts (Economics)",
@@ -119,7 +119,7 @@ export const portfolioData = {
             title: "Foundation Studies (Economics)",
             company: "International Education Services, Queensland, Australia",
             period: "Feb - Dec 2006",
-            description: "Pre-university foundation programme in Economics.",
+            description: "Pre-university program in economics.",
         },
     ],
 };

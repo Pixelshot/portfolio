@@ -6,7 +6,7 @@ attribute vec4 aPlace; // xyz + size
 attribute vec4 aLook;  // rotation, alpha, heat, shade
 varying vec2 vUv; varying vec4 vLook; varying vec2 vSun; varying float vNear; varying vec2 vDeep; // distance, softness
 varying float vRise; // height above the ground, against softness
-uniform vec3 uSunView; uniform float uFloor;
+uniform vec3 uSunView; uniform float uFloor, uReach;
 void main(){
   float c = cos(aLook.x), s = sin(aLook.x);
   vec4 view = viewMatrix * vec4(aPlace.xyz, 1.);
@@ -14,7 +14,7 @@ void main(){
   vec2 out2 = mat2(c, s, -s, c) * position.xy * aPlace.w;
   view.xy += out2;
   vRise = (aPlace.y + dot(out2, viewMatrix[1].xy) - uFloor) / clamp(aPlace.w * .3, .3, 2.);
-  vDeep = vec2(-view.z, clamp(aPlace.w * .3, .3, 5.));
+  vDeep = vec2(-view.z, max(clamp(aPlace.w * .3, .3, 5.), -view.z * uReach));
   vUv = uv; vLook = aLook;
   vSun = mat2(c, -s, s, c) * uSunView.xy;
   gl_Position = projectionMatrix * view;
@@ -61,7 +61,7 @@ export class PuffField {
             uniforms: {
                 uMap: { value: map }, uSunView: { value: new THREE.Vector3() },
                 uLit: { value: new THREE.Color("#fff") }, uDark: { value: new THREE.Color("#667") }, uHeat: { value: new THREE.Color("#ff6d1f") },
-                uFloor: { value: -1e6 },
+                uFloor: { value: -1e6 }, uReach: { value: 0 },
                 ...depthUniforms,
             },
         }))
@@ -82,6 +82,11 @@ export class PuffField {
     /** The height of the ground, where puffs thin out to nothing. Without one they float free. */
     set floor(height: number) {
         this.mesh.material.uniforms.uFloor.value = height
+    }
+
+    /** For puffs seen far off: how long the fade is where they meet something solid, as a share of their distance. */
+    set reach(share: number) {
+        this.mesh.material.uniforms.uReach.value = share
     }
 
     tint(lit: THREE.ColorRepresentation, dark: THREE.ColorRepresentation) {
