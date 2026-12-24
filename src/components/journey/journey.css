@@ -51,6 +51,7 @@
 .jr-chapter[data-first] { margin-top: 0; }
 /* The crossing gets more scroll per frame, for the slalom between projects. */
 .jr-chapter[data-chapter="space"] { --frame: 175lvh; }
+.jr-chapter[data-chapter="moon"] { --frame: 125lvh; }
 .jr-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
 .jr-anchor { position: absolute; top: calc((var(--i) + .42) * var(--frame)); }
 
@@ -174,6 +175,7 @@
   .jr-home { display: none; }
   .jr-nav nav { flex: 1; justify-content: space-between; gap: 8px; }
   .jr-text { line-height: 1.48; }
+  .jr-contacts { grid-template-columns: 1fr 1fr; }
   .jr-readout { bottom: calc(14px + env(safe-area-inset-bottom)); left: var(--edge); display: flex; justify-content: space-between; align-items: baseline; }
   .jr-readout span:last-child { font-size: 15px; }
 }
@@ -188,7 +190,8 @@
   .jr-panel[data-lane="bottom"] { padding-top: var(--bar); padding-bottom: 62px; }
   .jr-panel .jr-content { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
   .jr-portrait { width: 64px; margin-bottom: 12px; }
-  .jr-contacts { grid-auto-flow: column; justify-content: start; gap: 22px; }
+  .jr-contacts { grid-template-columns: auto auto; justify-content: start; gap: 0 28px; }
+  .jr-side::before { inset: -8vh 45% -8vh 0; background: linear-gradient(90deg, rgb(5 8 16 / .7), rgb(5 8 16 / .5) 50%, rgb(5 8 16 / 0)); }
 }
 
 /* Reduced motion: the same frames as a plain page, one after another, over still views. */

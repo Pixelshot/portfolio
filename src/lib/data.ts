@@ -4,13 +4,12 @@ export const portfolioData = {
     personal: {
         name: "The Cyber Economist.",
         headline: ["With Economic Logic,", "And Unyielding Defence..."],
-        bio: "Economics major turned CS student (3.8 CGPA). Started coding in 2012. I blend economic efficiency with retro-futurist aesthetics.",
-        email: "hello@example.com",
+        bio: "Economics major turned CS student (3.88 CGPA). Started coding in 2012. I blend economic efficiency with retro-futurist aesthetics.",
+        email: "pixelshot8@gmail.com",
         socials: [
             { name: "GitHub", url: "https://github.com/Pixelshot", icon: Github },
-            { name: "LinkedIn", url: "https://linkedin.com", icon: Linkedin },
-            { name: "LinkedIn", url: "https://www.linkedin.com/feed/", icon: Linkedin },
-            { name: "Email", url: "mailto:hello@example.com", icon: Mail },
+            { name: "LinkedIn", url: "https://my.linkedin.com/in/ahazri", icon: Linkedin },
+            { name: "Email", url: "mailto:pixelshot8@gmail.com", icon: Mail },
         ],
     },
     skills: [
@@ -81,7 +80,7 @@ export const portfolioData = {
             title: "B.Sc. Computer Science (Hons) (ODL)",
             company: "INTI International University",
             period: "2023 - 2026",
-            description: "Software Engineering major.\nCGPA: 3.87 / 4.00 — Semester 14 of 16.",
+            description: "Software Engineering major.\nCGPA: 3.88 / 4.00 — Semester 14 of 16.",
         },
         {
             title: "Freelance Web Developer",

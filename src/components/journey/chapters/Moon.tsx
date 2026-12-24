@@ -3,14 +3,9 @@ import { portfolioData } from "@/lib/data"
 import { Chapter, Frame } from "../Frame"
 import { LocalTime } from "../LocalTime"
 
-// The address in data.ts is still a placeholder; the email link appears once a real one is set.
-const isPlaceholder = (url: string) => url.endsWith("@example.com")
-
 /** Touchdown: the descent has the screen to itself, then the contact details on the surface. */
 export function Moon() {
-    // Later entries correct earlier ones with the same name.
-    const socials = [...new Map(portfolioData.personal.socials.map((social) => [social.name, social])).values()]
-        .filter((social) => !isPlaceholder(social.url))
+    const { socials } = portfolioData.personal
     return (
         <Chapter id="moon">
             <Frame index={1} layout="side" motion="last">
