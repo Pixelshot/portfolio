@@ -101,8 +101,10 @@ export function flightAt(clock: number) {
         arrival: ramp(clock, 18.24, 18.56),
         /** The landing site's own ground comes into focus over the Moon's map as it draws near. */
         ground: ramp(clock, 18.4, 18.74),
-        /** The Earth climbs into the landing site's sky. */
-        earthrise: ramp(clock, 18.8, 19.1),
+        /** The Earth climbs from behind the Moon's edge into the landing site's sky. */
+        earthrise: ramp(clock, 18.56, 19.24),
+        /** Quicker on a tall screen, where the hills come up right under it and would cover it again. */
+        earthriseTall: ramp(clock, 18.56, 19.04),
         climb: track(CLIMB, clock),
         orbit: track(ORBIT, clock),
         launchSite: clock < 3.7,
