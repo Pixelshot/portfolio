@@ -28,7 +28,7 @@ varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vP;
 ${GLSL_NOISE}
 void main(){
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
-  float limb = pow(1. - max(dot(n, v), 0.), 3.2);
+  float limb = pow(1. - clamp(dot(n, v), 0., 1.), 3.2);
   vec3 ground = texture2D(uMap, vUv).rgb;
   // The maps are coarse up close, so noise frays the cloud edges into finer structure.
   float fray = fbm(vP * 95.) - .5, shift = uTime * .0004;

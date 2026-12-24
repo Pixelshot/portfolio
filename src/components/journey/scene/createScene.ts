@@ -132,6 +132,13 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             },
         },
         {
+            by: 3.2, build: () => {
+                // Joins the ship rather than the scene itself.
+                renderer.compile(rocket.board(), camera, scene)
+                return []
+            },
+        },
+        {
             by: 3.6, build: () => {
                 const images = { missing: 0 }
                 earth = { ...createEarth(load("/journey/earth.webp", true, images), load("/journey/clouds.webp", false, images), SUN), images }
@@ -174,7 +181,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
     ]
     function buildNext() {
         const added = parts.shift()!.build()
-        scene.add(...added)
+        if (added.length) scene.add(...added)
         for (const object of added) renderer.compile(object, camera, scene)
     }
     markSolid(rocket.stack)

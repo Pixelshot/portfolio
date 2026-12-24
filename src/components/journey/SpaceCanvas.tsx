@@ -3,6 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react"
 import { useMotionLoop } from "@/hooks/useMotionLoop"
 import { telemetryAt } from "./flight"
+import { createQuality } from "./quality"
 import type { JourneyScene } from "./scene/createScene"
 
 /** Fetched as soon as this file runs, alongside the page waking up rather than after it. */
@@ -17,7 +18,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
     const value = useRef<HTMLSpanElement>(null)
     const scene = useRef<JourneyScene | null>(null)
     // `shown` trails the scroll position a little, so a coarse mouse wheel still flies smoothly.
-    const flight = useRef({ shown: 0, time: 0, still: false, slow: 0, ratio: 1 })
+    const flight = useRef({ shown: 0, time: 0, still: false, ready: false, ratio: 1, quality: createQuality(1) })
 
     const paint = () => {
         const { shown, time } = flight.current
@@ -34,6 +35,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
         const small = Math.min(window.innerWidth, window.innerHeight) < 700
         const state = flight.current
         state.ratio = Math.min(window.devicePixelRatio, small ? 2 : 1.75)
+        state.quality = createQuality(state.ratio)
         const fit = () => scene.current?.resize(box.clientWidth, box.clientHeight, state.ratio)
         const onScroll = () => {
             // With reduced motion the loop is off: cut straight to the still for this frame.
@@ -60,9 +62,11 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
             box.dataset.ready = "true"
             observer.observe(box)
             // The loop repaints anyway; a still view needs telling that there is more to show.
-            scene.current.finish(() => {
+            await scene.current.finish(() => {
                 if (state.still) paint()
             })
+            // Frames are only worth timing once nothing is being built in between them.
+            state.ready = true
         }).catch(() => undefined)
         window.addEventListener("journey:clock", onScroll)
         return () => {
@@ -83,12 +87,10 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
             state.shown += (clock.current - state.shown) * (1 - Math.exp(-dt / 110))
             if (Math.abs(clock.current - state.shown) < 0.0004) state.shown = clock.current
             paint()
-            // A device that cannot keep up gets fewer pixels rather than fewer frames.
-            state.slow = dt > 24 ? state.slow + 1 : Math.max(0, state.slow - 0.5)
-            if (state.slow > 45 && state.ratio > 1 && holder.current) {
-                state.ratio = Math.max(1, state.ratio * 0.8)
-                state.slow = 0
-                scene.current?.resize(holder.current.clientWidth, holder.current.clientHeight, state.ratio)
+            const ratio = state.ready ? state.quality.next(dt) : state.ratio
+            if (ratio !== state.ratio && holder.current) {
+                state.ratio = ratio
+                scene.current?.resize(holder.current.clientWidth, holder.current.clientHeight, ratio)
             }
         },
         onRest: (reduced) => {

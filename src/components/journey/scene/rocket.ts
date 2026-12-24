@@ -5,6 +5,9 @@ import { HATCH } from "../stroll"
 import type { Stunt } from "../stunts"
 import { createPlume } from "./plume"
 import { hullTextures, ribTexture } from "./textures"
+import { markSolid } from "./depth"
+import { createPassenger } from "./passenger"
+import { createCabin, cutPorthole, PORTHOLE } from "./porthole"
 
 const RADIUS = 0.5
 const SHIP_BASE = 7.6
@@ -199,15 +202,25 @@ export function createRocket(glowMap: THREE.Texture) {
     const base = part(new THREE.CircleGeometry(RADIUS, 64), materials.dark, at(SHIP_BASE))
     base.rotation.x = Math.PI / 2
     ship.add(base)
+    cutPorthole(materials.nose)
+    const porthole = createCabin(materials.dark)
+    let passenger: ReturnType<typeof createPassenger> | undefined
     for (const angle of [0, 2.1, 4.2]) {
         const mount = new THREE.Group()
         mount.rotation.y = angle
-        const pane = part(new THREE.SphereGeometry(0.15, 40, 24), materials.glass)
-        pane.scale.z = 0.24
-        pane.position.set(0, at(9.95), RADIUS * 0.965)
-        const frame = part(new THREE.TorusGeometry(0.16, 0.026, 12, 48), materials.metal)
-        frame.position.copy(pane.position)
-        mount.add(pane, frame)
+        const frame = part(new THREE.TorusGeometry(PORTHOLE.r + 0.01, 0.03, 14, 64), materials.metal)
+        frame.position.set(0, at(SHIP_BASE + 2.2 + PORTHOLE.y), RADIUS * 0.95)
+        mount.add(frame)
+        // The front window is a real opening with a cabin behind it; the other two are dark glass.
+        if (angle === 0) {
+            porthole.position.y = frame.position.y
+            mount.add(porthole)
+        } else {
+            const pane = part(new THREE.SphereGeometry(PORTHOLE.r, 40, 24), materials.glass)
+            pane.scale.z = 0.18
+            pane.position.copy(frame.position)
+            mount.add(pane)
+        }
         ship.add(mount)
     }
     const shipEngine = engine(0.25, materials, shipThroat)
@@ -242,6 +255,14 @@ export function createRocket(glowMap: THREE.Texture) {
 
     return {
         stack,
+        /** Seats the astronaut behind the front porthole. Separate, because nobody can see that far in at first. */
+        board() {
+            passenger = createPassenger()
+            passenger.group.scale.setScalar(0.62)
+            markSolid(passenger.group)
+            porthole.add(passenger.group)
+            return passenger.group
+        },
         /** `heading` tips the nose up or down from level flight, in radians; a stunt spins the ship on top of that. */
         update(time: number, flight: Flight, heading: number, stunt: Stunt) {
             const { separation, throttle, vacuum } = flight
@@ -266,6 +287,12 @@ export function createRocket(glowMap: THREE.Texture) {
             ship.rotation.y = flight.pitch * Math.sin(time * 0.11) * 1.5 + stunt.roll
             ship.rotation.x = stunt.swing * 0.4
             hatch.open(flight.hatch)
+            if (passenger) {
+                // Down on the Moon they leave the window and head for the hatch.
+                passenger.group.visible = flight.leave < 1
+                passenger.group.position.set(0.06, -0.02 - 0.45 * flight.leave, 0.17 - 0.1 * flight.leave)
+                passenger.update(time)
+            }
             const swing = THREE.MathUtils.degToRad(141)
             for (const leg of legs) leg.rotation.x = flight.legs * swing
             // Pads lie flat against the hull until the legs come down, then sit level.

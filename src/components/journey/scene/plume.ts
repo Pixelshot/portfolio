@@ -23,8 +23,8 @@ void main(){
   float face = abs(dot(normalize(vN), normalize(vV)));
   float turbulence = fbm(vec3(vP.x * 2.2, vP.y * .7 + uTime * 9., vP.z * 2.2));
   float body = pow(face, uSoft) * mix(1., turbulence * 1.7, clamp(vAlong * 1.6, .15, .9));
-  float fade = pow(1. - vAlong, 1.7) * smoothstep(0., .015, vAlong);
-  float diamonds = 1. + uDiamonds * pow(.5 + .5 * cos(vAlong * 62.), 4.) * exp(-vAlong * 7.);
+  float fade = pow(max(1. - vAlong, 0.), 1.7) * smoothstep(0., .015, vAlong);
+  float diamonds = 1. + uDiamonds * pow(max(.5 + .5 * cos(vAlong * 62.), 0.), 4.) * exp(-vAlong * 7.);
   float heat = body * fade * diamonds;
   gl_FragColor = vec4(mix(uEdge, uCore, clamp(heat * 1.25, 0., 1.)) * heat * uPower, 1.);
   #include <colorspace_fragment>
