@@ -3,15 +3,15 @@ const SAMPLE = 40
 /** A frame slower than this misses more than one screen refresh in two. */
 const SLOW = 24, QUICK = 19
 /** Readings to sit out after an attempt that did not help. It doubles each time, so the picture settles. */
-const PATIENCE = 12
+const PATIENCE = 24
 
 /**
  * Picks how many pixels to draw. A device that cannot keep up gets fewer pixels rather than fewer frames, but only
  * while that makes it faster (a tablet saving power holds every page to 30 a second), and sharpness comes back
- * once there is room for it. Feed `next` each frame's length in ms; it answers with the pixel ratio to use.
+ * once there has been room for it for a while. Feed `next` each frame's length in ms; it answers with the pixel ratio to use.
  */
 export function createQuality(best: number, floor = Math.min(best, 1)) {
-    let ratio = best, times: number[] = [], waiting = 0, patience = PATIENCE
+    let ratio = best, times: number[] = [], waiting = 0, patience = PATIENCE, easy = 0
     let trial: { from: number; time: number } | null = null
     const middle = () => times.sort((a, b) => a - b)[times.length >> 1]
     return {
@@ -37,7 +37,9 @@ export function createQuality(best: number, floor = Math.min(best, 1)) {
             else if (time > SLOW && ratio > floor) {
                 trial = { from: ratio, time }
                 ratio = Math.max(floor, ratio * 0.8)
-            } else if (time < QUICK && ratio < best) {
+                easy = 0
+            } else if (time < QUICK && ratio < best && ++easy > 5) {
+                easy = 0
                 trial = { from: ratio, time }
                 ratio = Math.min(best, ratio * 1.25)
             }

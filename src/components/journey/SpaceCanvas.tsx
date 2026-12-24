@@ -86,12 +86,13 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
             state.time += dt / 1000
             state.shown += (clock.current - state.shown) * (1 - Math.exp(-dt / 110))
             if (Math.abs(clock.current - state.shown) < 0.0004) state.shown = clock.current
-            paint()
+            // Resizing wipes the picture, so it has to come before the painting: the other way round shows one black frame.
             const ratio = state.ready ? state.quality.next(dt) : state.ratio
             if (ratio !== state.ratio && holder.current) {
                 state.ratio = ratio
                 scene.current?.resize(holder.current.clientWidth, holder.current.clientHeight, ratio)
             }
+            paint()
         },
         onRest: (reduced) => {
             const state = flight.current

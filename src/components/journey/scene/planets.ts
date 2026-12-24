@@ -74,6 +74,8 @@ void main(){
     // Kuala Lumpur sits under the launch site.
     const launch = faceUp(3.1, 101.7)
     surface.quaternion.copy(launch)
+    // See-through only while it fades in, so clouds should still soften where they meet it.
+    surface.userData.solid = true
     group.add(surface, air)
     return { group, surface, launch, uniforms }
 }

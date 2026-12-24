@@ -130,6 +130,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             by: 2.6, build: () => {
                 const { field, seeds } = weather(small ? 150 : 260, 21, 1)
                 // Far clouds first, so nearer ones blend over them.
+                field.reach = 0.35
                 deck = { field, seeds: seeds.map((s) => ({ ...s, far: 6 + Math.pow(s.b, 0.62) * 420 })).sort((p, q) => q.far - p.far) }
                 return [field.mesh]
             },
@@ -145,6 +146,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             by: 3.6, build: () => {
                 const images = { missing: 0 }
                 earth = { ...createEarth(load("/journey/earth.webp", true, images), load("/journey/clouds.webp", false, images)), images }
+                markSolid(earth.group)
                 return [earth.group]
             },
         },

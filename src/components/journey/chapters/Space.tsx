@@ -32,7 +32,7 @@ export function Space() {
         <Chapter id="space">
             <Frame index={0} layout="centre">
                 <h2 className="jr-line">Projects</h2>
-                <p className="jr-lede">A selection of engineering projects demonstrating full-stack capabilities, AI integration, and mobile development expertise.</p>
+                <p className="jr-lede">Engineering work across full-stack, AI and mobile development.</p>
             </Frame>
             {PROJECTS.map(({ kind, project }, i) => (
                 <Frame key={project.title} index={i + 1} layout="panel" motion="slide" lane={laneOf(i)}>
