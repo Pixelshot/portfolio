@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { REDUCED_MOTION } from "@/hooks/useMotionLoop"
 import { CHAPTERS, chapterStart } from "./chapters"
-import { activeFrame, activeStop, flightClock, rangeProgress } from "./scrollDrive"
+import { activeFrame, activeStop, flightClock, rangeProgress, restingClock } from "./scrollDrive"
 
 type Mover = { el: HTMLElement; start: number; from: number; to: number }
 
@@ -34,7 +34,7 @@ export function useJourneyScroll(root: RefObject<HTMLElement | null>) {
                 // Frames are laid out one after another: hold on the one across the middle of the screen.
                 const rects = frames.map(({ el }) => el.getBoundingClientRect())
                 const current = rects.findIndex((r) => r.bottom > viewport / 2)
-                clock.current = frames[current < 0 ? frames.length - 1 : current].at + 0.5
+                clock.current = restingClock(frames[current < 0 ? frames.length - 1 : current].at)
             } else {
                 clock.current = flightClock(chapters.map((el) => el.getBoundingClientRect()), viewport)
             }
@@ -59,9 +59,10 @@ export function useJourneyScroll(root: RefObject<HTMLElement | null>) {
             const el = target.closest<HTMLElement>("[data-frame]")
             if (!el || el.dataset.on === "true" || reduced.matches || !target.matches(":focus-visible")) return
             const chapter = el.closest<HTMLElement>("[data-chapter]")!
-            const { frames: count } = CHAPTERS[chapters.indexOf(chapter)]
+            const { id, frames: count } = CHAPTERS[chapters.indexOf(chapter)]
+            const within = restingClock(chapterStart(id) + Number(el.dataset.frame)) - chapterStart(id)
             const length = chapter.offsetHeight - window.innerHeight
-            window.scrollTo({ top: chapter.offsetTop + (length * (Number(el.dataset.frame) + 0.5)) / count, behavior: "instant" })
+            window.scrollTo({ top: chapter.offsetTop + (length * within) / count, behavior: "instant" })
         }
         update()
         window.addEventListener("scroll", schedule, { passive: true })
