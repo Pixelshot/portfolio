@@ -68,10 +68,14 @@ export function glowTexture() {
 }
 
 /** Painted, panelled skin that wraps a hull section: colour, bump and roughness sheets. */
-export function hullTextures(options: { seed: number; soot: number; stripe?: string; bands: readonly { from: number; to: number; color: string }[]; label?: string }) {
+export function hullTextures(options: { seed: number; soot: number; size?: number; stripe?: string; rollMark?: { from: number; to: number }; bands: readonly { from: number; to: number; color: string }[]; label?: string }) {
     const w = 2048, h = 2048
     const random = seeded(options.seed)
-    const color = canvas(w, h), bump = canvas(w, h), rough = canvas(w, h)
+    // Everything is laid out on a 2048 grid. The paint is kept sharp; the seams need half that, and
+    // the gloss only changes from band to band, so a sliver will do.
+    const size = options.size ?? 2048
+    const color = canvas(size, size), bump = canvas(size / 2, size / 2), rough = canvas(8, 256)
+    for (const { el, ctx } of [color, bump, rough]) ctx.scale(el.width / w, el.height / h)
     color.ctx.fillStyle = "#e9e8e4"
     color.ctx.fillRect(0, 0, w, h)
     bump.ctx.fillStyle = "#808080"
@@ -106,6 +110,12 @@ export function hullTextures(options: { seed: number; soot: number; stripe?: str
         color.ctx.fillRect(0, y, w, bh)
         rough.ctx.fillStyle = "rgb(0,120,0)"
         rough.ctx.fillRect(0, y, w, bh)
+    }
+    if (options.rollMark) {
+        // As on real rockets: one dark side, so you can see the ship turning.
+        const { from, to } = options.rollMark
+        color.ctx.fillStyle = "#181b22"
+        color.ctx.fillRect(from * w, h * 0.13, (to - from) * w, h * 0.74)
     }
     if (options.stripe) {
         color.ctx.fillStyle = options.stripe
@@ -162,9 +172,9 @@ export function ribTexture(count: number) {
 }
 
 /** Tiling mottled ground: `contrast` 0..1 around a mid grey. */
-export function groundTexture(period: number, contrast: number) {
-    const texture = toTexture(pixels(512, (x, y) => {
-        const n = fbm2((x / 512) * period, (y / 512) * period, 6, period)
+export function groundTexture(period: number, contrast: number, size = 512) {
+    const texture = toTexture(pixels(size, (x, y) => {
+        const n = fbm2((x / size) * period, (y / size) * period, 6, period)
         const v = 200 + (n - 0.5) * 255 * contrast
         return [v, v, v, 255]
     }), false)

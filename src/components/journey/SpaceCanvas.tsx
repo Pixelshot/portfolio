@@ -5,6 +5,10 @@ import { useMotionLoop } from "@/hooks/useMotionLoop"
 import { telemetryAt } from "./flight"
 import type { JourneyScene } from "./scene/createScene"
 
+/** Fetched as soon as this file runs, alongside the page waking up rather than after it. */
+const sceneCode = typeof window === "undefined" ? null : import("./scene/createScene")
+sceneCode?.catch(() => undefined)
+
 /** The live 3D view behind the whole page, plus the flight readout that belongs to it. */
 export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
     const holder = useRef<HTMLDivElement>(null)
@@ -41,7 +45,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
             fit()
             paint()
         })
-        import("./scene/createScene").then(async ({ createScene }) => {
+        sceneCode?.then(async ({ createScene }) => {
             if (gone) return
             try {
                 scene.current = createScene(surface, small)
@@ -51,9 +55,15 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
             await scene.current.ready.catch(() => undefined)
             if (gone) return
             state.shown = clock.current
-            observer.observe(box)
+            fit()
+            paint()
             box.dataset.ready = "true"
-        })
+            observer.observe(box)
+            // The loop repaints anyway; a still view needs telling that there is more to show.
+            scene.current.finish(() => {
+                if (state.still) paint()
+            })
+        }).catch(() => undefined)
         window.addEventListener("journey:clock", onScroll)
         return () => {
             gone = true

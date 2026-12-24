@@ -9,11 +9,11 @@ type Project = { title: string; description: string; tags: string[]; link: strin
 /** Screenshots take turns while their project holds the screen. */
 function Gallery({ project, index }: { project: Project; index: number }) {
     const { galleryImages, title } = project
-    const share = 0.52 / galleryImages.length
+    const share = 0.4 / galleryImages.length
     return (
         <div className="jr-gallery">
             {galleryImages.map((src, i) => {
-                const from = index + 0.24 + i * share
+                const from = index + 0.28 + i * share
                 const only = i === 0 ? "jr-shot-first" : i === galleryImages.length - 1 ? "jr-shot-last" : ""
                 return (
                     <div key={src} className={`jr-shot ${only}`} {...range(from - 0.03, from + share + 0.06)}>
