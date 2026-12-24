@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { ease, mix } from "@/lib/math"
 import type { Flight } from "../flight"
 import { HATCH } from "../stroll"
+import type { Stunt } from "../stunts"
 import { createPlume } from "./plume"
 import { hullTextures, ribTexture } from "./textures"
 
@@ -29,8 +30,8 @@ function createMaterials() {
     const ribs = ribTexture(120)
     return {
         booster: paint(hullTextures({ seed: 4, soot: 0.34, label: "CYBER ECONOMIST", bands: [{ from: 0.965, to: 1, color: "#14171f" }, { from: 0, to: 0.06, color: "#1a1c22" }] })),
-        ship: paint(hullTextures({ seed: 9, soot: 0.1, stripe: "#e8935a", bands: [{ from: 0, to: 0.1, color: "#14171f" }, { from: 0.9, to: 0.93, color: "#e8935a" }] })),
-        nose: paint(hullTextures({ seed: 12, soot: 0, bands: [{ from: 0.72, to: 1, color: "#14171f" }] })),
+        ship: paint(hullTextures({ seed: 9, soot: 0.1, stripe: "#e8935a", rollMark: { from: 0.36, to: 0.61 }, bands: [{ from: 0, to: 0.1, color: "#14171f" }, { from: 0.9, to: 0.93, color: "#e8935a" }] })),
+        nose: paint(hullTextures({ seed: 12, soot: 0, size: 1024, bands: [{ from: 0.72, to: 1, color: "#14171f" }] })),
         dark: new THREE.MeshStandardMaterial({ color: "#15171c", roughness: 0.55, metalness: 0.35, fog: false }),
         lining: new THREE.MeshStandardMaterial({ color: "#b9b6ae", roughness: 0.75, fog: false }),
         metal: new THREE.MeshStandardMaterial({ color: "#9a9ca3", roughness: 0.32, metalness: 1, fog: false }),
@@ -241,8 +242,8 @@ export function createRocket(glowMap: THREE.Texture) {
 
     return {
         stack,
-        /** `heading` tips the nose up or down from level flight, in radians. */
-        update(time: number, flight: Flight, heading: number) {
+        /** `heading` tips the nose up or down from level flight, in radians; a stunt spins the ship on top of that. */
+        update(time: number, flight: Flight, heading: number, stunt: Stunt) {
             const { separation, throttle, vacuum } = flight
             // Until staging the booster burns; afterwards the ship's own engine takes over.
             const staged = separation > 0
@@ -262,7 +263,8 @@ export function createRocket(glowMap: THREE.Texture) {
             ship.rotation.z = (-Math.PI / 2) * flight.pitch + heading
             // A slow roll about the ship's own long axis keeps light moving over the hull in cruise.
             ship.rotation.order = "ZYX"
-            ship.rotation.y = flight.pitch * time * 0.12
+            ship.rotation.y = flight.pitch * time * 0.12 + stunt.roll
+            ship.rotation.x = stunt.swing * 0.4
             hatch.open(flight.onMoon ? flight.hatch : 0)
             const swing = THREE.MathUtils.degToRad(141)
             for (const leg of legs) leg.rotation.x = flight.legs * swing

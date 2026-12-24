@@ -1,4 +1,4 @@
-import { track, type Key } from "@/lib/math"
+import { mix, track, type Key } from "@/lib/math"
 
 /**
  * The crossing's slalom. While a project holds the screen the ship runs along a clear lane above
@@ -7,26 +7,35 @@ import { track, type Key } from "@/lib/math"
  */
 export const COURSE = { from: 13.74, to: 18.42 }
 
-/** Screen widths of scenery that pass the ship in one frame of scrolling, in -1..1 units. */
-const SPEED = 3
+/** Half screen widths of scenery that pass the ship in one frame of scrolling. */
+const SPEED = { wide: 3, tall: 5.4 }
 const LANE = { wide: { top: 0.7, bottom: -0.8 }, tall: { top: 0.76, bottom: -0.74 } }
 
 /** The lane a project leaves free: the first flies over, the next under, and so on. */
 export const laneOf = (stop: number): "top" | "bottom" => (stop % 2 === 0 ? "top" : "bottom")
 
-/** The clock at which each project's frame starts. */
+/** The clock at which each project's frame starts, and the part of it when the ship holds its lane. */
 const STOPS = [14, 15, 16, 17]
+const HOLD = { from: 0.28, to: 0.695 }
 
-// Drop back to the left while crossing between lanes, then gain ground along the lane.
-const along = (start: number, left: number, right: number, end: number): Key[] => [
-    [COURSE.from, start], ...STOPS.flatMap((at): Key[] => [[at + 0.2, left], [at + 0.78, right]]), [18.3, end],
+/** When the ship is changing lanes: into the first, between projects, and out toward the Moon. */
+export const CROSSINGS: readonly (readonly [from: number, to: number])[] = [
+    [COURSE.from, STOPS[0] + HOLD.from],
+    ...STOPS.map((at, i) => [at + HOLD.to, i < STOPS.length - 1 ? at + 1 + HOLD.from : 18.3] as const),
 ]
-const X = { wide: along(-0.12, -0.66, 0.3, 0.1), tall: along(0, -0.45, 0.02, 0) }
-const heights = (lane: { top: number; bottom: number }, start: number, end: number): Key[] => [
-    [COURSE.from, start],
-    ...STOPS.flatMap((at, i): Key[] => [[at + 0.16, lane[laneOf(i)]], [at + 0.82, lane[laneOf(i)]]]),
-    [18.3, end],
-]
+
+/** One value per lane change, held between them. A long, even glide with soft ends, not a sudden climb. */
+const glide = (start: number, holds: readonly (readonly [enter: number, leave: number])[], end: number): Key[] =>
+    CROSSINGS.flatMap(([from, to], i): Key[] => {
+        const before = i ? holds[i - 1][1] : start, after = i < holds.length ? holds[i][0] : end
+        const part = (time: number, way: number): Key => [mix(from, to, time), mix(before, after, way)]
+        return [part(0, 0), part(0.24, 0.13), part(0.76, 0.87), part(1, 1)]
+    })
+// Gain ground while changing lanes, so the climb is spread along the way, then ease back along the lane.
+const along = (start: number, left: number, right: number, end: number) => glide(start, STOPS.map(() => [right, left] as const), end)
+const X = { wide: along(-0.12, -0.46, 0.4, 0.1), tall: along(0, -0.36, 0.22, 0) }
+const heights = (lane: { top: number; bottom: number }, start: number, end: number) =>
+    glide(start, STOPS.map((_, i) => [lane[laneOf(i)], lane[laneOf(i)]] as const), end)
 const Y = { wide: heights(LANE.wide, -0.56, 0), tall: heights(LANE.tall, -0.5, 0.1) }
 
 export function shipAt(clock: number, tall: boolean) {
@@ -37,8 +46,8 @@ export function shipAt(clock: number, tall: boolean) {
 /** The way the nose points, in radians up from level: the climb rate against the speed ahead. */
 export function headingAt(clock: number, tall: boolean, aspect: number) {
     const step = 0.03, before = shipAt(clock - step, tall), after = shipAt(clock + step, tall)
-    const up = (after.y - before.y) / (2 * step), ahead = (after.x - before.x) / (2 * step) + SPEED * 1.5
-    return Math.atan2(up, Math.max(0.8, ahead) * Math.max(aspect, 1)) * 0.95
+    const up = (after.y - before.y) / (2 * step), ahead = (after.x - before.x) / (2 * step) + SPEED[tall ? "tall" : "wide"]
+    return Math.atan2(up, Math.max(2, ahead) * Math.max(aspect, 0.8))
 }
 
 export type Rock = {
@@ -60,7 +69,7 @@ export const HAZARDS: readonly Rock[] = [
 
 /** Where a rock is on screen, and how big. A narrow window gets smaller rocks, arriving a touch later. */
 export const rockAt = (rock: Rock, clock: number, tall: boolean) => ({
-    x: (rock.at + (tall ? 0.08 : 0) - clock) * SPEED * rock.near,
+    x: (rock.at + (tall ? 0.08 : 0) - clock) * SPEED[tall ? "tall" : "wide"] * rock.near,
     size: rock.size * (tall ? 0.55 : 1),
 })
 

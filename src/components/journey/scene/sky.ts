@@ -5,8 +5,11 @@ const DOME_VERTEX = /* glsl */ `
 varying vec3 vDir;
 void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`
 
+/** Which way the galaxy's disc faces. Its band sweeps diagonally behind the flight to the Moon. */
+const POLE = new THREE.Vector3(-0.42, 0.82, 0.3).normalize()
+
 /** Paints the galaxy once into an equirectangular map, so the live sky only has to sample it. */
-function bakeGalaxy(renderer: THREE.WebGLRenderer, width: number) {
+export function bakeGalaxy(renderer: THREE.WebGLRenderer, width: number) {
     const target = new THREE.WebGLRenderTarget(width, width / 2, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
     target.texture.wrapS = THREE.RepeatWrapping
     const material = new THREE.ShaderMaterial({
@@ -17,8 +20,7 @@ ${GLSL_NOISE}
 void main(){
   float lon = (vUv.x - .5) * 6.2831853, lat = (vUv.y - .5) * 3.14159265;
   vec3 d = vec3(cos(lat) * sin(lon), sin(lat), -cos(lat) * cos(lon));
-  // The disc is tilted so the band sweeps diagonally behind the flight to the Moon.
-  vec3 pole = normalize(vec3(-.42, .82, .3)), core = normalize(cross(cross(pole, vec3(.22, .06, -1.)), pole));
+  vec3 pole = vec3(${POLE.toArray().map((n) => n.toFixed(6)).join(", ")}), core = normalize(cross(cross(pole, vec3(.22, .06, -1.)), pole));
   float off = dot(d, pole), along = dot(normalize(d - pole * off), core);
   vec3 q = d * 3.2; vec3 warp = vec3(fbm(q + 3.), fbm(q + 11.), fbm(q + 23.)) - .5;
   float wisps = fbm(d * 5. + warp * 2.4), fine = fbm(d * 15. + warp * 5.);
@@ -33,12 +35,6 @@ void main(){
   // Glowing hydrogen clouds along the arms, and faint blue haze far from the band.
   color += vec3(.95, .2, .42) * pow(smoothstep(.5, .85, fbm(d * 8.5 + warp * 3. + 40.)), 1.6) * band * fine * wisps * 2.2;
   color += vec3(.08, .3, .8) * pow(smoothstep(.45, .85, fbm(d * 2.7 + warp + 70.)), 2.) * .3;
-  // Star dust: dense and dim, thicker inside the band.
-  for (int i = 0; i < 3; i++) {
-    float s = 130. + float(i) * 110.; vec3 cell = floor(d * s), f = fract(d * s) - .5;
-    float h = hash13(cell + float(i) * 7.), keep = step(1. - (.02 + .2 * band), h);
-    color += keep * exp(-dot(f, f) * 34.) * mix(vec3(.65, .78, 1.), vec3(1., .85, .68), hash13(cell + 3.)) * (.25 + .9 * hash13(cell + 9.)) * (1. - .7 * lane);
-  }
   gl_FragColor = vec4(color, 1.);
 }`,
     })
@@ -51,9 +47,9 @@ void main(){
 }
 
 /** The dome behind everything: sunrise and blue air near the ground, the galaxy once the air is gone. */
-export function createSky(renderer: THREE.WebGLRenderer, sun: THREE.Vector3, small: boolean) {
+export function createSky(sun: THREE.Vector3) {
     const uniforms = {
-        uGalaxy: { value: bakeGalaxy(renderer, small ? 2048 : 4096) }, uSun: { value: sun },
+        uGalaxy: { value: null as THREE.Texture | null }, uSun: { value: sun },
         uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
         uAir: { value: 1 }, uStars: { value: 0 }, uTurn: { value: 0 },
     }
@@ -81,6 +77,50 @@ void main(){
     dome.frustumCulled = false
     dome.renderOrder = -10
     return { dome, uniforms }
+}
+
+/** The far stars: fixed points on the sky, crowded along the galaxy's band. Drawn as points, so they stay round and sharp. */
+export function createFarStars(count: number) {
+    const random = seeded(19)
+    const place = new Float32Array(count * 3), look = new Float32Array(count * 4), dir = new THREE.Vector3()
+    const cool = new THREE.Color("#b9cdff"), warm = new THREE.Color("#ffdcb0"), tint = new THREE.Color()
+    for (let i = 0; i < count;) {
+        const y = random() * 2 - 1, angle = random() * Math.PI * 2, flat = Math.sqrt(1 - y * y)
+        dir.set(Math.cos(angle) * flat, y, Math.sin(angle) * flat)
+        if (random() > 0.42 + 0.58 * Math.exp(-Math.pow(dir.dot(POLE) / 0.24, 2))) continue
+        dir.toArray(place, i * 3)
+        tint.copy(cool).lerp(warm, Math.pow(random(), 1.6))
+        look.set([tint.r, tint.g, tint.b, Math.pow(random(), 6)], i * 4)
+        i++
+    }
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute("position", new THREE.BufferAttribute(place, 3))
+    geometry.setAttribute("aLook", new THREE.BufferAttribute(look, 4))
+    const uniforms = { uTurn: { value: 0 }, uAlpha: { value: 0 }, uPixel: { value: 1 } }
+    const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
+        uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+attribute vec4 aLook; varying vec4 vLook; uniform float uTurn, uPixel;
+void main(){
+  // Turn with the galaxy behind them.
+  float c = cos(uTurn * 6.2831853), s = sin(uTurn * 6.2831853);
+  vec3 d = vec3(position.x * c + position.z * s, position.y, position.z * c - position.x * s);
+  vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(d, 1.);
+  gl_Position = p.xyww;
+  gl_PointSize = uPixel * (1.7 + 3.4 * aLook.a);
+  vLook = vec4(aLook.rgb, .3 + .7 * aLook.a);
+}`,
+        fragmentShader: /* glsl */ `
+varying vec4 vLook; uniform float uAlpha;
+void main(){
+  float r = length(gl_PointCoord * 2. - 1.);
+  gl_FragColor = vec4(vLook.rgb, vLook.a * uAlpha * exp(-r * r * 2.6) * smoothstep(1., .75, r));
+  #include <colorspace_fragment>
+}`,
+    }))
+    points.frustumCulled = false
+    points.renderOrder = -9
+    return { points, uniforms }
 }
 
 /** Nearby stars in a box around the camera. They slide past as the ship travels, near ones faster. */

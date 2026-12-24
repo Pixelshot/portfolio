@@ -1,16 +1,18 @@
 import * as THREE from "three"
 import { ease, mix, ramp } from "@/lib/math"
 import { COURSE, headingAt, shipAt } from "../course"
-import { cameraAt, flightAt } from "../flight"
+import { cameraAt, CLOCK, flightAt } from "../flight"
 import { HATCH, strollAt } from "../stroll"
+import { createStunts } from "../stunts"
 import { createAsteroids } from "./asteroids"
 import { createAstronaut } from "./astronaut"
+import { createDepthPass, markSolid } from "./depth"
 import { seeded } from "./noise"
 import { createEarth, createMoon } from "./planets"
 import { PuffField } from "./puffs"
 import { createRocket, FOOT_LEVEL, SHIP_CENTRE } from "./rocket"
-import { createLandingSite, createLaunchSite } from "./sites"
-import { createSky, createStarfield } from "./sky"
+import { createLandingSite, createLaunchSite, GROUND } from "./sites"
+import { bakeGalaxy, createFarStars, createSky, createStarfield } from "./sky"
 import { glowTexture, puffTexture } from "./textures"
 
 const FOV = 34
@@ -39,7 +41,10 @@ function studioEnvironment(renderer: THREE.WebGLRenderer) {
 }
 
 export type JourneyScene = {
+    /** The launch pad is built and its shaders are compiled: safe to show. */
     ready: Promise<void>
+    /** Builds everything further along the flight, a piece at a time. `onChange` runs after each. */
+    finish(onChange: () => void): Promise<void>
     resize(width: number, height: number, pixelRatio: number): void
     /** Paints one frame. `time` drives flames and drift; the clock drives everything else. */
     render(clock: number, time: number): void
@@ -58,32 +63,34 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
     scene.fog = fog
 
     const loader = new THREE.TextureLoader()
-    const loads: Promise<void>[] = []
-    const load = (url: string, color: boolean) => {
+    let changed: () => void = () => undefined, gone = false
+    /** A texture that fills in once its picture arrives; `images` counts how many of a set are still missing. */
+    const load = (url: string, color: boolean, images: { missing: number }) => {
+        images.missing++
         const texture = new THREE.Texture()
         if (color) texture.colorSpace = THREE.SRGBColorSpace
         texture.wrapS = THREE.RepeatWrapping
         texture.anisotropy = 8
-        loads.push(loader.loadAsync(url).then((loaded) => {
+        loader.loadAsync(url).then(async (loaded) => {
+            await (loaded.image as HTMLImageElement).decode?.()
+            if (gone) return
             texture.image = loaded.image
             texture.needsUpdate = true
-        }))
+            // Upload now, not in the middle of a scroll.
+            renderer.initTexture(texture)
+            images.missing--
+            changed()
+        }).catch(() => undefined)
         return texture
     }
 
-    const puff = puffTexture(), glow = glowTexture()
-    const sky = createSky(renderer, SUN, small)
-    const stars = createStarfield(small ? 1200 : 4600)
+    // Only what the first screen shows is built before it shows. The rest waits in `parts`, below.
+    const glow = glowTexture()
+    const sky = createSky(SUN)
     const rocket = createRocket(glow)
     const launchSite = createLaunchSite(glow)
-    const { site: landingSite, heightAt } = createLandingSite(small)
-    const astronaut = createAstronaut(SUN)
-    landingSite.add(astronaut.group)
-    const earth = createEarth(load("/journey/earth.webp", true), load("/journey/clouds.webp", false), SUN)
-    const moon = createMoon(load("/journey/moon.webp", true), load("/journey/moon-height.webp", false))
-    const asteroids = createAsteroids(small)
-    const moonFrame = new THREE.Group().add(moon)
-    scene.add(asteroids.group, sky.dome, stars.points, rocket.stack, launchSite, landingSite, earth.group, moonFrame)
+    const depth = createDepthPass(renderer), stuntAt = createStunts()
+    scene.add(sky.dome, rocket.stack, launchSite)
 
     const sun = new THREE.DirectionalLight("#fff", 3)
     sun.castShadow = true
@@ -94,19 +101,84 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
     const fill = new THREE.HemisphereLight("#7fa3d8", "#3a3026", 0.6)
     scene.add(sun, sun.target, fill)
 
-    // Weather: launch smoke, a cloud deck to break through, and dust for the landing.
-    const smoke = new PuffField(small ? 110 : 190, puff), deck = new PuffField(small ? 150 : 260, puff), dust = new PuffField(small ? 60 : 110, puff)
-    smoke.mesh.renderOrder = 2
-    deck.mesh.renderOrder = 1
-    dust.mesh.renderOrder = 3
-    scene.add(smoke.mesh, deck.mesh, dust.mesh)
     const scatter = (count: number, seed: number) => {
         const random = seeded(seed)
         return Array.from({ length: count }, () => ({ a: random(), b: random(), c: random(), d: random(), e: random() }))
     }
-    const smokeSeeds = scatter(smoke.count, 5), dustSeeds = scatter(dust.count, 8)
-    // Far clouds first, so nearer ones blend over them.
-    const deckSeeds = scatter(deck.count, 21).map((s) => ({ ...s, far: 6 + Math.pow(s.b, 0.62) * 420 })).sort((p, q) => q.far - p.far)
+    let puff: THREE.Texture | undefined
+    /** Launch smoke, clouds or dust: a field of puffs and the random numbers that place them. */
+    const weather = (count: number, seed: number, order: number) => {
+        const field = new PuffField(count, (puff ??= puffTexture()))
+        field.mesh.renderOrder = order
+        return { field, seeds: scatter(count, seed) }
+    }
+    let smoke: ReturnType<typeof weather> | undefined, dust: ReturnType<typeof weather> | undefined
+    let deck: { field: PuffField; seeds: (ReturnType<typeof scatter>[number] & { far: number })[] } | undefined
+    let far: ReturnType<typeof createFarStars> | undefined, near: ReturnType<typeof createStarfield> | undefined
+    let earth: (ReturnType<typeof createEarth> & { images: { missing: number } }) | undefined
+    let moon: { ball: ReturnType<typeof createMoon>; frame: THREE.Group; images: { missing: number } } | undefined
+    let asteroids: ReturnType<typeof createAsteroids> | undefined
+    let landing: ReturnType<typeof createLandingSite> | undefined, astronaut: ReturnType<typeof createAstronaut> | undefined
+
+    /** The rest of the flight in the order it is met, and the clock by which each piece must exist. */
+    const parts: { by: number; build(): THREE.Object3D[] }[] = [
+        { by: 1, build: () => [(smoke = weather(small ? 110 : 190, 5, 2)).field.mesh] },
+        {
+            by: 2.6, build: () => {
+                const { field, seeds } = weather(small ? 150 : 260, 21, 1)
+                // Far clouds first, so nearer ones blend over them.
+                deck = { field, seeds: seeds.map((s) => ({ ...s, far: 6 + Math.pow(s.b, 0.62) * 420 })).sort((p, q) => q.far - p.far) }
+                return [field.mesh]
+            },
+        },
+        {
+            by: 3.6, build: () => {
+                const images = { missing: 0 }
+                earth = { ...createEarth(load("/journey/earth.webp", true, images), load("/journey/clouds.webp", false, images), SUN), images }
+                return [earth.group]
+            },
+        },
+        {
+            by: 5.5, build: () => {
+                sky.uniforms.uGalaxy.value = bakeGalaxy(renderer, small ? 1536 : 3072)
+                far = createFarStars(small ? 16000 : 34000)
+                near = createStarfield(small ? 1200 : 4600)
+                resizeStars()
+                return [far.points, near.points]
+            },
+        },
+        {
+            by: 12.6, build: () => {
+                const images = { missing: 0 }, ball = createMoon(load("/journey/moon.webp", true, images), load("/journey/moon-height.webp", false, images))
+                moon = { ball, frame: new THREE.Group().add(ball), images }
+                return [moon.frame]
+            },
+        },
+        { by: 13.1, build: () => [(asteroids = createAsteroids(small)).group] },
+        {
+            by: CLOCK.dark, build: () => {
+                landing = createLandingSite(small)
+                markSolid(landing.site)
+                return [landing.site]
+            },
+        },
+        {
+            by: CLOCK.dark, build: () => {
+                astronaut = createAstronaut(SUN)
+                markSolid(astronaut.group)
+                landing!.site.add(astronaut.group)
+                dust = weather(small ? 60 : 110, 8, 3)
+                return [dust.field.mesh]
+            },
+        },
+    ]
+    function buildNext() {
+        const added = parts.shift()!.build()
+        scene.add(...added)
+        for (const object of added) renderer.compile(object, camera, scene)
+    }
+    markSolid(rocket.stack)
+    markSolid(launchSite)
 
     const colors = {
         zenith: [new THREE.Color("#24508f"), new THREE.Color("#1b4a96"), new THREE.Color("#04103a")],
@@ -117,7 +189,11 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
     }
     const between = (out: THREE.Color, [a, b, c]: THREE.Color[], t: number) => (t < 1 ? out.copy(a).lerp(b, t) : out.copy(b).lerp(c, t - 1))
     const sunView = new THREE.Vector3(), focus = new THREE.Vector3(), turn = new THREE.Euler(), spot = new THREE.Vector3()
-    const size = { width: 1, height: 1 }
+    const size = { width: 1, height: 1, ratio: 1 }
+    function resizeStars() {
+        if (far) far.uniforms.uPixel.value = size.ratio
+        if (near) near.uniforms.uPixel.value = size.ratio * (small ? 0.62 : 1)
+    }
 
     function placeCamera(clock: number, time: number, shake: number) {
         const tall = size.width / size.height < 0.9
@@ -135,6 +211,8 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
     }
 
     function render(clock: number, time: number) {
+        // Usually long built by now; someone who jumps ahead gets the missing pieces here.
+        while (parts.length && parts[0].by <= clock) buildNext()
         const flight = flightAt(clock)
         const rumble = flight.throttle * (1 - ramp(clock, 2.4, 4)) * 0.012
         const { shot, tall } = placeCamera(clock, time, rumble)
@@ -148,11 +226,15 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         sky.uniforms.uAir.value = flight.onMoon ? 0 : flight.air
         sky.uniforms.uStars.value = flight.onMoon ? 0.5 : flight.stars * mix(0.55, 1.25, ramp(clock, 12.6, 14))
         sky.uniforms.uTurn.value = flight.travel * 0.07
-        stars.uniforms.uAlpha.value = flight.onMoon ? 0.6 : flight.stars
-        stars.uniforms.uTravel.value = flight.travel * 900 + (flight.onMoon ? 0 : time * 1.6 * flight.pitch)
-        stars.uniforms.uTime.value = time
-        stars.uniforms.uCentre.value.copy(camera.position)
-        stars.points.visible = flight.stars > 0
+        if (far && near) {
+            far.points.visible = near.points.visible = flight.stars > 0
+            far.uniforms.uAlpha.value = Math.min(1, sky.uniforms.uStars.value * 1.3)
+            far.uniforms.uTurn.value = sky.uniforms.uTurn.value
+            near.uniforms.uAlpha.value = flight.onMoon ? 0.6 : flight.stars
+            near.uniforms.uTravel.value = flight.travel * 900 + (flight.onMoon ? 0 : time * 1.6 * flight.pitch)
+            near.uniforms.uTime.value = time
+            near.uniforms.uCentre.value.copy(camera.position)
+        }
         // Same mix as the sky's own horizon, so distant ground melts into it.
         fog.color.copy(sky.uniforms.uGlow.value).multiplyScalar(0.5).add(sky.uniforms.uHorizon.value)
         fog.density = flight.launchSite ? 0.0075 : 0
@@ -166,23 +248,26 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
 
         // In the asteroid belt the camera holds still and the ship flies its course across the picture.
         const weaving = clock > COURSE.from && !flight.onMoon
-        rocket.update(time, flight, weaving ? headingAt(clock, tall, camera.aspect) : 0)
+        const stunt = stuntAt(weaving ? clock : 0)
+        rocket.update(time, flight, weaving ? headingAt(clock, tall, camera.aspect) : 0, stunt)
         rocket.stack.position.set(Math.sin(time * 63) * rumble * 0.4, 0, 0)
         const place = (out: THREE.Vector3, at: readonly [number, number], depth: number) => placeOnScreen(out, at, shot, depth)
         if (weaving) {
             const { x, y } = shipAt(clock, tall)
-            place(rocket.stack.position, [x, y + Math.sin(time * 0.9) * 0.008], shot.dist)
+            // A corkscrew also swings above and below the path, and nearer the viewer halfway round.
+            const lift = Math.sin(time * 0.9) * 0.008 + Math.sin(stunt.roll) * stunt.swing * 0.09
+            place(rocket.stack.position, [x, y + lift], shot.dist * (1 - 0.13 * stunt.swing * (1 - Math.cos(stunt.roll))))
             rocket.stack.position.y -= SHIP_CENTRE
         }
-        asteroids.update(clock, time, tall, shot.dist, place)
+        asteroids?.update(clock, time, tall, shot.dist, place)
 
         launchSite.visible = flight.launchSite
         launchSite.position.y = -flight.climb
         updateSmoke(flight, time)
         updateDeck(clock, flight.climb, time)
 
-        earth.group.visible = clock > 3.6
-        if (earth.group.visible) {
+        if (earth) earth.group.visible = clock > 3.6 && !earth.images.missing
+        if (earth?.group.visible) {
             earth.uniforms.uTime.value = time
             earth.uniforms.uAir.value = flight.onMoon ? 0 : flight.air
             earth.uniforms.uHaze.value.copy(sky.uniforms.uGlow.value).multiplyScalar(0.5).add(sky.uniforms.uHorizon.value).multiplyScalar(flight.air)
@@ -200,31 +285,35 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             }
         }
 
-        moonFrame.visible = clock > 12.6 && !flight.onMoon
-        if (moonFrame.visible) {
+        if (moon) moon.frame.visible = clock > 12.6 && !flight.onMoon && !moon.images.missing
+        if (moon?.frame.visible) {
             const depth = 1200, wide = [flight.moonX, flight.moonY] as const
-            placeOnScreen(moonFrame.position, tall ? [flight.moonX * 0.85, mix(0.7, flight.moonY, ramp(clock, 17.8, 18.3))] : wide, shot, depth)
-            moon.scale.setScalar(flight.moonSize * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * depth * (tall ? 0.6 : 1))
-            keepRound(moonFrame)
-            moon.quaternion.setFromEuler(turn.set(0.1, -1.75 + flight.travel * 0.35, 0)).premultiply(moonFrame.quaternion.clone().invert())
+            placeOnScreen(moon.frame.position, tall ? [flight.moonX * 0.85, mix(0.7, flight.moonY, ramp(clock, 17.8, 18.3))] : wide, shot, depth)
+            moon.ball.scale.setScalar(flight.moonSize * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * depth * (tall ? 0.6 : 1))
+            keepRound(moon.frame)
+            moon.ball.quaternion.setFromEuler(turn.set(0.1, -1.75 + flight.travel * 0.35, 0)).premultiply(moon.frame.quaternion.clone().invert())
         }
 
-        landingSite.visible = flight.onMoon
-        landingSite.position.y = FOOT_LEVEL - 0.03 - flight.descent
+        if (landing) {
+            landing.site.visible = flight.onMoon
+            landing.site.position.y = FOOT_LEVEL - 0.03 - flight.descent
+        }
         if (flight.onMoon) updateAstronaut(flight, time, tall)
         updateDust(flight, time)
         renderer.toneMappingExposure = 1
+        if ([smoke, deck, dust].some((puffs) => puffs?.field.mesh.visible)) depth.render(scene, camera)
         renderer.render(scene, camera)
     }
 
     /** The astronaut climbs out of the hatch, bounds to a spot in the open, then waves at the visitor. */
     function updateAstronaut({ hatch, walk, wave }: ReturnType<typeof flightAt>, time: number, tall: boolean) {
+        if (!astronaut || !landing) return
         astronaut.group.visible = hatch > 0
         if (!astronaut.group.visible) return
         // The spot is fixed on the ground, chosen so the last shot shows it beside the ship.
         const [x, z] = tall ? [-1.5, 2] : [-1.7 - 0.25 * Math.min(camera.aspect, 1.8), 3]
         const step = strollAt(walk, HATCH.sill - FOOT_LEVEL, { x, z })
-        astronaut.group.position.set(step.x, heightAt(step.x, step.z) + step.lift, step.z)
+        astronaut.group.position.set(step.x, landing.heightAt(step.x, step.z) + step.lift, step.z)
         astronaut.group.scale.setScalar(step.size)
         const facing = Math.atan2(camera.position.x - step.x, camera.position.z - step.z)
         astronaut.group.rotation.y = mix(-0.75 * step.turn, facing, step.face)
@@ -249,13 +338,16 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         return reach
     }
 
-    function updateSmoke({ smoke: s, climb, launchSite: near, throttle }: ReturnType<typeof flightAt>, time: number) {
-        smoke.mesh.visible = near && s > 0
-        if (!smoke.mesh.visible) return
+    function updateSmoke({ smoke: s, climb, launchSite: onPad, throttle }: ReturnType<typeof flightAt>, time: number) {
+        if (!smoke) return
+        const { field, seeds } = smoke
+        field.mesh.visible = onPad && s > 0
+        if (!field.mesh.visible) return
+        field.floor = GROUND - climb
         // Dark and fire-lit at ignition, paler once it rolls out into the morning light.
-        smoke.mesh.material.uniforms.uLit.value.copy(colors.smoke[0]).lerp(colors.smoke[2], ramp(s, 0.25, 0.75))
-        smoke.mesh.material.uniforms.uDark.value.copy(colors.smoke[1]).lerp(colors.smoke[3], ramp(s, 0.25, 0.75))
-        smokeSeeds.forEach((seed, i) => {
+        field.mesh.material.uniforms.uLit.value.copy(colors.smoke[0]).lerp(colors.smoke[2], ramp(s, 0.25, 0.75))
+        field.mesh.material.uniforms.uDark.value.copy(colors.smoke[1]).lerp(colors.smoke[3], ramp(s, 0.25, 0.75))
+        seeds.forEach((seed, i) => {
             // Each puff leaves the trench in turn, rolls outward along the ground, then lifts.
             const age = Math.max(0, s * 1.35 - seed.a * 0.6)
             const reach = 1 - Math.exp(-age * 3.1)
@@ -265,53 +357,72 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
             const big = 1.4 + (3 + seed.e * 9) * reach
             const alpha = Math.min(1, age * 9) * mix(0.95, 0.6, reach)
             const heat = throttle * Math.exp(-out * 0.3) * 0.75 * Math.exp(-climb * 0.06)
-            smoke.set(i, Math.cos(angle) * out, lift - climb, Math.sin(angle) * out - 1.5, big, seed.e * 6.3 + age * 0.5, alpha, heat, 0.8 + seed.d * 0.3)
+            field.set(i, Math.cos(angle) * out, lift - climb, Math.sin(angle) * out - 1.5, big, seed.e * 6.3 + age * 0.5, alpha, heat, 0.8 + seed.d * 0.3)
         })
-        smoke.commit(sunView)
+        field.commit(sunView)
     }
 
     function updateDeck(clock: number, climb: number, time: number) {
         const alpha = ramp(clock, 2.6, 3.1) * (1 - ramp(clock, 5.1, 6))
-        deck.mesh.visible = alpha > 0
-        if (!deck.mesh.visible) return
-        deck.tint("#fffaf2", "#7c93b8")
+        if (!deck) return
+        const { field, seeds } = deck
+        field.mesh.visible = alpha > 0
+        if (!field.mesh.visible) return
+        field.tint("#fffaf2", "#7c93b8")
         // The deck floats a fixed height above the ground, so the climb carries it down past the camera.
         const level = 62 - Math.min(climb, 62) - ramp(clock, 3, 5.5) * 46
-        deckSeeds.forEach((seed, i) => {
+        seeds.forEach((seed, i) => {
             const angle = seed.a * Math.PI * 2
             const x = Math.cos(angle) * seed.far + ((time * 0.35) % 60) * 0.1, z = Math.sin(angle) * seed.far
             const y = level + (seed.c - 0.5) * (9 + seed.far * 0.05)
-            deck.set(i, x, y, z, 13 + seed.d * 20 + seed.far * 0.2, seed.e * 6.3, alpha * (0.55 + seed.d * 0.4), 0, 0.9 + seed.c * 0.15)
+            field.set(i, x, y, z, 13 + seed.d * 20 + seed.far * 0.2, seed.e * 6.3, alpha * (0.55 + seed.d * 0.4), 0, 0.9 + seed.c * 0.15)
         })
-        deck.commit(sunView)
+        field.commit(sunView)
     }
 
     function updateDust({ onMoon, dust: d, dustSettle, descent }: ReturnType<typeof flightAt>, time: number) {
-        dust.mesh.visible = onMoon && d > 0 && dustSettle < 1
-        if (!dust.mesh.visible) return
-        dust.tint("#cfc8bf", "#4a4744")
-        dustSeeds.forEach((seed, i) => {
+        if (!dust) return
+        const { field, seeds } = dust
+        field.mesh.visible = onMoon && d > 0 && dustSettle < 1
+        if (!field.mesh.visible) return
+        field.tint("#cfc8bf", "#4a4744")
+        field.floor = FOOT_LEVEL - descent - 0.05
+        seeds.forEach((seed, i) => {
             // No air on the Moon: dust flies out in a low, flat sheet and drops straight back.
             const flow = (seed.a + time * 0.22) % 1, angle = seed.b * Math.PI * 2
             const out = 0.9 + flow * (5 + seed.c * 13)
             const alpha = d * (1 - dustSettle) * Math.sin(flow * Math.PI) * 0.5
-            dust.set(i, Math.cos(angle) * out, FOOT_LEVEL - descent + 0.12 + flow * seed.d * 1.1, Math.sin(angle) * out, 1.4 + flow * 4.4, seed.e * 6.3, alpha)
+            field.set(i, Math.cos(angle) * out, FOOT_LEVEL - descent + 0.12 + flow * seed.d * 1.1, Math.sin(angle) * out, 1.4 + flow * 4.4, seed.e * 6.3, alpha)
         })
-        dust.commit(sunView)
+        field.commit(sunView)
     }
 
     return {
-        ready: Promise.all(loads).then(() => undefined),
+        ready: renderer.compileAsync(scene, camera).then(() => undefined),
+        async finish(onChange) {
+            changed = onChange
+            while (parts.length) {
+                // Let the page breathe between pieces, so scrolling stays smooth meanwhile.
+                await new Promise((done) => setTimeout(done, 50))
+                if (gone) return
+                if (parts.length) buildNext()
+                onChange()
+            }
+        },
         resize(width, height, pixelRatio) {
             size.width = width
             size.height = height
+            size.ratio = pixelRatio
             renderer.setPixelRatio(pixelRatio)
             renderer.setSize(width, height, false)
             camera.aspect = width / height
-            stars.uniforms.uPixel.value = pixelRatio * (small ? 0.62 : 1)
+            resizeStars()
+            depth.resize(renderer.domElement.width, renderer.domElement.height)
         },
         render,
         dispose() {
+            gone = true
+            depth.dispose()
             scene.traverse((object) => {
                 if (!(object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.Sprite)) return
                 object.geometry.dispose()

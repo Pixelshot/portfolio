@@ -22,15 +22,16 @@ function beams(material: THREE.Material, lines: readonly (readonly [THREE.Vector
     return mesh
 }
 
-const GROUND = -3.4
+/** The launch pad's surface, in stack height before lift-off. */
+export const GROUND = -3.4
 
 /** The launch complex: pad, mount over a flame trench, lattice tower, lightning masts and flat coast. */
 export function createLaunchSite(glowMap: THREE.Texture) {
     const site = new THREE.Group()
     const steel = new THREE.MeshStandardMaterial({ color: "#59606c", roughness: 0.55, metalness: 0.6 })
-    const concrete = new THREE.MeshStandardMaterial({ color: "#8d8b88", roughness: 0.95, map: groundTexture(16, 0.5) })
+    const concrete = new THREE.MeshStandardMaterial({ color: "#8d8b88", roughness: 0.95, map: groundTexture(16, 0.5, 256) })
     concrete.map!.repeat.set(3, 3)
-    const land = new THREE.MeshStandardMaterial({ color: "#2a3226", roughness: 1, map: groundTexture(8, 1.3) })
+    const land = new THREE.MeshStandardMaterial({ color: "#2a3226", roughness: 1, map: groundTexture(8, 1.3, 256) })
     land.map!.repeat.set(60, 60)
     const plane = (w: number, d: number, material: THREE.Material, y: number) => {
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material)
@@ -73,11 +74,7 @@ export function createLaunchSite(glowMap: THREE.Texture) {
     }
     site.add(beams(steel, lines))
 
-    // Assembly building on the skyline, for scale, and the pad's floodlights.
-    const hangar = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: "#8d9099", roughness: 0.7 }))
-    hangar.scale.set(20, 15, 16)
-    hangar.position.set(66, GROUND + 7.5, -190)
-    site.add(hangar)
+    // The pad's floodlights.
     const lamp = new THREE.SpriteMaterial({ map: glowMap, color: "#ffdcae", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
     const lamps = [1, 4, 7, 10, 13].map((l) => corner(l % 4, GROUND + l * step))
     for (let i = 0; i < 14; i++) lamps.push(v(Math.cos(i * 0.449) * 15.4, GROUND + 0.25, Math.sin(i * 0.449) * 15.4))
