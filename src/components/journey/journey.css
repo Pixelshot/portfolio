@@ -1,0 +1,244 @@
+/* The journey. Every frame fills the screen; the 3D view is fixed behind them. */
+
+/* Safari paints its own bars in the colour it finds at the page's top edge, once, and keeps it.
+   So that edge is always this colour, and the sky fades out of it: no seam at any point of the flight. */
+html, body { background: #05070d; }
+.jr {
+  --ink: #f5f6f8;
+  --soft: rgb(245 246 248 / .8);
+  --accent: #f6b17a;
+  --frame: 95lvh;
+  --edge: clamp(20px, 5vw, 88px);
+  --bar: calc(56px + env(safe-area-inset-top));
+  /* How much taller the screen gets when a phone or tablet browser tucks its bars away. */
+  --below: calc(100lvh - 100svh);
+  /* A fade with no visible start or end, for shading that has to disappear into the picture. */
+  --shade: 5 8 16;
+  --fade: rgb(var(--shade) / 0), rgb(var(--shade) / .02) 9%, rgb(var(--shade) / .09) 21%, rgb(var(--shade) / .22) 36%, rgb(var(--shade) / .4) 54%, rgb(var(--shade) / .55) 75%, rgb(var(--shade) / .62);
+  position: relative;
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  background: #05070d;
+}
+.jr a { color: inherit; text-decoration: none; }
+.jr :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+
+/* The painted sky shows until the 3D view is ready, or for good where WebGL is missing. Its colours are the
+   3D sunrise's own, so the pad and rocket simply fade up in front of it. */
+.jr-canvas {
+  position: fixed; inset: 0; height: 100lvh;
+  background: linear-gradient(#8f6a80, #a0717d 10%, #b37878 20%, #c98172 30%, #e58d6b 40%, #f99765 49%, #f99665 52%, #d1825a 56%, #9d664a 60%, #6e4d3c 66%, #533d31 72%, #473a2f 80%, #352f26);
+}
+@media (max-aspect-ratio: 9/10) {
+  .jr-canvas { background: linear-gradient(#996e7d, #ae7678 10%, #c98173 20%, #e98f6a 30%, #fa9765 37%, #f99665 40%, #d4845b 44%, #a1694c 48%, #7e5741 52%, #684c3a 56%, #553f32 60%, #46362c 66%, #4d3f38 80%, #4d423c); }
+}
+.jr-canvas canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .9s ease; }
+.jr-canvas[data-ready] canvas { opacity: 1; }
+
+/* Navigation and flight readout */
+.jr-nav {
+  position: fixed; z-index: 10; inset: 0 0 auto; height: var(--bar);
+  padding: env(safe-area-inset-top) var(--edge) 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  font-size: 14px; font-weight: 500;
+}
+.jr-nav::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 -70%; pointer-events: none;
+  background: linear-gradient(#05070d calc(env(safe-area-inset-top) + 5px), rgb(5 7 13 / .78) 18%, rgb(5 7 13 / .56) 34%, rgb(5 7 13 / .34) 50%, rgb(5 7 13 / .16) 67%, rgb(5 7 13 / .05) 83%, rgb(5 7 13 / 0));
+}
+.jr-nav a { padding: 10px 0; white-space: nowrap; }
+.jr-home { font-weight: 650; }
+.jr-nav nav { display: flex; gap: clamp(14px, 2.4vw, 32px); }
+.jr-nav nav a { color: var(--soft); transition: color .2s; }
+.jr-nav nav a:hover, .jr-nav nav a[aria-current] { color: var(--ink); }
+.jr-nav nav a[aria-current] { box-shadow: 0 -2px 0 var(--accent) inset; }
+/* Sits over planets as well as sky, hence the firm shadow. */
+.jr-readout {
+  position: fixed; z-index: 9; right: var(--edge); bottom: calc(22px + env(safe-area-inset-bottom));
+  display: grid; justify-items: end; gap: 2px;
+  font-family: var(--font-jetbrains-mono), monospace; font-size: 13px; color: var(--soft);
+  font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 0 3px rgb(5 8 16 / .8), 0 0 14px rgb(5 8 16 / .95);
+}
+.jr-readout span:last-child { font-size: 19px; color: var(--ink); }
+
+/* Chapters: each stage stays pinned while its frames take turns. Neighbours overlap by exactly
+   one screen, so the next stage is already in place when this one lets go. */
+.jr-chapter {
+  position: relative; height: calc(var(--frames) * var(--frame) + 100lvh); margin-top: -100lvh;
+  view-timeline: --chapter block; pointer-events: none;
+}
+.jr-chapter[data-first] { margin-top: 0; }
+/* The crossing gets more scroll per frame, for the slalom between projects and time with each screenshot. */
+.jr-chapter[data-chapter="space"] { --frame: 400lvh; }
+/* So does the way down to the Moon. */
+.jr-chapter[data-chapter="moon"] { --frame: 190lvh; }
+.jr-stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
+.jr-anchor { position: absolute; top: calc((var(--i) + .42) * var(--frame)); }
+
+/* Isolated, so the shading behind the words stays above the 3D view even with animations off. */
+/* The words keep to the part of the screen that is always visible; their shading runs on past it to the very edge. */
+.jr-frame { isolation: isolate; position: absolute; inset: 0 0 auto; height: 100svh; display: grid; padding: calc(var(--bar) + 12px) var(--edge) calc(64px + env(safe-area-inset-bottom)); }
+.jr-frame[data-on="true"] a { pointer-events: auto; }
+.jr-content { min-width: 0; position: relative; }
+/* A soft shadow under the words keeps them readable over bright sky, smoke and moonlit ground. */
+.jr-content::before {
+  content: ""; position: absolute; z-index: -1; inset: -90px -130px;
+  background: radial-gradient(closest-side, rgb(5 8 16 / .62), rgb(5 8 16 / .4) 55%, rgb(5 8 16 / 0));
+}
+:is(.jr-side, .jr-low, .jr-lower) .jr-content::before { content: none; }
+.jr-side::before { content: ""; position: absolute; z-index: -1; inset: -8vh 30% calc(-8vh - var(--below)) 0; background: linear-gradient(270deg, var(--fade)); }
+:is(.jr-low, .jr-lower)::before { content: ""; position: absolute; z-index: -1; inset: 30% 0 calc(-8vh - var(--below)); background: linear-gradient(var(--fade)); }
+.jr-low { align-items: end; }
+.jr-centre, .jr-lower { place-items: center; text-align: center; }
+.jr-lower { padding-top: 46svh; }
+.jr-side { align-items: center; }
+.jr-side .jr-content { width: min(46vw, 620px); }
+
+/* Motion: one set of keyframes, driven by the browser's scroll timeline where it exists and by a
+   paused animation scrubbed from --fp where it does not. */
+.jr-frame, .jr-shot { animation: jr-fade linear both; }
+.jr-move-first { animation-name: jr-leave; }
+.jr-move-last { animation-name: jr-arrive; }
+.jr-move-slide { animation-name: jr-slide; }
+.jr-shot { animation-name: jr-turn; }
+.jr-shot-first { animation-name: jr-turn-out; }
+.jr-shot-last { animation-name: jr-turn-in; }
+.jr-shot-only { animation-name: none; }
+@supports (animation-timeline: view()) {
+  .jr:not([data-drive="js"]) :is(.jr-frame, .jr-shot) {
+    animation-timeline: --chapter;
+    animation-range-start: contain calc(var(--from) / var(--frames) * 100%);
+    animation-range-end: contain calc(var(--to) / var(--frames) * 100%);
+  }
+}
+.jr[data-drive="js"] :is(.jr-frame, .jr-shot) { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
+
+@keyframes jr-fade {
+  0%, 15% { opacity: 0; transform: translateY(5vh); }
+  30%, 70% { opacity: 1; transform: none; }
+  84%, 100% { opacity: 0; transform: translateY(-5vh); }
+}
+@keyframes jr-leave {
+  0%, 55% { opacity: 1; transform: none; }
+  78%, 100% { opacity: 0; transform: translateY(-7vh); }
+}
+@keyframes jr-arrive {
+  0%, 26% { opacity: 0; transform: translateY(5vh); }
+  46%, 100% { opacity: 1; transform: none; }
+}
+/* One project is gone before the next arrives: the ship crosses lanes in the open space between.
+   The last stretch on either side is for the shading behind the words, which reaches further than they do. */
+@keyframes jr-slide {
+  0%, 26% { transform: translateX(132vw); }
+  28.5% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
+  39.5% { transform: translateX(1vw); }
+  60% { transform: translateX(-1vw); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
+  70.5% { transform: translateX(-105vw); }
+  73%, 100% { transform: translateX(-132vw); }
+}
+/* The next screenshot is fully in before the last one lets go, so the frame never dims. */
+@keyframes jr-turn { 0%, 100% { opacity: 0; } 18%, 82% { opacity: 1; } }
+@keyframes jr-turn-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes jr-turn-in { 0% { opacity: 0; } 18%, 100% { opacity: 1; } }
+
+/* Type */
+.jr-name { font-size: clamp(52px, min(10.4vw, 19vh), 168px); font-weight: 700; line-height: .92; letter-spacing: -.045em; max-width: 6.4em; text-wrap: balance; }
+.jr-line { font-size: clamp(42px, min(8vw, 17vh), 124px); font-weight: 680; line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
+.jr-title { font-size: clamp(30px, min(4.3vw, 9vh), 64px); font-weight: 670; line-height: 1.04; letter-spacing: -.032em; text-wrap: balance; }
+.jr-bio { font-size: clamp(21px, min(2.5vw, 5vh), 36px); font-weight: 550; line-height: 1.28; letter-spacing: -.018em; text-wrap: pretty; }
+.jr-bio + .jr-bio { margin-top: .6em; }
+.jr-eyebrow { font-size: clamp(16px, 1.5vw, 21px); font-weight: 600; color: var(--accent); margin-bottom: 10px; }
+.jr-company { font-size: clamp(17px, 1.6vw, 23px); font-weight: 600; margin-top: 12px; }
+.jr-text { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.55; color: var(--soft); margin-top: 14px; max-width: 58ch; white-space: pre-line; text-wrap: pretty; }
+.jr-lede { font-size: clamp(16px, 1.5vw, 21px); line-height: 1.5; margin: 22px auto 0; max-width: 40ch; color: var(--soft); text-wrap: balance; }
+.jr-tags { font-size: 14px; line-height: 1.6; margin-top: 14px; color: var(--soft); max-width: 48ch; }
+
+.jr-actions { display: flex; align-items: center; gap: 22px; margin-top: clamp(20px, 3.4vh, 36px); }
+.jr-button { padding: 14px 26px; border-radius: 999px; background: var(--ink); font-weight: 600; font-size: 16px; transition: background .2s; }
+.jr .jr-button { color: #0b0e16; }
+.jr-button:hover { background: var(--accent); }
+.jr-stamp { font-size: 14px; line-height: 1.45; color: var(--soft); }
+.jr-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; padding: 8px 0; font-weight: 600; }
+.jr .jr-link { color: var(--accent); }
+.jr-link svg { width: 18px; height: 18px; transition: transform .2s; }
+.jr-link:hover svg { transform: translate(2px, -2px); }
+
+.jr-portrait { width: clamp(104px, min(11vw, 20vh), 160px); aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 50%; margin-bottom: clamp(18px, 3vh, 30px); box-shadow: 0 0 0 5px #b9bdc6, 0 0 0 8px #4a4f5a, 0 18px 50px rgb(0 0 0 / .45); }
+.jr-skills { display: flex; flex-wrap: wrap; gap: .3em .95em; margin-top: 22px; font-size: clamp(17px, min(1.9vw, 4vh), 27px); font-weight: 560; letter-spacing: -.01em; }
+
+/* Project panels */
+.jr-panel { --lane: 19svh; align-items: center; }
+.jr-panel[data-lane="top"] { padding-top: calc(var(--bar) + var(--lane) * .8); padding-bottom: 76px; }
+.jr-panel[data-lane="bottom"] { padding-bottom: calc(var(--lane) + 8px); }
+.jr-panel .jr-content { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: clamp(28px, 4.5vw, 80px); align-items: center; height: 100%; }
+.jr-panel .jr-content::before { content: none; }
+.jr-gallery { position: relative; height: 100%; }
+.jr-shot { position: absolute; inset: 0; }
+.jr-shot img { object-fit: contain; filter: drop-shadow(0 24px 60px rgb(0 0 0 / .6)); }
+.jr-brief { position: relative; }
+.jr-brief::before { content: ""; position: absolute; z-index: -1; inset: -80px -90px; background: radial-gradient(closest-side, rgb(3 5 11 / .66), rgb(3 5 11 / .4) 60%, rgb(3 5 11 / 0)); }
+
+/* Landing */
+.jr-contacts { display: grid; margin-top: clamp(16px, 3vh, 30px); font-size: clamp(21px, min(2.2vw, 5vh), 32px); font-weight: 600; }
+.jr-contacts a { display: inline-flex; align-items: center; gap: 14px; padding: 9px 0; transition: color .2s; }
+.jr-contacts a:hover { color: var(--accent); }
+.jr-contacts svg { width: .95em; height: .95em; }
+.jr-foot { margin-top: clamp(16px, 3vh, 32px); font-size: 14px; line-height: 1.7; color: var(--soft); }
+.jr-foot a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Tall and narrow screens: the rocket flies above, the words sit below. */
+@media (max-width: 900px), (max-aspect-ratio: 9/10) {
+  .jr-side { align-items: end; }
+  .jr-side .jr-content { width: auto; max-width: 620px; }
+  .jr-side::before { inset: 26% 0 calc(-8vh - var(--below)); background: linear-gradient(rgb(var(--shade) / 0), rgb(var(--shade) / .05) 8%, rgb(var(--shade) / .2) 18%, rgb(var(--shade) / .42) 30%, rgb(var(--shade) / .6) 43%, rgb(var(--shade) / .7) 60%, rgb(var(--shade) / .78)); }
+  .jr-panel[data-lane="top"] { padding-top: calc(var(--bar) + 13svh); padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .jr-panel[data-lane="bottom"] { padding-top: calc(var(--bar) + 12px); padding-bottom: calc(52px + 13svh + env(safe-area-inset-bottom)); }
+  /* Wider than the screen and faded at both ends, so no edge shows as it slides across. */
+  .jr-brief::before {
+    inset: -70px calc(var(--edge) * -1 - 24vw) -110px;
+    background: linear-gradient(rgb(3 5 11 / 0), rgb(3 5 11 / .12) 7%, rgb(3 5 11 / .42) 17%, rgb(3 5 11 / .7) 32%, rgb(3 5 11 / .7) 70%, rgb(3 5 11 / .42) 83%, rgb(3 5 11 / .12) 93%, rgb(3 5 11 / 0));
+    mask-image: linear-gradient(90deg, transparent, #000 24vw, #000 calc(100% - 24vw), transparent);
+  }
+  .jr-panel .jr-content { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 18px; }
+}
+@media (max-width: 600px) {
+  .jr-nav { font-size: 13px; }
+  .jr-home { display: none; }
+  .jr-nav nav { flex: 1; justify-content: space-between; gap: 8px; }
+  .jr-text { line-height: 1.48; }
+  .jr-contacts { grid-template-columns: 1fr 1fr; }
+  .jr-readout { bottom: calc(14px + env(safe-area-inset-bottom)); left: var(--edge); display: flex; justify-content: space-between; align-items: baseline; }
+  .jr-readout span:last-child { font-size: 15px; }
+}
+/* Phones on their side */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .jr-frame { padding-bottom: 20px; }
+  .jr-side { align-items: center; }
+  .jr-side .jr-content { width: 56vw; }
+  .jr-text { font-size: 13px; line-height: 1.4; margin-top: 8px; }
+  .jr-tags { display: none; }
+  .jr-panel[data-lane="top"] { padding-top: calc(var(--bar) + 44px); padding-bottom: 14px; }
+  .jr-panel[data-lane="bottom"] { padding-top: var(--bar); padding-bottom: 62px; }
+  .jr-panel .jr-content { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .jr-portrait { width: 64px; margin-bottom: 12px; }
+  .jr-contacts { grid-template-columns: auto auto; justify-content: start; gap: 0 28px; }
+  .jr-side::before { inset: -8vh 34% calc(-8vh - var(--below)) 0; }
+}
+
+/* Reduced motion: the same frames as a plain page, one after another, over still views. */
+@media (prefers-reduced-motion: reduce) {
+  .jr-chapter { height: auto; margin-top: 0; view-timeline: none; }
+  .jr-stage { position: static; height: auto; }
+  .jr-frame { position: relative; inset: auto; }
+  /* Stacked frames: the shading fades out both ways, so one never ends in a line against the next. */
+  .jr .jr-frame:is(.jr-side, .jr-low, .jr-lower)::before { inset: 0; background: linear-gradient(rgb(var(--shade) / 0), rgb(var(--shade) / .5) 30%, rgb(var(--shade) / .62) 55%, rgb(var(--shade) / .5) 80%, rgb(var(--shade) / 0)); }
+  .jr-frame a { pointer-events: auto; }
+  .jr .jr-frame, .jr .jr-shot { animation: none; }
+  .jr-anchor { top: calc(var(--i) * 100svh); }
+  [data-chapter="moon"] .jr-anchor { top: 0; }
+  .jr-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .jr-shot { position: relative; }
+  .jr-canvas canvas, .jr a { transition: none; }
+  /* The words scroll through its corner here, so the distance readout would sit on top of them. */
+  .jr-readout { display: none; }
+}

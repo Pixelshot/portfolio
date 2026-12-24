@@ -1,6 +1,6 @@
 # The Cyber Economist Portfolio
 
-A modern, responsive personal portfolio website designed to showcase professional experience, open-source contributions, and technical projects. Built with performance and aesthetics in mind, it features a dynamic dark-themed UI, bento-grid layouts, and smooth animations.
+A modern, responsive personal portfolio website designed to showcase professional experience, open-source contributions, and technical projects. Built with performance and aesthetics in mind, it tells its story as one flight: scrolling launches a rocket, climbs through the atmosphere, weaves past asteroids to each project and lands on the Moon.
 
 ![Hero Section](public/screenshots/hero.png)
 
@@ -11,9 +11,10 @@ This project is built using the following technologies:
 -   **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
 -   **Language**: [TypeScript](https://www.typescriptlang.org/)
 -   **Styling**: [Tailwind CSS](https://tailwindcss.com/)
--   **Animations**: [Framer Motion](https://www.framer.com/motion/)
+-   **3D scene**: [Three.js](https://threejs.org/), driven by CSS scroll timelines with a JavaScript fallback
 -   **Icons**: [Lucide React](https://lucide.dev/)
--   **Theming**: [next-themes](https://github.com/pacocoursey/next-themes)
+
+The page lives in `src/components/journey`: `flight.ts` and `course.ts` hold the flight plan, `chapters/` the content, `scene/` the 3D models. The Earth, cloud and Moon maps in `public/journey` are NASA imagery, taken from the `three-globe` and `globe.gl` packages.
 
 ## Gallery
 
