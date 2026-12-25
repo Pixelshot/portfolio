@@ -14,12 +14,16 @@ const EARLIEST_FIRST = [...experience].reverse()
 function Pilot() {
     return (
         <>
-            {/* Tiny, and seen within seconds: fetched with the page. Left to the browser, it only starts on arrival. */}
-            <Image
-                className="mb-[clamp(18px,3vh,30px)] aspect-square h-auto w-[clamp(104px,min(11vw,20vh),160px)] rounded-full object-cover shadow-portrait sideways:mb-3 sideways:w-16"
-                loading="eager" src="/journey/portrait.webp" alt="Portrait of The Cyber Economist" width={560} height={560} sizes="160px"
-            />
             <h2 className="sr-only">Experience</h2>
+            <div className="mb-[clamp(18px,3vh,30px)] flex items-center gap-[clamp(18px,2vw,28px)] text-shadow-fire sideways:mb-3 phone:[--text-title:26px]">
+                {/* Tiny, and seen within seconds: fetched with the page. Left to the browser, it only starts on arrival. */}
+                <Image
+                    className="aspect-square h-auto w-[clamp(104px,min(11vw,20vh),160px)] rounded-full object-cover shadow-portrait sideways:w-16"
+                    loading="eager" src="/journey/portrait.webp" alt="Portrait of The Cyber Economist" width={560} height={560} sizes="160px"
+                />
+                {/* Two short lines, so the name stays clear of the ship on a tablet and never breaks on a phone. */}
+                <Title as="h3">{personal.pilot.split("\n").map((part) => <span key={part} className="block">{part} </span>)}</Title>
+            </div>
             <div className="text-bio text-pretty unfolded:max-w-[57vw]">
                 {personal.bio.split("\n").map((line) => <p key={line} className="not-first:mt-[.6em]">{unbroken(line)}</p>)}
             </div>
