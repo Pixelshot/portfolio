@@ -19,14 +19,14 @@ The projects section is built to grow. No layout or animation work is needed.
 
 These follow from the list by themselves: page length, the ship's path, asteroids, menu and the Moon approach.
 It has been tried with seven projects. Every screenshot after the first gives its project more scrolling, so two to four
-work best: see `SECOND_PICTURE` and `PER_PICTURE` in `chapters.ts`.
+work best: see `PER_PICTURE` in `chapters.ts`.
 
 ## Pace
 
 - The change between two screenshots plays over a set time, not with the scroll: `TURN` in `gallery.ts`, in milliseconds.
-  Scrolling only picks which screenshot should show. They come one at a time, so none is skipped, and a little quicker
-  (`QUICK`) for someone who scrolls ahead of them. `SHOW` there says at what point of the scroll they change. It is one rule for
-  every project. A slower change needs more scrolling as well, or the last screenshot leaves before it is seen.
+  Scrolling only picks which screenshot should show. They come one at a time, so none is skipped.
+  `SHOW` there says at what point of the scroll they change. It is one rule for every project, and every screenshot gets about
+  the same time on screen, so no project feels quicker than another. A slower change needs more scrolling as well, or the last screenshot leaves before it is seen.
 - The launch countdown follows the scroll from 10 and reaches zero at `CLOCK.ignition`: see `countdownAt` in `flight.ts`.
   The headline waits for it: `data-counting` on the page hides those words until the count has faded.
 - `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` sets the pace of the whole crossing,

@@ -6,11 +6,9 @@ import { extraFor, stretch } from "./chapters"
  * so it never stops halfway with two pictures mixed together, however the page moves.
  */
 
-/** How long the change from one screenshot to the next takes, in milliseconds. Raise it for a slower change, and then
+/** How long every change from one screenshot to the next takes, in milliseconds, whatever the project or scroll speed. Raise it for a slower change, and then
  *  give the projects more scrolling too, or their last screenshot leaves before it is seen: see PER_PICTURE in chapters.ts. */
 const TURN = 3950
-/** The same for someone who scrolls faster than the screenshots change, so that they still get to see every one. */
-const QUICK = 3400
 /** The least time a screenshot then stays put before the next change. */
 const REST = 400
 
@@ -35,6 +33,7 @@ export function shotAt(within: number, count: number, wide: boolean) {
 export function createGallery(root: HTMLElement, frame: number) {
     const shots = [...root.children] as HTMLElement[]
     let current = 0, wanted = 0, busy = 0, fetched = false
+    root.style.setProperty("--turn", `${TURN}ms`)
 
     const show = (next: number) => {
         shots.forEach((shot, i) => {
@@ -43,16 +42,15 @@ export function createGallery(root: HTMLElement, frame: number) {
         current = next
     }
     // One screenshot at a time, so none is ever skipped.
-    const turn = (length: number) => {
+    const turn = () => {
         busy = 0
         if (wanted === current) return
         root.dataset.back = String(wanted < current)
         const last = current
         show(last + Math.sign(wanted - last))
-        root.style.setProperty("--turn", `${length}ms`)
         shots[last].dataset.shot = "out"
         shots[current].dataset.shot = "in"
-        busy = window.setTimeout(turn, length + REST, QUICK)
+        busy = window.setTimeout(turn, TURN + REST)
     }
     const stop = () => {
         window.clearTimeout(busy)
@@ -72,7 +70,7 @@ export function createGallery(root: HTMLElement, frame: number) {
                     stop()
                     show(wanted)
                 }
-            } else if (!busy) turn(TURN)
+            } else if (!busy) turn()
         },
         stop,
     }
