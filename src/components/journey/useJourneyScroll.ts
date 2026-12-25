@@ -15,10 +15,7 @@ export type Flight = {
     cut: () => number
 }
 
-/** The scrolling counts as stopped after this long without any, in ms, with no finger on the screen. */
-const STILL = 160
-
-/** Whether the page has come to a stop. */
+/** How long the page has stood still, in ms. With a finger on the screen it never does. */
 function watchScrolling(signal: AbortSignal, onScroll: () => void) {
     const listen = { passive: true, signal }
     let last = 0, touching = false
@@ -31,13 +28,13 @@ function watchScrolling(signal: AbortSignal, onScroll: () => void) {
         touching = false
         last = performance.now()
     }, listen)
-    return () => !touching && performance.now() - last > STILL
+    return () => (touching ? 0 : performance.now() - last)
 }
 
 /** Flies the page's frames after its scrolling, and calls `onShow` for every new clock. */
-function createFlight(page: HTMLElement, signal: AbortSignal, onShow: (clock: number) => void): Flight & { stop: () => void } {
+function createFlight(page: HTMLElement, signal: AbortSignal, onShow: (clock: number) => void): Flight {
     const drive = createPageDrive(page), follower = createFollower(), reduced = window.matchMedia(REDUCED_MOTION)
-    const tell = () => window.dispatchEvent(new Event(CLOCK_EVENT)), stopped = watchScrolling(signal, tell)
+    const tell = () => window.dispatchEvent(new Event(CLOCK_EVENT)), stillFor = watchScrolling(signal, tell)
     let shown = -1
     window.addEventListener("resize", tell, { signal })
     const show = (clock: number) => {
@@ -52,13 +49,12 @@ function createFlight(page: HTMLElement, signal: AbortSignal, onShow: (clock: nu
     }, { signal })
     return {
         step(dt) {
-            const place = stopped() ? follower.settle() : null
+            const place = follower.settle(stillFor())
             // Nothing on screen moves with the page itself, so putting it back does not show.
             if (place !== null) drive.scrollTo(place)
             return show(follower.step(place ?? drive.read(), dt))
         },
         cut: () => show(follower.cut(reduced.matches ? drive.readStill() : drive.read())),
-        stop: drive.stop,
     }
 }
 
@@ -69,13 +65,11 @@ export function useJourneyScroll(root: RefObject<HTMLElement | null>) {
     useEffect(() => {
         if (!root.current) return
         const listening = new AbortController()
-        const { stop, ...running } = createFlight(root.current, listening.signal, (clock) => setActive(activeStop(clock)))
-        flight.current = running
-        running.cut()
+        flight.current = createFlight(root.current, listening.signal, (clock) => setActive(activeStop(clock)))
+        flight.current.cut()
         return () => {
             flight.current = null
             listening.abort()
-            stop()
         }
     }, [root])
     return { flight, active }

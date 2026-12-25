@@ -110,7 +110,7 @@
     }
   }
   :is(.jr[data-drive="js"], [data-steady]) .jr-frame { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
-  .jr [data-steady] .jr-move-slide { --done: calc(var(--fp, 0) * (var(--to) - var(--from))); animation-duration: .4s; animation-delay: calc(var(--done) * -1s), calc((var(--to) - var(--from) - .4 - var(--done)) * 1s); }
+  .jr [data-steady] .jr-move-slide { --done: calc(var(--fp, 0) * (var(--to) - var(--from))); animation-duration: .6s; animation-delay: calc(var(--done) * -1s), calc((var(--to) - var(--from) - .6 - var(--done)) * 1s); }
 
   @keyframes jr-fade {
     0%, 15% { opacity: 0; transform: translateY(5vh); }
@@ -127,8 +127,8 @@
   }
   /* One project is gone before the next arrives: the ship crosses lanes in the open space between.
      The last stretch on either side is for the shading behind the words, which reaches further than they do.
-     Coming in takes the first .4 of a frame and going the last .4, each on its own property. Going is coming in played backwards, so both are as fast. The card stands still between
-     them, for as long as its screenshots need: see CARD in pace.ts. */
+     Coming in takes the first .6 of a frame and going the last .6, each on its own property. Going is coming in played backwards, so both are as fast. The card stands still between
+     them, for as long as its screenshots need: see MOVING and SHOTS in pace.ts. */
   @keyframes jr-come {
     0%, 27% { transform: translateX(132vw); }
     37.5% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.3, .45, .5, 1); }
@@ -139,15 +139,14 @@
     62.5% { translate: -105vw; }
     73%, 100% { translate: -132vw; }
   }
-  /* Screenshots change over a set time, not with the scroll: the old one drifts off and fades, then the new one settles
-     in, so two pictures are never readable on top of each other. gallery.ts says when, and how long (--turn). */
-  .jr-shot { opacity: 0; --drift: 26px; }
-  .jr-gallery[data-back="true"] .jr-shot { --drift: -26px; }
-  .jr-shot[data-shot="on"] { opacity: 1; }
-  .jr-shot[data-shot="out"] { animation: jr-shot-out calc(var(--turn) * .5) cubic-bezier(.45, 0, .75, .6) both; }
-  .jr-shot[data-shot="in"] { animation: jr-shot-in calc(var(--turn) * .58) cubic-bezier(.3, .3, .35, 1) calc(var(--turn) * .42) both; }
-  @keyframes jr-shot-out { to { opacity: 0; transform: translateX(calc(var(--drift) * -1)); } from { opacity: 1; transform: none; } }
-  @keyframes jr-shot-in { from { opacity: 0; transform: translateX(var(--drift)); } to { opacity: 1; transform: none; } }
+  /* Screenshots change with the scroll. --shot says which one shows: at 1.5 it is halfway from the second (--n is 1) to the
+     third. The old one drifts off and fades, then the new one settles in, so two pictures are never readable on top of each other. */
+  .jr-gallery { --shot: 0; }
+  .jr-shot {
+    --past: calc(var(--shot) - var(--n));
+    opacity: min(1 - var(--past) / .52, 1 + var(--past) / .56);
+    transform: translateX(calc(clamp(-1, var(--past), 1) * -26px));
+  }
 
   /* Project panels */
   .jr-panel { --lane: 19svh; align-items: center; }
@@ -197,11 +196,11 @@
     /* Stacked frames: the shading fades out both ways, so one never ends in a line against the next. */
     .jr .jr-frame:is(.jr-side, .jr-low, .jr-lower)::before { inset: 0; background: linear-gradient(rgb(var(--shade) / 0), rgb(var(--shade) / .5) 30%, rgb(var(--shade) / .62) 55%, rgb(var(--shade) / .5) 80%, rgb(var(--shade) / 0)); }
     .jr-frame a { pointer-events: auto; }
-    .jr .jr-frame, .jr .jr-shot { animation: none; }
+    .jr .jr-frame { animation: none; }
     .jr-anchor { top: calc(var(--i) * 100svh); }
     [data-chapter="moon"] .jr-anchor { top: 0; }
     .jr-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-    .jr .jr-shot { position: relative; opacity: 1; }
+    .jr .jr-shot { position: relative; opacity: 1; transform: none; }
     .jr-canvas canvas { transition: none; }
     /* No launch to count down to: every view is a still. */
     .jr-count { display: none; }
