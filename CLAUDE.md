@@ -18,18 +18,20 @@ The projects section is built to grow. No layout or animation work is needed.
 3. Run the checks below and look at the new stop on a phone size and a desktop size.
 
 These follow from the list by themselves: page length, the ship's path, asteroids, menu and the Moon approach.
-It has been tried with seven projects. A project's screenshots share its stretch of scrolling, so two to four work best.
+It has been tried with seven projects. Every screenshot after the second gives its project more scrolling, so two to four
+work best: see `PER_PICTURE` in `chapters.ts`.
 
 ## Pace
 
 - The change between two screenshots plays over a set time, not with the scroll: `TURN` in `gallery.ts`, in milliseconds.
-  Scrolling only picks which screenshot should show. A fast scroll goes straight to the latest one.
-  `SHOW` there says at what point of the scroll they change. It is one rule for every project.
+  Scrolling only picks which screenshot should show. They come one at a time, so none is skipped, and a little quicker
+  (`QUICK`) for someone who scrolls ahead of them. `SHOW` there says at what point of the scroll they change. It is one rule for
+  every project.
 - The launch countdown follows the scroll from 10 and reaches zero at `CLOCK.ignition`: see `countdownAt` in `flight.ts`.
   The headline waits for it: `data-counting` on the page hides those words until the count has faded.
 - `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` sets the pace of the whole crossing,
   and the one for `background` the pace of the profile and the timeline.
-- `jr-slide` in `journey.css` is how a project comes in, stays and leaves. The ship must be in its lane by the time the
+- `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. The ship must be in its lane by the time the
   project arrives and until it has gone: see `HOLD` in `course.ts`, and change the two together.
 - The Earth over the landing site turns once every `EARTH_DAY` seconds, in `scene/createScene.ts`.
 
