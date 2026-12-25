@@ -38,10 +38,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased`}
-      >
+    // Safari paints its own bars in the color it finds at the page's top edge, once, and keeps it. The sky fades out of this one.
+    <html lang="en" className="bg-space">
+      <body className={`${inter.variable} ${jetbrainsMono.variable} bg-space font-sans text-ink antialiased`}>
         {children}
       </body>
     </html>

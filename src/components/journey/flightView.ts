@@ -1,0 +1,113 @@
+import { createQuality } from "./quality"
+import type { JourneyScene } from "./scene/createScene"
+
+/** Fetched as soon as this file runs, alongside the page waking up rather than after it. */
+const sceneCode = typeof window === "undefined" ? null : import("./scene/createScene")
+sceneCode?.catch(() => undefined)
+
+type Options = {
+    canvas: HTMLCanvasElement
+    /** The box the picture fills. */
+    box: HTMLElement
+    /** The page's clock right now. */
+    clock: () => number
+    /** Runs after every picture, with the clock it shows. */
+    onPaint: (shown: number, scene: JourneyScene | null) => void
+}
+
+/** Runs the 3D scene on a canvas: loads it, sizes it, and paints it for wherever the page is scrolled to. */
+export class FlightView {
+    private readonly small = Math.min(window.innerWidth, window.innerHeight) < 700
+    private ratio = Math.min(window.devicePixelRatio, this.small ? 2 : 1.75)
+    private readonly quality = createQuality(this.ratio)
+    private scene: JourneyScene | null = null
+    /** Trails the page's clock a little, so a coarse mouse wheel still flies smoothly. */
+    private shown = 0
+    private time = 0
+    /** With reduced motion every frame is a still. */
+    private still = false
+    private complete = false
+    private gone = false
+    private readonly observer = new ResizeObserver(() => {
+        this.fit()
+        this.paint()
+    })
+
+    constructor(private readonly options: Options) {
+        // Without WebGL this fails, and the page keeps its painted sky and all of its text.
+        this.load().catch(() => undefined)
+    }
+
+    /** One step of the live view, `dt` ms after the last. */
+    frame(dt: number) {
+        this.still = false
+        this.glide(dt)
+        // Resizing wipes the picture, so it has to come before the painting: the other way round shows one black frame.
+        // Frames are only worth timing once nothing is being built in between them.
+        if (this.complete) this.sharpen(this.quality(dt))
+        this.paint()
+    }
+
+    /** The live view stopped. With reduced motion it stays off. */
+    rest(reduced: boolean) {
+        this.still = reduced
+        if (reduced) this.cut()
+    }
+
+    /** The page moved. The live view follows by itself; a still has to be cut straight to. */
+    moved() {
+        if (this.still && this.shown !== this.options.clock()) this.cut()
+    }
+
+    dispose() {
+        this.gone = true
+        this.observer.disconnect()
+        this.scene?.dispose()
+        this.scene = null
+    }
+
+    private async load() {
+        const { canvas, box } = this.options, code = await sceneCode
+        if (!code || this.gone) return
+        const scene = this.scene = code.createScene(canvas, this.small)
+        await scene.ready.catch(() => undefined)
+        if (this.gone) return
+        this.fit()
+        this.cut()
+        box.dataset.ready = "true"
+        this.observer.observe(box)
+        // The loop repaints anyway; a still view needs telling that there is more to show.
+        await scene.finish(() => {
+            if (this.still) this.paint()
+        })
+        this.complete = true
+    }
+
+    private glide(dt: number) {
+        const goal = this.options.clock()
+        this.time += dt / 1000
+        this.shown += (goal - this.shown) * (1 - Math.exp(-dt / 110))
+        if (Math.abs(goal - this.shown) < 0.0004) this.shown = goal
+    }
+
+    private cut() {
+        this.shown = this.options.clock()
+        this.paint()
+    }
+
+    private paint() {
+        this.scene?.render(this.shown, this.time)
+        this.options.onPaint(this.shown, this.scene)
+    }
+
+    private sharpen(ratio: number) {
+        if (ratio === this.ratio) return
+        this.ratio = ratio
+        this.fit()
+    }
+
+    private fit() {
+        const { clientWidth, clientHeight } = this.options.box
+        this.scene?.resize(clientWidth, clientHeight, this.ratio)
+    }
+}

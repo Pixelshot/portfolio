@@ -33,7 +33,18 @@ work best: see `PER_PICTURE` in `chapters.ts`.
   and the one for `background` the pace of the profile and the timeline.
 - `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. The ship must be in its lane by the time the
   project arrives and until it has gone: see `HOLD` in `course.ts`, and change the two together.
-- The Earth over the landing site turns once every `EARTH_DAY` seconds, in `scene/createScene.ts`.
+- The Earth over the landing site turns once every `EARTH_DAY` seconds, in `scene/earthPath.ts`.
+
+## Clean code
+
+Follow the skill in `.claude/skills/clean-code` when writing or tidying code here. It holds the owner's rules: nothing repeated,
+no long or complex functions, and the official React and Tailwind docs decide. ESLint enforces 30 lines and a complexity of 8
+per function. A cleanup never changes how the site looks.
+
+- Colors, type sizes and fonts are tokens in `@theme` in `src/app/globals.css`, and so are the site's own screens: `stacked`,
+  `phone`, `unfolded` and `sideways`. Simple styles are Tailwind classes on the component.
+- `journey.css` holds what moves with the scroll and the shading behind the words. It is imported in `globals.css`, inside
+  `@layer components`, so classes on a component win over it.
 
 ## Where things are
 
@@ -44,12 +55,19 @@ All in `src/components/journey`.
 | `chapters.ts` | The order of the story and the list of projects |
 | `chapters/` | The words and pictures, one file per chapter |
 | `scrollDrive.ts` | Scroll position to flight clock |
+| `pageDrive.ts` | Reads the scroll from the page and writes back what changed |
+| `flightView.ts` | Loads, sizes and paints the 3D view |
+| `Heading.tsx`, `Statements.tsx`, `ExternalLink.tsx` | Titles, descriptions and links, shared by all chapters |
 | `gallery.ts` | When and how fast a project's screenshots change |
 | `course.ts` | The ship's path and the asteroids in the crossing |
 | `flight.ts` | Camera, rocket, sky and planets at each moment |
 | `scene/` | The 3D models and shaders |
 | `Countdown.tsx` | The launch count over the pad |
 | `quality.ts` | Lowers the sharpness on devices that cannot keep up |
+
+In `scene/`, `createScene.ts` puts everything together. `later.ts` lists what is built after the first screen shows, and when.
+`view.ts` is the camera, and `Moment` there is what every piece gets to draw one frame. `mesh.ts` and `canvas.ts` hold the shared
+helpers for models and painted textures.
 
 The flight clock counts frames. `flight.ts` is written for two headline lines and four projects, and `planClock` maps the
 real clock onto it. So change `flight.ts` numbers as if there were that many, whatever the real count is.

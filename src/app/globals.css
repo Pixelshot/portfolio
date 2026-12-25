@@ -1,5 +1,93 @@
-@import "tailwindcss";
-@variant dark (&:where(.dark, .dark *));
+/* Looks for class names in src only. Otherwise the examples in our Markdown files would end up in the CSS too. */
+@import "tailwindcss" source("..");
+@import "../components/journey/journey.css";
+
+/* Design tokens. Tailwind turns each one into utilities: bg-space, text-soft, text-title. */
+@theme {
+  --color-space: #05070d;
+  --color-ink: #f5f6f8;
+  --color-soft: rgb(245 246 248 / .8);
+  --color-sunrise: #f6b17a;
+
+  /* Type sizes follow the screen's width and height. Only the ones that are large carry their own weight and spacing. */
+  --text-name: clamp(52px, min(10.4vw, 19vh), 168px);
+  --text-name--line-height: .92;
+  --text-name--letter-spacing: -.045em;
+  --text-name--font-weight: 700;
+  --text-line: clamp(42px, min(8vw, 17vh), 124px);
+  --text-line--line-height: 1;
+  --text-line--letter-spacing: -.04em;
+  --text-line--font-weight: 680;
+  --text-title: clamp(30px, min(4.3vw, 9vh), 64px);
+  --text-title--line-height: 1.04;
+  --text-title--letter-spacing: -.032em;
+  --text-title--font-weight: 670;
+  --text-bio: clamp(21px, min(2.5vw, 5vh), 36px);
+  --text-bio--line-height: 1.28;
+  --text-bio--letter-spacing: -.018em;
+  --text-bio--font-weight: 550;
+  --text-skill: clamp(17px, min(1.9vw, 4vh), 27px);
+  --text-skill--letter-spacing: -.01em;
+  --text-skill--font-weight: 560;
+  --text-contact: clamp(21px, min(2.2vw, 5vh), 32px);
+  --text-company: clamp(17px, 1.6vw, 23px);
+  --text-lede: clamp(16px, 1.5vw, 21px);
+  --text-body: clamp(15px, 1.25vw, 18px);
+  --text-body--line-height: 1.55;
+  --text-note: 14px;
+
+  --shadow-portrait: 0 0 0 5px #b9bdc6, 0 0 0 8px #4a4f5a, 0 18px 50px rgb(0 0 0 / .45);
+  --drop-shadow-screenshot: 0 24px 60px rgb(0 0 0 / .6);
+  /* For words that run across the fire, and for the readout, which sits over planets as well as sky. */
+  --text-shadow-fire: 0 2px 10px rgb(5 8 16 / .45), 0 0 60px rgb(5 8 16 / .6);
+  --text-shadow-readout: 0 0 3px rgb(5 8 16 / .8), 0 0 14px rgb(5 8 16 / .95);
+}
+
+/* next/font sets these on the body, so utilities have to read them there: hence inline. */
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+/* Screens. Where two of them fit, the later one wins. */
+@custom-variant stacked {
+  @media (max-width: 900px), (max-aspect-ratio: 9/10) { @slot; }
+}
+@custom-variant phone (@media (max-width: 600px));
+/* An unfolded phone: wide, but too narrow for the full desktop panel. */
+@custom-variant unfolded (@media (min-aspect-ratio: 1/1) and (min-height: 521px) and (max-width: 900px));
+/* A phone on its side. */
+@custom-variant sideways (@media (max-height: 520px) and (min-aspect-ratio: 1/1));
+
+:root {
+  @variant phone { --text-body--line-height: 1.48; }
+  /* Wide screens up to a small laptop, unfolded phones included: no free sky above the name once the browser's bars show,
+     so the name and the launch count are sized to stand side by side. */
+  @media (min-aspect-ratio: 1/1) and (min-height: 521px) and (max-width: 1400px) {
+    --text-name: clamp(40px, min(8.5vw, 19vh), 168px);
+  }
+  @variant sideways {
+    --text-body: 13px;
+    --text-body--line-height: 1.4;
+    @media (max-width: 760px) { --text-name: 40px; }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    @variant motion-reduce { scroll-behavior: auto; }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sunrise);
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+}
+
+/* The colors of the site's previous design. Only the old components under bento, layout, sections and ui use them. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-background: var(--background);
@@ -22,7 +110,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --radius: var(--radius);
-  --font-mono: var(--font-jetbrains-mono);
 }
 
 :root {
@@ -104,19 +191,5 @@
 @layer base {
   * {
     @apply border-border;
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-  }
-
-  body {
-    @apply bg-background text-foreground;
   }
 }

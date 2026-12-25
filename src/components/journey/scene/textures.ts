@@ -1,50 +1,37 @@
 import * as THREE from "three"
 import { clamp } from "@/lib/math"
+import { canvas, colorTexture, fill, fillDown, fillSpot, shaded, tiled } from "./canvas"
 import { fbm2, seeded } from "./noise"
 
-function canvas(width: number, height: number) {
-    const el = document.createElement("canvas")
-    el.width = width
-    el.height = height
-    return { el, ctx: el.getContext("2d")! }
+/** Runs over every pixel of a square, with its place as -1..1 across and down too. */
+function eachPixel(size: number, visit: (x: number, y: number, u: number, v: number) => void) {
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) visit(x, y, (x / size) * 2 - 1, (y / size) * 2 - 1)
 }
 
-function toTexture(el: HTMLCanvasElement, color: boolean) {
-    const texture = new THREE.CanvasTexture(el)
-    if (color) texture.colorSpace = THREE.SRGBColorSpace
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-    texture.anisotropy = 8
-    return texture
-}
-
-/** Per-pixel fill for a data texture: `paint` returns RGBA bytes. */
-function pixels(size: number, paint: (x: number, y: number) => readonly [number, number, number, number]) {
-    const { el, ctx } = canvas(size, size)
-    const image = ctx.createImageData(size, size)
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) image.data.set(paint(x, y), (y * size + x) * 4)
-    ctx.putImageData(image, 0, 0)
-    return el
-}
-
-/** One puff of cloud or smoke: surface normal in RG, billow detail in B, density in A. */
-export function puffTexture() {
-    const size = 256, height = new Float32Array(size * size)
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-        const u = (x / size) * 2 - 1, v = (y / size) * 2 - 1
+/** How thick a puff is at each pixel: billows inside a ragged ball. */
+function puffHeights(size: number) {
+    const height = new Float32Array(size * size)
+    eachPixel(size, (x, y, u, v) => {
         const warp = fbm2(u * 2.2 + 9, v * 2.2 + 4, 4) - 0.5
         const r = Math.hypot(u, v) + warp * 0.55
         const body = clamp(1 - r / 0.82)
         height[y * size + x] = Math.pow(body, 0.8) * (0.35 + 0.9 * fbm2(u * 2.6 + 3, v * 2.6 + 7, 6))
-    }
+    })
+    return height
+}
+
+/** One puff of cloud or smoke: surface normal in RG, billow detail in B, density in A. */
+export function puffTexture() {
+    const size = 256, height = puffHeights(size)
     const at = (x: number, y: number) => height[clamp(y, 0, size - 1) * size + clamp(x, 0, size - 1)]
+    const slope = (rise: number) => (clamp(rise * 2.3, -1, 1) * 0.5 + 0.5) * 255
     const data = new Uint8Array(size * size * 4)
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-        // Wide steps read the billows, not the grain, so the light stays soft.
-        const nx = (at(x - 9, y) - at(x + 9, y)) * 2.3, ny = (at(x, y - 9) - at(x, y + 9)) * 2.3
-        const edge = clamp((1 - Math.hypot((x / size) * 2 - 1, (y / size) * 2 - 1)) * 5)
+    eachPixel(size, (x, y, u, v) => {
+        const edge = clamp((1 - Math.hypot(u, v)) * 5)
         const h = at(x, y), density = clamp(h * 1.75 - 0.1) * edge
-        data.set([(clamp(nx, -1, 1) * 0.5 + 0.5) * 255, (clamp(ny, -1, 1) * 0.5 + 0.5) * 255, clamp(h * 1.3) * 255, density * density * (3 - 2 * density) * 255], (y * size + x) * 4)
-    }
+        // Wide steps read the billows, not the grain, so the light stays soft.
+        data.set([slope(at(x - 9, y) - at(x + 9, y)), slope(at(x, y - 9) - at(x, y + 9)), clamp(h * 1.3) * 255, density * density * (3 - 2 * density) * 255], (y * size + x) * 4)
+    })
     const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat)
     texture.minFilter = THREE.LinearMipmapLinearFilter
     texture.magFilter = THREE.LinearFilter
@@ -56,127 +43,119 @@ export function puffTexture() {
 /** A soft round glow, for engine light and the sun. */
 export function glowTexture() {
     const { el, ctx } = canvas(128, 128)
-    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-    g.addColorStop(0, "rgba(255,255,255,1)")
-    g.addColorStop(0.12, "rgba(255,255,255,.62)")
-    g.addColorStop(0.35, "rgba(255,255,255,.18)")
-    g.addColorStop(0.7, "rgba(255,255,255,.035)")
-    g.addColorStop(1, "rgba(255,255,255,0)")
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, 128, 128)
-    return toTexture(el, false)
+    fillSpot(ctx, [[0, "rgba(255,255,255,1)"], [0.12, "rgba(255,255,255,.62)"], [0.35, "rgba(255,255,255,.18)"], [0.7, "rgba(255,255,255,.035)"], [1, "rgba(255,255,255,0)"]], 64, 64, 64)
+    return tiled(new THREE.CanvasTexture(el))
+}
+
+type Hull = {
+    seed: number
+    /** How far up the soot from the engines reaches, 0..1. */
+    soot: number
+    size?: number
+    stripe?: string
+    rollMark?: { from: number; to: number }
+    bands: readonly { from: number; to: number; color: string }[]
+    label?: string
+}
+/** The three sheets of a hull's skin. Everything on them is laid out on a grid this wide and high. */
+type Sheets = Record<"color" | "bump" | "rough", CanvasRenderingContext2D>
+const GRID = 2048
+
+/** One barrel plate: a faint tone shift, a weld seam along two of its edges and rivets beside them. */
+function drawPlate({ color, bump }: Sheets, random: () => number, x: number, y: number, width: number, height: number) {
+    fill(color, `rgba(${random() > 0.5 ? "255,255,255" : "90,96,110"},${random() * 0.07})`, x, y, width, height)
+    // Ring seams read clearly; the seams along the hull stay faint.
+    for (const [ctx, ring, long] of [[color, "rgba(40,44,54,.34)", "rgba(40,44,54,.13)"], [bump, "#2c2c2c", "#646464"]] as const) {
+        fill(ctx, ring, x, y, width, 4)
+        fill(ctx, long, x, y, 3, height)
+    }
+    for (let i = 10; i < width; i += 16) for (const row of [y + 10, y + height - 14]) fill(bump, "#b4b4b4", x + i, row, 4, 4)
+}
+
+function drawPlates(sheets: Sheets, random: () => number) {
+    const rows = 7, cols = 4, width = GRID / cols, height = GRID / rows
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        // Twice, so a plate that runs off one side of the sheet comes back in on the other.
+        for (const wrap of [0, -GRID]) drawPlate(sheets, random, (c + 0.12) * width + wrap, r * height, width, height)
+    }
+}
+
+/** Painted bands, the dark side, the stripes. */
+function drawPaint({ color, rough }: Sheets, { bands, rollMark, stripe }: Hull) {
+    for (const band of bands) {
+        const y = (1 - band.to) * GRID, height = (band.to - band.from) * GRID
+        fill(color, band.color, 0, y, GRID, height)
+        fill(rough, "rgb(0,120,0)", 0, y, GRID, height)
+    }
+    // As on real rockets: one dark side, so you can see the ship turning.
+    if (rollMark) fill(color, "#181b22", rollMark.from * GRID, GRID * 0.13, (rollMark.to - rollMark.from) * GRID, GRID * 0.74)
+    if (stripe) for (const x of [0, GRID / 2]) fill(color, stripe, x + GRID * 0.02, 0, GRID * 0.012, GRID)
+}
+
+/** Lettering that runs up the hull, once on each side. */
+function drawLabel({ color }: Sheets, label: string) {
+    for (const x of [GRID * 0.25, GRID * 0.75]) {
+        color.save()
+        color.translate(x, GRID * 0.5)
+        color.rotate(-Math.PI / 2)
+        // The hull is much taller than its girth, so squeeze the type along its length.
+        color.scale(0.42, 1)
+        color.fillStyle = "#14171f"
+        color.font = "800 250px Inter, Helvetica, Arial, sans-serif"
+        color.textAlign = "center"
+        color.textBaseline = "middle"
+        color.fillText(label, 0, 0)
+        color.restore()
+    }
+}
+
+/** Flight wear: streaks running down the hull and soot rising from the engines. */
+function drawWear({ color }: Sheets, random: () => number, soot: number) {
+    for (let i = 0; i < 260; i++) {
+        const x = random() * GRID, y = random() * GRID, length = 60 + random() * 420
+        fillDown(color, [[0, `rgba(60,56,52,${0.03 + random() * 0.07})`], [1, "rgba(60,56,52,0)"]], x, y, 2 + random() * 8, y + length)
+    }
+    if (!soot) return
+    const top = GRID * (1 - soot)
+    fill(color, shaded(color.createLinearGradient(0, GRID, 0, top), [[0, "rgba(22,19,18,.92)"], [0.35, "rgba(32,28,26,.55)"], [1, "rgba(32,28,26,0)"]]), 0, top, GRID, GRID * soot)
+}
+
+/** A blank sheet on the shared grid, however many pixels it really has. */
+function sheet(width: number, height: number, base: string) {
+    const { ctx } = canvas(width, height)
+    ctx.scale(width / GRID, height / GRID)
+    fill(ctx, base, 0, 0, GRID, GRID)
+    return ctx
 }
 
 /** Painted, panelled skin that wraps a hull section: colour, bump and roughness sheets. */
-export function hullTextures(options: { seed: number; soot: number; size?: number; stripe?: string; rollMark?: { from: number; to: number }; bands: readonly { from: number; to: number; color: string }[]; label?: string }) {
-    const w = 2048, h = 2048
-    const random = seeded(options.seed)
-    // Everything is laid out on a 2048 grid. The paint is kept sharp; the seams need half that, and
-    // the gloss only changes from band to band, so a sliver will do.
-    const size = options.size ?? 2048
-    const color = canvas(size, size), bump = canvas(size / 2, size / 2), rough = canvas(8, 256)
-    for (const { el, ctx } of [color, bump, rough]) ctx.scale(el.width / w, el.height / h)
-    color.ctx.fillStyle = "#e9e8e4"
-    color.ctx.fillRect(0, 0, w, h)
-    bump.ctx.fillStyle = "#808080"
-    bump.ctx.fillRect(0, 0, w, h)
-    rough.ctx.fillStyle = "rgb(0,92,0)"
-    rough.ctx.fillRect(0, 0, w, h)
-
-    // Barrel sections: faint tone shifts, a weld seam around each and rivets beside it.
-    const rows = 7, cols = 4
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const x = (c + 0.12) * (w / cols), y = r * (h / rows), pw = w / cols, ph = h / rows
-        for (const ox of [0, -w]) {
-            color.ctx.fillStyle = `rgba(${random() > 0.5 ? "255,255,255" : "90,96,110"},${random() * 0.07})`
-            color.ctx.fillRect(x + ox, y, pw, ph)
-            // Ring seams read clearly; the seams along the hull stay faint.
-            for (const [ctx, ring, long] of [[color.ctx, "rgba(40,44,54,.34)", "rgba(40,44,54,.13)"], [bump.ctx, "#2c2c2c", "#646464"]] as const) {
-                ctx.fillStyle = ring
-                ctx.fillRect(x + ox, y, pw, 4)
-                ctx.fillStyle = long
-                ctx.fillRect(x + ox, y, 3, ph)
-            }
-            bump.ctx.fillStyle = "#b4b4b4"
-            for (let i = 10; i < pw; i += 16) {
-                bump.ctx.fillRect(x + ox + i, y + 10, 4, 4)
-                bump.ctx.fillRect(x + ox + i, y + ph - 14, 4, 4)
-            }
-        }
-    }
-    for (const band of options.bands) {
-        const y = (1 - band.to) * h, bh = (band.to - band.from) * h
-        color.ctx.fillStyle = band.color
-        color.ctx.fillRect(0, y, w, bh)
-        rough.ctx.fillStyle = "rgb(0,120,0)"
-        rough.ctx.fillRect(0, y, w, bh)
-    }
-    if (options.rollMark) {
-        // As on real rockets: one dark side, so you can see the ship turning.
-        const { from, to } = options.rollMark
-        color.ctx.fillStyle = "#181b22"
-        color.ctx.fillRect(from * w, h * 0.13, (to - from) * w, h * 0.74)
-    }
-    if (options.stripe) {
-        color.ctx.fillStyle = options.stripe
-        for (const x of [0, w / 2]) color.ctx.fillRect(x + w * 0.02, 0, w * 0.012, h)
-    }
-    if (options.label) {
-        // Lettering runs up the hull, once on each side.
-        for (const x of [w * 0.25, w * 0.75]) {
-            color.ctx.save()
-            color.ctx.translate(x, h * 0.5)
-            color.ctx.rotate(-Math.PI / 2)
-            // The hull is much taller than its girth, so squeeze the type along its length.
-            color.ctx.scale(0.42, 1)
-            color.ctx.fillStyle = "#14171f"
-            color.ctx.font = "800 250px Inter, Helvetica, Arial, sans-serif"
-            color.ctx.textAlign = "center"
-            color.ctx.textBaseline = "middle"
-            color.ctx.fillText(options.label, 0, 0)
-            color.ctx.restore()
-        }
-    }
-    // Flight wear: streaks running down the hull and soot rising from the engines.
-    for (let i = 0; i < 260; i++) {
-        const x = random() * w, y = random() * h, len = 60 + random() * 420
-        const g = color.ctx.createLinearGradient(0, y, 0, y + len)
-        g.addColorStop(0, `rgba(60,56,52,${0.03 + random() * 0.07})`)
-        g.addColorStop(1, "rgba(60,56,52,0)")
-        color.ctx.fillStyle = g
-        color.ctx.fillRect(x, y, 2 + random() * 8, len)
-    }
-    if (options.soot > 0) {
-        const g = color.ctx.createLinearGradient(0, h, 0, h * (1 - options.soot))
-        g.addColorStop(0, "rgba(22,19,18,.92)")
-        g.addColorStop(0.35, "rgba(32,28,26,.55)")
-        g.addColorStop(1, "rgba(32,28,26,0)")
-        color.ctx.fillStyle = g
-        color.ctx.fillRect(0, h * (1 - options.soot), w, h * options.soot)
-    }
-    return { map: toTexture(color.el, true), bumpMap: toTexture(bump.el, false), roughnessMap: toTexture(rough.el, false) }
+export function hullTextures(hull: Hull) {
+    const random = seeded(hull.seed), size = hull.size ?? GRID
+    // The paint is kept sharp; the seams need half that, and the gloss only changes from band to band, so a sliver will do.
+    const sheets: Sheets = { color: sheet(size, size, "#e9e8e4"), bump: sheet(size / 2, size / 2, "#808080"), rough: sheet(8, 256, "rgb(0,92,0)") }
+    drawPlates(sheets, random)
+    drawPaint(sheets, hull)
+    if (hull.label) drawLabel(sheets, hull.label)
+    drawWear(sheets, random, hull.soot)
+    return { map: tiled(colorTexture(sheets.color.canvas)), bumpMap: tiled(new THREE.CanvasTexture(sheets.bump.canvas)), roughnessMap: tiled(new THREE.CanvasTexture(sheets.rough.canvas)) }
 }
 
 /** Fine vertical ribs, for the cooling channels on an engine bell. */
 export function ribTexture(count: number) {
-    const { el, ctx } = canvas(1024, 8)
+    const { el, ctx } = canvas(1024, 8), width = 1024 / count
     for (let i = 0; i < count; i++) {
-        const w = 1024 / count, g = ctx.createLinearGradient(i * w, 0, (i + 1) * w, 0)
-        g.addColorStop(0, "#222")
-        g.addColorStop(0.5, "#eee")
-        g.addColorStop(1, "#222")
-        ctx.fillStyle = g
-        ctx.fillRect(i * w, 0, w + 1, 8)
+        fill(ctx, shaded(ctx.createLinearGradient(i * width, 0, (i + 1) * width, 0), [[0, "#222"], [0.5, "#eee"], [1, "#222"]]), i * width, 0, width + 1, 8)
     }
-    return toTexture(el, false)
+    return tiled(new THREE.CanvasTexture(el))
 }
 
 /** Tiling mottled ground: `contrast` 0..1 around a mid grey. */
 export function groundTexture(period: number, contrast: number, size = 512) {
-    const texture = toTexture(pixels(size, (x, y) => {
-        const n = fbm2((x / size) * period, (y / size) * period, 6, period)
-        const v = 200 + (n - 0.5) * 255 * contrast
-        return [v, v, v, 255]
-    }), false)
-    return texture
+    const { el, ctx } = canvas(size, size), image = ctx.createImageData(size, size)
+    eachPixel(size, (x, y) => {
+        const grey = 200 + (fbm2((x / size) * period, (y / size) * period, 6, period) - 0.5) * 255 * contrast
+        image.data.set([grey, grey, grey, 255], (y * size + x) * 4)
+    })
+    ctx.putImageData(image, 0, 0)
+    return tiled(new THREE.CanvasTexture(el))
 }

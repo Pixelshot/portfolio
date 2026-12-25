@@ -1,28 +1,20 @@
 import * as THREE from "three"
-import { band, cloth, createHelmet, mesh, mirrorOf } from "./suit"
+import { canvas, fill, fillDown, mirrorOf } from "./canvas"
+import { solid } from "./mesh"
+import { band, cloth, createHelmet } from "./suit"
 import { groundTexture } from "./textures"
 
 /** What lights the cabin and shows in the visor: lamps overhead, dim panels and a console of screens. */
 function cabinView() {
-    const el = document.createElement("canvas")
-    el.width = 512
-    el.height = 256
-    const ctx = el.getContext("2d")!
-    const wall = ctx.createLinearGradient(0, 0, 0, 256)
-    for (const [at, color] of [[0, "#fff1da"], [0.16, "#e8d3b4"], [0.3, "#6d6457"], [0.55, "#3a3835"], [1, "#16171b"]] as const) wall.addColorStop(at, color)
-    ctx.fillStyle = wall
-    ctx.fillRect(0, 0, 512, 256)
-    ctx.fillStyle = "rgba(10,11,14,.55)"
-    for (let x = 0; x < 512; x += 64) ctx.fillRect(x, 70, 5, 186)
-    ctx.fillRect(0, 124, 512, 4)
+    const { el, ctx } = canvas(512, 256)
+    fillDown(ctx, [[0, "#fff1da"], [0.16, "#e8d3b4"], [0.3, "#6d6457"], [0.55, "#3a3835"], [1, "#16171b"]], 0, 0, 512, 256)
+    for (let x = 0; x < 512; x += 64) fill(ctx, "rgba(10,11,14,.55)", x, 70, 5, 186)
+    fill(ctx, "rgba(10,11,14,.55)", 0, 124, 512, 4)
     // A console of screens in front, which is three quarters along the picture, and two lamps over it.
-    for (const [x, y, w, h, color] of [
+    for (const [x, y, width, height, color] of [
         [318, 150, 34, 20, "#6fc4f2"], [356, 153, 22, 17, "#ffb35c"], [382, 150, 40, 20, "#a8e4ff"], [426, 153, 20, 17, "#8dffb0"], [450, 150, 30, 20, "#6fc4f2"],
         [300, 66, 74, 9, "#ffffff"], [396, 66, 74, 9, "#ffffff"],
-    ] as const) {
-        ctx.fillStyle = color
-        ctx.fillRect(x, y, w, h)
-    }
+    ] as const) fill(ctx, color, x, y, width, height)
     return mirrorOf(el)
 }
 
@@ -37,7 +29,7 @@ export function createPassenger() {
     const helmet = createHelmet(painted, gold)
     const group = new THREE.Group().add(
         helmet, band(metal, 0.158, 0.152, 0.035, -0.165), band(painted, 0.172, 0.165, 0.02, -0.19),
-        mesh(cloth([[-0.15, 0.13, 0.12], [-0.21, 0.22, 0.16], [-0.3, 0.33, 0.19], [-0.45, 0.36, 0.2], [-0.62, 0.34, 0.19]], 0.026, 4, 0.05), suit),
+        solid(cloth([[-0.15, 0.13, 0.12], [-0.21, 0.22, 0.16], [-0.3, 0.33, 0.19], [-0.45, 0.36, 0.2], [-0.62, 0.34, 0.19]], 0.026, 4, 0.05), suit),
     )
     return {
         group,

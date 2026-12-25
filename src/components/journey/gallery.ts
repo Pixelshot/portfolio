@@ -23,55 +23,79 @@ const AHEAD = 5
 const SHOW = { second: 0.27, secondIfWide: 0.35, end: 0.5 }
 
 /** Which of `count` screenshots belongs on screen, `within` 0..1 of the project's frame. */
-export function shotAt(within: number, count: number, wide: boolean) {
+function shotAt(within: number, count: number, wide: boolean) {
     const second = wide ? SHOW.secondIfWide : SHOW.second
     const extra = extraFor(count), step = (SHOW.end + extra - second) / Math.max(1, count - 1)
     return clamp(1 + Math.floor((stretch(within, extra) - second) / step), 0, count - 1)
 }
 
-/** Runs one project's gallery. `frame` is the clock at which the project's frame starts. */
-export function createGallery(root: HTMLElement, frame: number) {
-    const shots = [...root.children] as HTMLElement[]
-    let current = 0, wanted = 0, busy = 0, fetched = false
-    root.style.setProperty("--turn", `${TURN}ms`)
+function showOnly(shots: HTMLElement[], next: number) {
+    shots.forEach((shot, i) => {
+        shot.dataset.shot = i === next ? "on" : ""
+    })
+}
 
-    const show = (next: number) => {
-        shots.forEach((shot, i) => {
-            shot.dataset.shot = i === next ? "on" : ""
-        })
-        current = next
-    }
-    // One screenshot at a time, so none is ever skipped.
-    const turn = () => {
-        busy = 0
-        if (wanted === current) return
-        root.dataset.back = String(wanted < current)
-        const last = current
-        show(last + Math.sign(wanted - last))
-        shots[last].dataset.shot = "out"
-        shots[current].dataset.shot = "in"
-        busy = window.setTimeout(turn, TURN + REST)
-    }
+/** Starts the change from one screenshot to its neighbor. The styles play it. */
+function change(root: HTMLElement, shots: HTMLElement[], last: number, next: number) {
+    root.dataset.back = String(next < last)
+    showOnly(shots, next)
+    shots[last].dataset.shot = "out"
+    shots[next].dataset.shot = "in"
+}
+
+/** Puts screenshots on screen: one at a time, so that none is ever skipped. */
+function createSlides(root: HTMLElement) {
+    const shots = [...root.children] as HTMLElement[]
+    let current = 0, busy = 0
+
     const stop = () => {
         window.clearTimeout(busy)
         busy = 0
     }
+    const step = (wanted: () => number) => {
+        busy = 0
+        const last = current, goal = wanted()
+        if (goal === last) return
+        current = last + Math.sign(goal - last)
+        change(root, shots, last, current)
+        busy = window.setTimeout(step, TURN + REST, wanted)
+    }
+    return {
+        count: shots.length,
+        stop,
+        /** Straight to one of them, with nothing to see. */
+        jump(next: number) {
+            if (!busy && next === current) return
+            stop()
+            showOnly(shots, next)
+            current = next
+        },
+        /** One by one to whichever is `wanted`, which may change on the way. */
+        turnTo(wanted: () => number) {
+            if (!busy) step(wanted)
+        },
+    }
+}
+
+/** Runs one project's gallery. `frame` is the clock at which the project's frame starts. */
+export function createGallery(root: HTMLElement, frame: number) {
+    const slides = createSlides(root)
+    let wanted = 0, fetched = false
+    root.style.setProperty("--turn", `${TURN}ms`)
+
+    const fetchAll = () => {
+        fetched = true
+        for (const image of root.querySelectorAll("img")) image.loading = "eager"
+    }
     return {
         update(clock: number) {
             const within = clock - frame
-            if (!fetched && within > -AHEAD) {
-                fetched = true
-                for (const image of root.querySelectorAll("img")) image.loading = "eager"
-            }
-            wanted = shotAt(within, shots.length, root.offsetWidth > window.innerWidth * 0.7)
-            if (within < 0 || within > 1) {
-                // Out of sight: be ready with the right one for when the project comes back in.
-                if (busy || wanted !== current) {
-                    stop()
-                    show(wanted)
-                }
-            } else if (!busy) turn()
+            if (!fetched && within > -AHEAD) fetchAll()
+            wanted = shotAt(within, slides.count, root.offsetWidth > window.innerWidth * 0.7)
+            // Out of sight: be ready with the right one for when the project comes back in.
+            if (within < 0 || within > 1) slides.jump(wanted)
+            else slides.turnTo(() => wanted)
         },
-        stop,
+        stop: slides.stop,
     }
 }

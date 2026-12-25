@@ -23,14 +23,7 @@ export function faceOut(lat: number, lon: number) {
     return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, front.clone().cross(right), front)).invert()
 }
 
-/** The Earth as a unit sphere: day map, moving cloud cover with shadows, sea glint and blue limb. */
-export function createEarth(map: THREE.Texture, clouds: THREE.Texture) {
-    const sun = new THREE.Vector3()
-    const group = new THREE.Group()
-    const uniforms = { uMap: { value: map }, uClouds: { value: clouds }, uSun: { value: sun }, uTime: { value: 0 }, uAir: { value: 0 }, uHaze: { value: new THREE.Color() }, uAlpha: { value: 1 } }
-    const surface = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128), new THREE.ShaderMaterial({
-        uniforms, vertexShader: SURFACE_VERTEX, transparent: true,
-        fragmentShader: /* glsl */ `
+const SURFACE_FRAGMENT = /* glsl */ `
 uniform sampler2D uMap, uClouds; uniform vec3 uSun, uHaze; uniform float uTime, uAlpha, uAir;
 varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vP;
 ${GLSL_NOISE}
@@ -55,12 +48,9 @@ void main(){
   color = mix(color, uHaze, clamp(uAir * 2.2, 0., 1.) * smoothstep(-.25, .8, 1. - dot(n, v)));
   gl_FragColor = vec4(color, uAlpha);
   #include <colorspace_fragment>
-}`,
-    }))
-    const air = new THREE.Mesh(new THREE.SphereGeometry(1.035, 128, 96), new THREE.ShaderMaterial({
-        uniforms: { uSun: { value: sun }, uAlpha: uniforms.uAlpha, uAir: uniforms.uAir }, vertexShader: SURFACE_VERTEX,
-        transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
-        fragmentShader: /* glsl */ `
+}`
+
+const AIR_FRAGMENT = /* glsl */ `
 uniform vec3 uSun; uniform float uAlpha, uAir; varying vec3 vN; varying vec3 vW;
 void main(){
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
@@ -69,22 +59,32 @@ void main(){
   float day = smoothstep(-.3, .5, dot(n, uSun));
   gl_FragColor = vec4(mix(vec3(.15, .38, 1.), vec3(.5, .75, 1.), rim) * rim * day * 1.1 * uAlpha * (1. - uAir), 1.);
   #include <colorspace_fragment>
-}`,
+}`
+
+/** Kuala Lumpur sits under the launch site. */
+export const LAUNCH = faceUp(3.1, 101.7)
+
+/** The Earth as a unit sphere: day map, moving cloud cover with shadows, sea glint and blue limb. */
+export function createEarth(map: THREE.Texture, clouds: THREE.Texture) {
+    const uniforms = { uMap: { value: map }, uClouds: { value: clouds }, uSun: { value: new THREE.Vector3() }, uTime: { value: 0 }, uAir: { value: 0 }, uHaze: { value: new THREE.Color() }, uAlpha: { value: 1 } }
+    const surface = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128), new THREE.ShaderMaterial({
+        uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: SURFACE_FRAGMENT, transparent: true,
     }))
-    // Kuala Lumpur sits under the launch site.
-    const launch = faceUp(3.1, 101.7)
-    surface.quaternion.copy(launch)
+    const air = new THREE.Mesh(new THREE.SphereGeometry(1.035, 128, 96), new THREE.ShaderMaterial({
+        uniforms, vertexShader: SURFACE_VERTEX, fragmentShader: AIR_FRAGMENT,
+        transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
+    }))
+    surface.quaternion.copy(LAUNCH)
     // See-through only while it fades in, so clouds should still soften where they meet it.
     surface.userData.solid = true
-    group.add(surface, air)
-    return { group, surface, launch, uniforms }
+    return { group: new THREE.Group().add(surface, air), surface, uniforms }
 }
 
 /** The Moon as a unit sphere, from Lunar Reconnaissance Orbiter colour and height maps. */
 export function createMoon(map: THREE.Texture, height: THREE.Texture) {
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 112), new THREE.MeshStandardMaterial({
-        map, bumpMap: height, bumpScale: 9, roughness: 1, metalness: 0, envMapIntensity: 0, fog: false, // Above 1 on purpose: lifts the dark map and cools its brown cast.
+    return new THREE.Mesh(new THREE.SphereGeometry(1, 160, 112), new THREE.MeshStandardMaterial({
+        map, bumpMap: height, bumpScale: 9, roughness: 1, metalness: 0, envMapIntensity: 0, fog: false,
+        // Above 1 on purpose: lifts the dark map and cools its brown cast.
         color: new THREE.Color(1.75, 1.86, 2.05),
     }))
-    return moon
 }
