@@ -15,7 +15,7 @@ function Pilot() {
     return (
         <>
             <h2 className="sr-only">Experience</h2>
-            <div className="mb-[clamp(18px,3vh,30px)] flex items-center gap-[clamp(18px,2vw,28px)] text-shadow-fire sideways:mb-3 phone:[--text-title:26px]">
+            <div className="mb-[clamp(18px,3vh,30px)] flex items-center gap-[clamp(18px,8vw-32px,40px)] text-shadow-fire sideways:mb-3 [--text-title:clamp(26px,min(4.3vw,9vh),64px)]">
                 {/* Tiny, and seen within seconds: fetched with the page. Left to the browser, it only starts on arrival. */}
                 <Image
                     className="aspect-square h-auto w-[clamp(104px,min(11vw,20vh),160px)] rounded-full object-cover shadow-portrait sideways:w-16"
