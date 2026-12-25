@@ -112,7 +112,7 @@
     }
   }
   .jr[data-drive="js"] .jr-frame { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
-  .jr[data-drive="js"] .jr-move-slide { animation-duration: .4s; animation-delay: calc(var(--fp, 0) * -1s), calc((.6 - var(--fp, 0)) * 1s); }
+  .jr[data-drive="js"] .jr-move-slide { --done: calc(var(--fp, 0) * (var(--to) - var(--from))); animation-duration: .4s; animation-delay: calc(var(--done) * -1s), calc((var(--to) - var(--from) - .4 - var(--done)) * 1s); }
 
   @keyframes jr-fade {
     0%, 15% { opacity: 0; transform: translateY(5vh); }
@@ -130,7 +130,7 @@
   /* One project is gone before the next arrives: the ship crosses lanes in the open space between.
      The last stretch on either side is for the shading behind the words, which reaches further than they do.
      Coming in takes the first .4 of a frame and going the last .4, each on its own property. The card stands still between
-     them, for as long as its screenshots need: see STILL in chapters.ts. */
+     them, for as long as its screenshots need: see CARD in pace.ts. */
   @keyframes jr-come {
     0%, 27% { transform: translateX(132vw); }
     37.5% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.3, .45, .5, 1); }

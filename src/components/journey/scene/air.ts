@@ -41,7 +41,7 @@ export function createAir(scene: THREE.Scene, small: boolean) {
     const fog = scene.fog = new THREE.FogExp2("#000", 0)
     return {
         dome: sky.dome, lights, haze: fog.color, uniforms: sky.uniforms,
-        update({ clock, flight }: Moment) {
+        update({ clock, flight, travel }: Moment) {
             // Sunrise, then clear blue, then thin air giving way to the galaxy.
             const phase = ramp(clock, 2, 3.8) + ramp(clock, 4, 7)
             between(uZenith.value, COLORS.zenith, phase)
@@ -49,7 +49,7 @@ export function createAir(scene: THREE.Scene, small: boolean) {
             between(uGlow.value, COLORS.glow, phase)
             uAir.value = flight.air
             uStars.value = mix(flight.stars * mix(0.55, 1.25, ramp(clock, 12.6, 14)), 0.5, flight.arrival)
-            uTurn.value = flight.travel * 0.07
+            uTurn.value = travel * 0.07
             fog.color.copy(uGlow.value).multiplyScalar(0.5).add(uHorizon.value)
             fog.density = flight.launchSite ? 0.0075 : 0
             scene.environmentIntensity = mix(mix(0.5, 0.75, flight.air), 0.4, flight.arrival)
@@ -69,13 +69,13 @@ export function createStars(renderer: THREE.WebGLRenderer, { uGalaxy, uStars, uT
             far.uniforms.uPixel.value = ratio
             near.uniforms.uPixel.value = ratio * (small ? 0.62 : 1)
         },
-        update({ time, flight, view }: Moment) {
+        update({ time, flight, travel, view }: Moment) {
             far.points.visible = near.points.visible = flight.stars > 0
             far.uniforms.uAlpha.value = Math.min(1, uStars.value * 1.3)
             far.uniforms.uTurn.value = uTurn.value
             far.uniforms.uTime.value = time
             near.uniforms.uAlpha.value = flight.stars * mix(1, 0.6, flight.arrival)
-            near.uniforms.uTravel.value = flight.travel * 900 + time * 1.6 * flight.pitch
+            near.uniforms.uTravel.value = travel * 900 + time * 1.6 * flight.pitch
             near.uniforms.uTime.value = time
             near.uniforms.uCentre.value.copy(view.camera.position)
         },

@@ -36,7 +36,7 @@ export function createMoonPath(ball: ReturnType<typeof createMoon>, loaded: () =
     return {
         frame,
         update(moment: Moment) {
-            const { clock, flight: { arrival: t, travel }, view } = moment
+            const { clock, travel, flight: { arrival: t }, view } = moment
             frame.visible = clock > 12.6 && loaded()
             if (!frame.visible) return
             const hung = hungAt(moment), under = underfoot(moment)

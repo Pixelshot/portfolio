@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { mix, ramp } from "@/lib/math"
-import { cameraAt, flightAt, planClock, type Flight } from "../flight"
+import { cameraAt, flightAt, planClock, travelAt, type Flight } from "../flight"
 
 /** Low morning sun from the left, a little in front of the rocket. */
 export const SUN = new THREE.Vector3(-0.78, 0.36, 0.5).normalize()
@@ -20,6 +20,8 @@ export type Moment = {
     /** Seconds, for flames and drift. */
     time: number
     flight: Flight
+    /** How far along the crossing it is, 0..1. */
+    travel: number
     /** How hard the launch shakes everything. */
     rumble: number
     view: View
@@ -102,5 +104,5 @@ export class View {
 export function momentAt(view: View, at: number, time: number): Moment {
     const clock = planClock(at), flight = flightAt(clock), rumble = flight.throttle * (1 - ramp(clock, 2.4, 4)) * 0.012
     view.aim(clock, time, rumble)
-    return { at, clock, time, flight, rumble, view, sunView: SUN.clone().transformDirection(view.camera.matrixWorldInverse) }
+    return { at, clock, time, flight, travel: travelAt(at), rumble, view, sunView: SUN.clone().transformDirection(view.camera.matrixWorldInverse) }
 }

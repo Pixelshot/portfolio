@@ -19,7 +19,7 @@ The projects section is built to grow. No layout or animation work is needed.
 
 These follow from the list by themselves: page length, the ship's path, asteroids, menu and the Moon approach.
 It has been tried with seven projects. Every screenshot after the first gives its project more scrolling, so two to four
-work best: see `PER_PICTURE` in `chapters.ts`.
+work best: see `PER_PICTURE` in `pace.ts`.
 
 ## Pace
 
@@ -32,6 +32,9 @@ work best: see `PER_PICTURE` in `chapters.ts`.
 - `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` and `moon` sets the pace from the
   first project to the landing. Keep it the same for both: the chapters change in the middle of the approach, so a different
   number makes the flight jump to another speed there. The one for `background` sets the pace of the profile and the timeline.
+- `pace.ts` spreads that scrolling over the crossing. The flight slows down while a card is read and picks up as it leaves,
+  always gradually. `CROSSING` is its speed between two projects, the same for all of them, where 1 is the Moon approach.
+  Cards move with the scroll itself, not with the flight clock.
 - `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. The ship must be in its lane by the time the
   project arrives and until it has gone: see `HOLD` in `course.ts`, and change the two together.
 - The Earth over the landing site turns once every `EARTH_DAY` seconds, in `scene/earthPath.ts`.
@@ -55,6 +58,7 @@ All in `src/components/journey`.
 | --- | --- |
 | `chapters.ts` | The order of the story and the list of projects |
 | `chapters/` | The words and pictures, one file per chapter |
+| `pace.ts` | How much scrolling each part of the flight takes |
 | `scrollDrive.ts` | Scroll position to flight clock |
 | `pageDrive.ts` | Reads the scroll from the page and writes back what changed |
 | `flightView.ts` | Loads, sizes and paints the 3D view |

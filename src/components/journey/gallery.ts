@@ -1,5 +1,5 @@
 import { clamp } from "@/lib/math"
-import { extraFor, stretch } from "./chapters"
+import { cardLength, cardScroll, toScroll } from "./pace"
 
 /**
  * A project's screenshots. Scrolling only picks which one should be on screen: the change to it plays over a set time,
@@ -7,7 +7,7 @@ import { extraFor, stretch } from "./chapters"
  */
 
 /** How long every change from one screenshot to the next takes, in milliseconds, whatever the project or scroll speed. Raise it for a slower change, and then
- *  give the projects more scrolling too, or their last screenshot leaves before it is seen: see PER_PICTURE in chapters.ts. */
+ *  give the projects more scrolling too, or their last screenshot leaves before it is seen: see PER_PICTURE in pace.ts. */
 const TURN = 3950
 /** The least time a screenshot then stays put before the next change. */
 const REST = 400
@@ -16,17 +16,17 @@ const REST = 400
 const AHEAD = 5
 
 /**
- * When they change, in frames of scrolling from the start of the project. The second one comes at the same point of every
- * project: once the whole card is on screen and still gliding to its place. That is a little later where the card is as wide
- * as the screen. Any others follow at even steps until `end`, which moves along with the extra scrolling they get.
+ * When they change, in frames of scrolling from the moment the card starts to come in. The second one comes at the same point
+ * of every project: once the whole card is on screen and still gliding to its place. That is a little later where the card is
+ * as wide as the screen. Any others follow at even steps until there is `left` to scroll.
  */
-const SHOW = { second: 0.27, secondIfWide: 0.35, end: 0.5 }
+const SHOW = { second: 0.27, secondIfWide: 0.35, left: 0.5 }
 
-/** Which of `count` screenshots belongs on screen, `within` 0..1 of the project's frame. */
-function shotAt(within: number, count: number, wide: boolean) {
+/** Which of `count` screenshots belongs on screen after `scrolled` frames of scrolling. */
+function shotAt(scrolled: number, count: number, wide: boolean) {
     const second = wide ? SHOW.secondIfWide : SHOW.second
-    const extra = extraFor(count), step = (SHOW.end + extra - second) / Math.max(1, count - 1)
-    return clamp(1 + Math.floor((stretch(within, extra) - second) / step), 0, count - 1)
+    const step = (cardLength(count) - SHOW.left - second) / Math.max(1, count - 1)
+    return clamp(1 + Math.floor((scrolled - second) / step), 0, count - 1)
 }
 
 function showOnly(shots: HTMLElement[], next: number) {
@@ -77,9 +77,9 @@ function createSlides(root: HTMLElement) {
     }
 }
 
-/** Runs one project's gallery. `frame` is the clock at which the project's frame starts. */
+/** Runs one project's gallery. `frame` is its place in the crossing. */
 export function createGallery(root: HTMLElement, frame: number) {
-    const slides = createSlides(root)
+    const slides = createSlides(root), [comes, gone] = cardScroll(frame)
     let wanted = 0, fetched = false
     root.style.setProperty("--turn", `${TURN}ms`)
 
@@ -88,12 +88,13 @@ export function createGallery(root: HTMLElement, frame: number) {
         for (const image of root.querySelectorAll("img")) image.loading = "eager"
     }
     return {
-        update(clock: number) {
-            const within = clock - frame
-            if (!fetched && within > -AHEAD) fetchAll()
-            wanted = shotAt(within, slides.count, root.offsetWidth > window.innerWidth * 0.7)
+        /** `at` is the clock of the crossing. */
+        update(at: number) {
+            const scroll = toScroll("space", at)
+            if (!fetched && at > frame - AHEAD) fetchAll()
+            wanted = shotAt(scroll - comes, slides.count, root.offsetWidth > window.innerWidth * 0.7)
             // Out of sight: be ready with the right one for when the project comes back in.
-            if (within < 0 || within > 1) slides.jump(wanted)
+            if (scroll < comes || scroll > gone) slides.jump(wanted)
             else slides.turnTo(() => wanted)
         },
         stop: slides.stop,

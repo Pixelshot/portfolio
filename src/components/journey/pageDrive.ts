@@ -1,10 +1,14 @@
-import { CHAPTERS, chapterStart, scrollIn, toScroll } from "./chapters"
+import { CHAPTERS, chapterStart } from "./chapters"
 import { createGallery } from "./gallery"
+import { scrollIn, toScroll } from "./pace"
 import { activeFrame, flightClock, rangeProgress, restingClock } from "./scrollDrive"
 
 /** The page's side of the scroll: finds the elements once, reads where they are, and writes only what changed. */
 
 const query = (root: HTMLElement, selector: string) => [...root.querySelectorAll<HTMLElement>(selector)]
+
+/** The clock at which the crossing starts, with all the galleries in it. */
+const CROSSING = chapterStart("space")
 
 /** The chapters in order, and which one an element belongs to. */
 function findChapters(page: HTMLElement) {
@@ -20,12 +24,12 @@ type Chapters = ReturnType<typeof findChapters>
 /** Browsers without CSS scroll timelines get the same animations, moved along by hand through `--fp`. */
 function createMovers(page: HTMLElement, chapters: Chapters) {
     const movers = query(page, "[data-from]").map((el) => {
-        const { start } = chapters.of(el)
-        return { el, from: start + Number(el.dataset.from), to: start + Number(el.dataset.to) }
+        const { id, start } = chapters.of(el)
+        return { el, id, start, from: Number(el.dataset.from), to: Number(el.dataset.to) }
     })
     return (clock: number) => {
-        for (const { el, from, to } of movers) {
-            const progress = rangeProgress(clock, from, to).toFixed(4)
+        for (const { el, id, start, from, to } of movers) {
+            const progress = rangeProgress(toScroll(id, clock - start), from, to).toFixed(4)
             if (el.style.getPropertyValue("--fp") !== progress) el.style.setProperty("--fp", progress)
         }
     }
@@ -42,7 +46,7 @@ function flyTo({ chapter, id, start }: ReturnType<Chapters["of"]>, frame: number
 export function createPageDrive(page: HTMLElement) {
     const chapters = findChapters(page), timelines = hasTimelines()
     const frames = query(page, "[data-frame]").map((el) => ({ el, at: chapters.of(el).start + Number(el.dataset.frame) }))
-    const galleries = frames.flatMap(({ el, at }) => query(el, ".jr-gallery").map((gallery) => createGallery(gallery, at)))
+    const galleries = frames.flatMap(({ el, at }) => query(el, ".jr-gallery").map((gallery) => createGallery(gallery, at - CROSSING)))
     const move = timelines ? null : createMovers(page, chapters)
     page.setAttribute("data-drive", timelines ? "css" : "js")
     return {
@@ -60,7 +64,7 @@ export function createPageDrive(page: HTMLElement) {
                 if (el.dataset.on !== on) el.dataset.on = on
             }
             move?.(clock)
-            for (const gallery of galleries) gallery.update(clock)
+            for (const gallery of galleries) gallery.update(clock - CROSSING)
         },
         /** Tabbing to a link in a frame that is not on screen flies there. */
         follow(target: HTMLElement) {

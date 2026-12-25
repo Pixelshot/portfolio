@@ -1,5 +1,4 @@
 import { portfolioData } from "@/lib/data"
-import { clamp } from "@/lib/math"
 
 export type Project = {
     title: string
@@ -49,39 +48,6 @@ export const chapterStart = (id: ChapterId) => {
     }
     return start
 }
-
-/** Every screenshot after the first gives its project this much more scrolling, in frames: about the same time for each. */
-const PER_PICTURE = 0.6
-/** The part of a project's frame when its card stands still. The extra scrolling goes here, so it comes and goes like any other. */
-const STILL = { from: 0.4, to: 0.6 }
-
-export const extraFor = (pictures: number) => PER_PICTURE * Math.max(0, pictures - 1)
-
-/** How much scrolling, in frames, brings a project to `within` 0..1 of its frame. */
-export const stretch = (within: number, extra: number) =>
-    within + extra * clamp((within - STILL.from) / (STILL.to - STILL.from))
-
-const unstretch = (scroll: number, extra: number) => {
-    if (scroll <= STILL.from) return scroll
-    const still = STILL.to - STILL.from
-    return scroll >= STILL.to + extra ? scroll - extra : STILL.from + ((scroll - STILL.from) * still) / (still + extra)
-}
-
-const extrasIn = (id: ChapterId) =>
-    Array.from({ length: framesIn(id) }, (_, i) => (id === "space" && i ? extraFor(PROJECTS[i - 1].project.galleryImages.length) : 0))
-
-/** From frames of a chapter to its scrolling, and back. The same thing except where a project has extra. */
-export function toScroll(id: ChapterId, frame: number) {
-    const extras = extrasIn(id), i = clamp(Math.floor(frame), 0, extras.length - 1)
-    return i + extras.slice(0, i).reduce((sum, extra) => sum + extra, 0) + stretch(frame - i, extras[i])
-}
-export function toFrame(id: ChapterId, scroll: number) {
-    const extras = extrasIn(id)
-    let i = 0, left = scroll
-    while (i < extras.length - 1 && left >= 1 + extras[i]) left -= 1 + extras[i++]
-    return i + unstretch(left, extras[i])
-}
-export const scrollIn = (id: ChapterId) => toScroll(id, framesIn(id))
 
 /** Nav links: an anchor inside a chapter, and the clock from which it counts as current. */
 export const STOPS = [
