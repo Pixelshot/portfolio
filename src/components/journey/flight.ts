@@ -62,12 +62,14 @@ const SHOTS: readonly Shot[] = [
     { at: 15.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
     { at: 16.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
     { at: 17.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
-    { at: 18.3, az: 0, el: 4, dist: 46, focus: 9.4, wide: [0.1, 0], tall: [0, 0.1] },
+    { at: 18.3, az: 0, el: 18, dist: 46, focus: 9.4, wide: [0.1, 0], tall: [0, 0.1] },
     // Down to the Moon: rise above the ship to look down on the surface, then sink with it to eye level. It turns no more
     // from here on and hardly drifts sideways: that slides the sky, and the Earth would seem to swing as it rises.
-    { at: 18.46, az: -8, el: 44, dist: 44, focus: 9.4, wide: [0.2, 0.12], tall: [0, 0.18] },
-    { at: 18.6, az: -8, el: 36, dist: 38, focus: 9.4, wide: [0.26, 0.18], tall: [0, 0.28] },
-    { at: 18.8, az: -8, el: 24, dist: 30, focus: 9, wide: [0.28, 0.12], tall: [0, 0.36] },
+    // These heights keep the Moon's edge sinking steadily under the ship. Change one alone and it bobs up and down.
+    { at: 18.38, az: -4, el: 35, dist: 46, focus: 9.4, wide: [0.14, 0.1], tall: [0, 0.16] },
+    { at: 18.46, az: -8, el: 39, dist: 44, focus: 9.4, wide: [0.2, 0.17], tall: [0, 0.24] },
+    { at: 18.6, az: -8, el: 34, dist: 38, focus: 9.4, wide: [0.26, 0.18], tall: [0, 0.28] },
+    { at: 18.8, az: -8, el: 23, dist: 30, focus: 9, wide: [0.28, 0.12], tall: [0, 0.36] },
     { at: 19.02, az: -8, el: 12, dist: 21, focus: 8.8, wide: [0.28, -0.02], tall: [0, 0.36] },
     { at: 19.3, az: -8, el: 5, dist: 15, focus: 8.6, wide: [0.28, -0.12], tall: [0, 0.32] },
     { at: 20, az: -8, el: 4, dist: 13.5, focus: 8.6, wide: [0.28, -0.12], tall: [0, 0.32] },
@@ -102,6 +104,9 @@ const MOON_X: Key[] = [[12.6, 1.2], [13.5, 0.76], [15.5, 0.82], [17.8, 0.86], [1
 const MOON_Y: Key[] = [[12.6, -0.2], [13.5, -0.45], [14.5, -0.6], [16.6, -0.64], [17.4, -0.48], [17.8, -0.46], [18.3, -0.35]]
 const MOON_SIZE: Key[] = [[12.6, 0.06], [13.5, 0.09], [15.5, 0.17], [17.6, 0.34], [17.85, 0.44], [18.3, 1.35]]
 
+/** It lies level for the crossing. Near the Moon it comes up to a gentle lean, and only stands straight to land on its engine. */
+const PITCH: Key[] = [[CLOCK.pitchOver, 0], [13.4, 1], [17.9, 1], [18.32, 0.27], [18.5, 0.23], [18.9, 0]]
+
 /** Height above the landing site, all the way down from orbit. */
 const DESCENT: Key[] = [[18.2, 520], [18.46, 270], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
 
@@ -128,10 +133,8 @@ export function flightAt(clock: number) {
         air: 1 - ramp(clock, 3.2, 8.2),
         stars: ramp(clock, 5.5, 9.5),
         separation: clamp((clock - CLOCK.staging) / 1.1),
-        /** 0 nose up, 1 nose pointing along the direction of travel. It stands up again to land on its engine. */
-        pitch: ramp(clock, CLOCK.pitchOver, 13.4) * (1 - ramp(clock, 18.3, 18.72)),
-        /** Banks in toward the Moon on the approach: nose down and away from the viewer, then out of it into the landing flip. */
-        dive: ramp(clock, 17.94, 18.24) * (1 - ramp(clock, 18.36, 18.7)),
+        /** 0 nose up, 1 nose pointing along the direction of travel. */
+        pitch: track(PITCH, clock),
         /** Sideways distance flown: slides the stars and hands the Earth off to the left. */
         travel: clamp((clock - 12.9) / 5.4),
         moonX: track(MOON_X, clock),

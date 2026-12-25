@@ -253,7 +253,6 @@ export function createRocket(glowMap: THREE.Texture) {
     const engineLight = new THREE.PointLight("#ff9a4a", 0, 40, 1.6)
     engineLight.position.y = -2.2
     stack.add(engineLight)
-    const bank = new THREE.Quaternion(), dive = new THREE.Euler()
     const hot = new THREE.Color("#ffd9a0"), blue = new THREE.Color("#cfe0ff")
 
     return {
@@ -290,7 +289,6 @@ export function createRocket(glowMap: THREE.Texture) {
             ship.rotation.order = "ZYX"
             ship.rotation.y = flight.pitch * Math.sin(time * 0.11) * 1.5 + stunt.roll
             ship.rotation.x = stunt.swing * 0.4
-            ship.quaternion.premultiply(bank.setFromEuler(dive.set(0, 0.4 * flight.dive, 0.62 * flight.dive)))
             hatch.open(flight.hatch)
             if (passenger) {
                 // Down on the Moon they leave the window and head for the hatch.
