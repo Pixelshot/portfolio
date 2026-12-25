@@ -13,12 +13,15 @@ const REST = 400
 /** How many frames ahead its pictures are fetched. The browser itself waits until they are nearly on screen. */
 const AHEAD = 5
 
-/** The part of a project's frame that its screenshots share out between them. */
-const SHOW = { from: 0.33, to: 0.61 }
+/**
+ * The second screenshot comes at the same point of every project's frame, however many there are: as the card settles.
+ * Any others share out what is left until `end`.
+ */
+const SHOW = { second: 0.38, end: 0.61 }
 
 /** Which of `count` screenshots belongs on screen, `within` 0..1 of the project's frame. */
 export const shotAt = (within: number, count: number) =>
-    clamp(Math.floor(((within - SHOW.from) / (SHOW.to - SHOW.from)) * count), 0, count - 1)
+    clamp(1 + Math.floor(((within - SHOW.second) / (SHOW.end - SHOW.second)) * (count - 1)), 0, count - 1)
 
 /** Runs one project's gallery. `frame` is the clock at which the project's frame starts. */
 export function createGallery(root: HTMLElement, frame: number) {

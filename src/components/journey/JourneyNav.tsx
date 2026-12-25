@@ -14,7 +14,7 @@ function toStart(event: MouseEvent) {
 export function JourneyNav({ active }: { active: string }) {
     return (
         <header className="jr-nav">
-            <Link className="jr-home" href="/" onClick={toStart}>The Cyber Economist</Link>
+            <Link className="jr-home" href="/" prefetch={false} onClick={toStart}>The Cyber Economist</Link>
             <nav aria-label="Sections">
                 {STOPS.map(({ id, label }) => (
                     <a key={id} href={`#${id}`} aria-current={active === id ? "true" : undefined}>{label}</a>
