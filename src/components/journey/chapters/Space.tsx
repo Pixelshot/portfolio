@@ -9,9 +9,9 @@ import { PROJECTS, type Project } from "../projects"
 import { Statements } from "../Statements"
 
 /** Screenshots take turns while their project holds the screen: see gallery.ts. */
-function Gallery({ title, images }: { title: string; images: string[] }) {
+function Gallery({ title, galleryImages: images, slowShots }: Project) {
     return (
-        <div className="jr-gallery">
+        <div className="jr-gallery" data-slow={slowShots}>
             {images.map((src, i) => (
                 <div key={src} className="jr-shot" data-shot={i === 0 ? "on" : ""}>
                     <Image className="object-contain drop-shadow-screenshot" src={src} alt={`${title}, screenshot ${i + 1} of ${images.length}`} fill sizes="(max-width: 900px) 92vw, 56vw" />
@@ -49,7 +49,7 @@ export function Space() {
             </Frame>
             {PROJECTS.map(({ kind, project }, i) => (
                 <Frame key={project.title} index={i + 1} time={CARDS[i]} layout="panel" motion="slide" lane={laneOf(i)}>
-                    <Gallery title={project.title} images={project.galleryImages} />
+                    <Gallery {...project} />
                     <Brief kind={kind} project={project} />
                 </Frame>
             ))}

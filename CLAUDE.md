@@ -24,6 +24,7 @@ work best: see `PER_PICTURE` in `pace.ts`.
 ## Pace
 
 - The change between two screenshots plays over a set time, not with the scroll: `TURN` in `gallery.ts`, in milliseconds.
+  Projects with `slowShots: true` in the data take a second longer: the owner asked for that on three of them.
   Scrolling only picks which screenshot should show. They come one at a time, so none is skipped.
   `SHOW` there says at what point of the scroll they change. It is one rule for every project, and every screenshot gets about
   the same time on screen, so no project feels quicker than another. A slower change needs more scrolling as well, or the last screenshot leaves before it is seen.

@@ -5,9 +5,10 @@ import { clamp } from "@/lib/math"
  * so it never stops halfway with two pictures mixed together, however the page moves.
  */
 
-/** How long every change from one screenshot to the next takes, in milliseconds, whatever the project or scroll speed. Raise it for a slower change, and then
- *  give the projects more scrolling too, or their last screenshot leaves before it is seen: see PER_PICTURE in pace.ts. */
-const TURN = 3950
+/** How long a change from one screenshot to the next takes, in milliseconds, whatever the scroll speed. `slow` is for projects
+ *  with `slowShots` in the data. Raise them for a slower change, and then give the projects more scrolling too, or their last
+ *  screenshot leaves before it is seen: see PER_PICTURE in pace.ts. */
+const TURN = { usual: 3950, slow: 4950 }
 /** The least time a screenshot then stays put before the next change. */
 const REST = 400
 
@@ -43,7 +44,7 @@ function change(root: HTMLElement, shots: HTMLElement[], last: number, next: num
 }
 
 /** Puts screenshots on screen: one at a time, so that none is ever skipped. */
-function createSlides(root: HTMLElement) {
+function createSlides(root: HTMLElement, turn: number) {
     const shots = [...root.children] as HTMLElement[]
     let current = 0, busy = 0
 
@@ -57,7 +58,7 @@ function createSlides(root: HTMLElement) {
         if (goal === last) return
         current = last + Math.sign(goal - last)
         change(root, shots, last, current)
-        busy = window.setTimeout(step, TURN + REST, wanted)
+        busy = window.setTimeout(step, turn + REST, wanted)
     }
     return {
         count: shots.length,
@@ -78,9 +79,9 @@ function createSlides(root: HTMLElement) {
 
 /** Runs one project's gallery. `length` is how much scrolling its card takes, in frames. */
 export function createGallery(root: HTMLElement, length: number) {
-    const slides = createSlides(root)
+    const turn = root.dataset.slow ? TURN.slow : TURN.usual, slides = createSlides(root, turn)
     let wanted = 0, fetched = false
-    root.style.setProperty("--turn", `${TURN}ms`)
+    root.style.setProperty("--turn", `${turn}ms`)
 
     const fetchAll = () => {
         fetched = true
