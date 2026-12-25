@@ -40,6 +40,8 @@ work best: see `SHOTS` in `pace.ts`.
   without a limit the same stretch is calm once and rushes by the next time. When the scrolling stops far ahead of the flight,
   the flight comes to rest on the next project and the page is put back to there. Test with flicks, not only with steady scrolling.
 - The camera and the Moon follow the plan's clock. `planSpeeds` in `flight.ts` changes its speed, always gradually.
+- `UNHURRIED` in `chapters.ts` is how much slower the way down to the Moon and the scene there are than the crossing.
+  Use `moonClock` for anything timed there on the page's clock.
 - `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. Going is coming in played
   backwards. The ship must be in its lane by the time the project arrives and until it has gone: see `HOLD` in `course.ts`, and
   change the two together.

@@ -7,6 +7,12 @@ const evenly = (count: number) => Array.from({ length: count }, (_, i) => frameT
 /** The last screen of the climb stays longer: the flight eases there from the pace of the climb to that of the crossing. */
 export const LAST_OF_CLIMB = frameTime(9, 1.6)
 
+/** How much longer the way down to the Moon and the scene there take than a frame of the crossing: a little calmer. */
+export const UNHURRIED = 1.2
+/** The descent, and the landing. That one rests at its end, with the astronaut out and waving. */
+const DESCENT = frameTime(0, UNHURRIED)
+export const LANDING = frameTime(UNHURRIED, UNHURRIED, 1.95 * UNHURRIED)
+
 /**
  * The journey in reading order. Every frame fills the screen, and the flight clock counts frames of scrolling:
  * clock 4.5 is the middle of the fifth frame. The flight plan (flight.ts) is keyed to this clock.
@@ -16,8 +22,7 @@ const STORY = [
     { id: "launch", frames: evenly(2 + portfolioData.personal.headline.length) },
     { id: "background", frames: [...evenly(LAST_OF_CLIMB.start), LAST_OF_CLIMB] },
     { id: "space", frames: [TITLE, ...CARDS] },
-    // The landing rests at its end, with the astronaut out and waving.
-    { id: "moon", frames: [frameTime(0, 1), frameTime(1, 1, 1.95)] },
+    { id: "moon", frames: [DESCENT, LANDING] },
 ] as const
 
 export type ChapterId = (typeof STORY)[number]["id"]
@@ -36,6 +41,8 @@ export const isSteady = (id: ChapterId) => id === "space" || id === "moon"
 
 const chapterOf = (id: ChapterId) => CHAPTERS.find((chapter) => chapter.id === id)!
 export const chapterStart = (id: ChapterId) => chapterOf(id).start
+/** The flight clock at a point of the Moon chapter: 0 as it starts, 1 as the descent ends, 2 at the end of the page. */
+export const moonClock = (part: number) => chapterStart("moon") + part * UNHURRIED
 
 const stop = (id: string, label: string, chapter: ChapterId, frame: number, from = frame) => {
     const { start, frames } = chapterOf(chapter)

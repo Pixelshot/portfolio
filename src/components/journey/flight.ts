@@ -1,5 +1,5 @@
 import { clamp, distance, mix, ramp, track, type Key } from "@/lib/math"
-import { chapterStart, LAST_OF_CLIMB } from "./chapters"
+import { chapterStart, LAST_OF_CLIMB, moonClock, UNHURRIED } from "./chapters"
 
 /**
  * The flight plan: where the rocket, camera, sky and planets are at a given flight clock.
@@ -15,14 +15,16 @@ const SPACE = chapterStart("space"), MOON = chapterStart("moon")
 /**
  * How fast the plan runs for every frame of the page, from the last screen of the climb on. A frame of the crossing takes
  * four times the scrolling of one of the climb, so the climb first slows down to a quarter. The cruise then runs slower the
- * more projects there are, and picks up for the Moon.
+ * more projects there are, and picks up for the Moon, down to its surface.
  */
 function planSpeeds(): Key[] {
-    const slowing = [0.6, 2.2] as const, gaining = [1.5, 0.5] as const, frames = MOON - SPACE, planned = 18 - 13
-    const eased = (slowing[0] + slowing[1] + gaining[0] + gaining[1]) / 2, cruise = (planned - eased) / (frames - eased)
+    const slowing = [0.6, 2.2] as const, gaining = [1.5, 0.5] as const, frames = MOON - SPACE, planned = 18 - 13, landing = 1 / UNHURRIED
+    // While it changes speed, half of the time counts for the speed before and half for the one after.
+    const slowed = (slowing[0] + slowing[1]) / 2, gained = (gaining[0] + gaining[1]) / 2
+    const cruise = (planned - slowed - gained * landing) / (frames - slowed - gained)
     return [
         [SPACE - LAST_OF_CLIMB.length, 1], [SPACE, 0.25],
-        [SPACE, 1], [SPACE + slowing[0], 1], [SPACE + slowing[1], cruise], [MOON - gaining[0], cruise], [MOON - gaining[1], 1],
+        [SPACE, 1], [SPACE + slowing[0], 1], [SPACE + slowing[1], cruise], [MOON - gaining[0], cruise], [MOON - gaining[1], landing],
     ]
 }
 const SPEEDS = planSpeeds()
@@ -195,8 +197,8 @@ export type Flight = ReturnType<typeof flightAt>
 
 const ALTITUDE: Key[] = [[1.95, 0], [2.5, 0.4], [3.5, 6], [4.5, 14], [5.5, 28], [6.5, 46], [7.5, 62], [8.5, 84], [9, 100], [10.5, 210], [12.5, 408], [13, 600]]
 /** Where the crossing's countdown of kilometers starts and ends. It runs evenly in between, on the page's clock. */
-const TO_MOON = { from: 384400, to: 270, start: SPACE, end: MOON + 0.46 }
-const LANDING: Key[] = [[TO_MOON.end, TO_MOON.to], [MOON + 0.6, 180], [MOON + 0.8, 84], [MOON + 1, 24], [MOON + 1.15, 6], [MOON + 1.3, 0]]
+const TO_MOON = { from: 384400, to: 270, start: SPACE, end: moonClock(0.46) }
+const LANDING: Key[] = ([[0.46, TO_MOON.to], [0.6, 180], [0.8, 84], [1, 24], [1.15, 6], [1.3, 0]] as const).map(([part, km]) => [moonClock(part), km])
 const leftAt = (page: number) => page > TO_MOON.end
     ? track(LANDING, page)
     : mix(TO_MOON.from, TO_MOON.to, (page - TO_MOON.start) / (TO_MOON.end - TO_MOON.start))
