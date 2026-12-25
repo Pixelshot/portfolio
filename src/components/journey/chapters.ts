@@ -26,7 +26,8 @@ export const PROJECTS = [
  * clock 4.5 is the middle of the fifth frame. The flight plan (flight.ts) is keyed to this clock.
  */
 export const CHAPTERS = [
-    { id: "launch", frames: 1 + portfolioData.personal.headline.length },
+    // The name, one frame per line of the headline, and one more so that the last line can stay longer.
+    { id: "launch", frames: 2 + portfolioData.personal.headline.length },
     { id: "background", frames: 10 },
     { id: "space", frames: 1 + PROJECTS.length },
     { id: "moon", frames: 2 },

@@ -87,6 +87,8 @@ html, body { background: #05070d; }
 .jr-chapter[data-first] { margin-top: 0; }
 /* The crossing gets more scroll per frame, for a calm entrance, the slalom between projects and time to read each one. */
 .jr-chapter[data-chapter="space"] { --frame: 560lvh; }
+/* Time to read who the pilot is, one step of the story at a time. */
+.jr-chapter[data-chapter="background"] { --frame: 140lvh; }
 /* The launch gets room for its countdown. */
 .jr-chapter[data-chapter="launch"] { --frame: 150lvh; }
 /* So does the way down to the Moon. */
@@ -244,7 +246,7 @@ html, body { background: #05070d; }
 /* The same, too narrow for the full desktop panel: stacked, the words would leave no height for the screenshots. */
 @media (min-aspect-ratio: 1/1) and (min-height: 521px) and (max-width: 900px) {
   /* Clear of the ship on the right. */
-  .jr-side :is(.jr-title, .jr-bio) { max-width: 57vw; }
+  .jr-side :is(.jr-title, .jr-bio, .jr-skills) { max-width: 57vw; }
   .jr-side .jr-text { max-width: 61vw; }
   .jr-panel .jr-content { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.06fr); gap: 28px; }
 }

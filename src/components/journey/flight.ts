@@ -18,7 +18,10 @@ export const CLOCK = { ignition: 1, liftoff: 1.95, cloudTop: 3.9, staging: 8.95,
 export function planClock(page: number) {
     const launch = 3, away = 2, added = chapterStart("background") - launch
     if (page <= away) return page
-    if (page < launch + added) return mix(away, launch, (page - away) / (launch + added - away))
+    // Half of the climb to the clouds goes with the second line, the rest with everything after it.
+    const half = added ? 2.5 : launch
+    if (page < launch) return mix(away, half, page - away)
+    if (page < launch + added) return mix(half, launch, (page - launch) / added)
     const clock = page - added, from = 14.4, moon = 18, to = chapterStart("moon") - added - 0.5
     if (clock <= from) return clock
     return clock >= to ? clock - to + moon - 0.5 : mix(from, moon - 0.5, (clock - from) / (to - from))
