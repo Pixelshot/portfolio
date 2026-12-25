@@ -25,13 +25,14 @@ export function rollAt(progress: number, turns: number): Stunt {
 
 /**
  * Decides, each time a lane change begins, whether to show off. About half of them get a spin:
- * less often straight after one, and never more than two plain changes in a row.
+ * less often straight after one, and never more than two plain changes in a row. The way out toward the Moon never does:
+ * a spin swings the nose, and there it has to stay on the Moon.
  */
 export function createStunts(random: () => number = Math.random) {
     let current = -1, turns = 0, plain = 1
     return (clock: number): Stunt => {
         const crossing = crossingAt(clock)
-        if (!crossing) {
+        if (!crossing || crossing.index === CROSSINGS.length - 1) {
             current = -1
             return LEVEL
         }

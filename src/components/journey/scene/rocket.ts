@@ -253,6 +253,7 @@ export function createRocket(glowMap: THREE.Texture) {
     const engineLight = new THREE.PointLight("#ff9a4a", 0, 40, 1.6)
     engineLight.position.y = -2.2
     stack.add(engineLight)
+    const aim = new THREE.Quaternion(), nose = new THREE.Euler()
     const hot = new THREE.Color("#ffd9a0"), blue = new THREE.Color("#cfe0ff")
 
     return {
@@ -284,11 +285,10 @@ export function createRocket(glowMap: THREE.Texture) {
             booster.position.set(-3.2 * fall * fall, -0.5 * separation - 24 * separation * separation, 1.6 * fall * fall)
             booster.rotation.set(0.5 * fall, 0, 0.75 * fall)
 
-            ship.rotation.z = (-Math.PI / 2) * flight.pitch + heading
             // A slow roll about the ship's own long axis keeps light moving over the hull in cruise.
-            ship.rotation.order = "ZYX"
-            ship.rotation.y = flight.pitch * Math.sin(time * 0.11) * 1.5 + stunt.roll
-            ship.rotation.x = stunt.swing * 0.4
+            ship.rotation.set(stunt.swing * 0.4, flight.pitch * Math.sin(time * 0.11) * 1.5 + stunt.roll, 0, "ZYX")
+            // Then the nose: up or down on screen, and away from the viewer.
+            ship.quaternion.premultiply(aim.setFromEuler(nose.set(-flight.away, 0, (-Math.PI / 2) * flight.pitch + heading, "ZXY")))
             hatch.open(flight.hatch)
             if (passenger) {
                 // Down on the Moon they leave the window and head for the hatch.
