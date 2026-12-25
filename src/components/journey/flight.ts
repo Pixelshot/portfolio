@@ -1,5 +1,5 @@
 import { clamp, distance, mix, ramp, track, type Key } from "@/lib/math"
-import { chapterStart, LAST_OF_CLIMB, moonClock, UNHURRIED } from "./chapters"
+import { chapterStart, LAST_OF_CLIMB, moonClock, TOUCHDOWN, UNHURRIED } from "./chapters"
 
 /**
  * The flight plan: where the rocket, camera, sky and planets are at a given flight clock.
@@ -18,13 +18,15 @@ const SPACE = chapterStart("space"), MOON = chapterStart("moon")
  * more projects there are, and picks up for the Moon, down to its surface.
  */
 function planSpeeds(): Key[] {
-    const slowing = [0.6, 2.2] as const, gaining = [1.5, 0.5] as const, frames = MOON - SPACE, planned = 18 - 13, landing = 1 / UNHURRIED
+    const slowing = [0.6, 2.2] as const, gaining = [1.5, 0.5] as const, frames = MOON - SPACE, planned = 18 - 13, landing = 1 / UNHURRIED.descent
     // While it changes speed, half of the time counts for the speed before and half for the one after.
     const slowed = (slowing[0] + slowing[1]) / 2, gained = (gaining[0] + gaining[1]) / 2
     const cruise = (planned - slowed - gained * landing) / (frames - slowed - gained)
     return [
         [SPACE - LAST_OF_CLIMB.length, 1], [SPACE, 0.25],
         [SPACE, 1], [SPACE + slowing[0], 1], [SPACE + slowing[1], cruise], [MOON - gaining[0], cruise], [MOON - gaining[1], landing],
+        // The ship stands still here, so the change does not show.
+        [moonClock(TOUCHDOWN), landing], [moonClock(TOUCHDOWN), 1 / UNHURRIED.landed],
     ]
 }
 const SPEEDS = planSpeeds()
