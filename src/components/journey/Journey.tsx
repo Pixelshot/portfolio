@@ -1,7 +1,6 @@
 "use client"
 
 import { useRef } from "react"
-import "./journey.css"
 import { Background } from "./chapters/Background"
 import { Launch } from "./chapters/Launch"
 import { Moon } from "./chapters/Moon"
@@ -15,7 +14,7 @@ export function Journey({ version, lastUpdated }: { version: string; lastUpdated
     const root = useRef<HTMLDivElement>(null)
     const { clock, active } = useJourneyScroll(root)
     return (
-        <div className="jr" ref={root}>
+        <div className="jr relative" ref={root}>
             <SpaceCanvas clock={clock} />
             <JourneyNav active={active} />
             <main>

@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { mix } from "@/lib/math"
+import { turned } from "./mesh"
 import { GLSL_NOISE } from "./noise"
 
 const VERTEX = /* glsl */ `
@@ -30,38 +31,29 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-function shell(radius: number) {
-    const points: THREE.Vector2[] = []
-    for (let i = 0; i <= 28; i++) {
-        const t = i / 28
-        points.push(new THREE.Vector2(radius * (0.86 + 0.5 * Math.sqrt(t) - 0.75 * t * t), -t))
-    }
-    return new THREE.LatheGeometry(points, 40)
+const ADDED = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const
+const AIR = { core: new THREE.Color("#fff6df"), edge: new THREE.Color("#ff8b2e"), glow: new THREE.Color("#ffb36b") }
+const SPACE = { core: new THREE.Color("#eaf3ff"), edge: new THREE.Color("#2f7dff"), glow: new THREE.Color("#6fa8ff") }
+
+/** One layer of the flame: a flared shell with its own softness and shock diamonds. */
+function flame(radius: number, soft: number, diamonds: number) {
+    const mesh = new THREE.Mesh(turned(28, 40, (t) => [radius * (0.86 + 0.5 * Math.sqrt(t) - 0.75 * t * t), -t]), new THREE.ShaderMaterial({
+        ...ADDED, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide,
+        uniforms: {
+            uTime: { value: 0 }, uPower: { value: 0 }, uLength: { value: 1 }, uWidth: { value: 1 }, uFlare: { value: 0 },
+            uSoft: { value: soft }, uDiamonds: { value: diamonds }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() },
+        },
+    }))
+    mesh.frustumCulled = false
+    return mesh
 }
 
 /** Engine exhaust hanging below its origin: a hot core inside a softer outer sheath. */
 export function createPlume(radius: number, length: number, glowMap: THREE.Texture) {
-    const group = new THREE.Group()
-    const layer = (scale: number, soft: number, diamonds: number) => {
-        const mesh = new THREE.Mesh(shell(radius * scale), new THREE.ShaderMaterial({
-            vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false,
-            blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-            uniforms: {
-                uTime: { value: 0 }, uPower: { value: 0 }, uLength: { value: length }, uWidth: { value: 1 }, uFlare: { value: 0 },
-                uSoft: { value: soft }, uDiamonds: { value: diamonds }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() },
-            },
-        }))
-        mesh.frustumCulled = false
-        group.add(mesh)
-        return mesh.material.uniforms
-    }
-    const core = layer(0.62, 1.1, 1.4), sheath = layer(1.15, 1.9, 0.4)
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: "#ffb36b" }))
+    const core = flame(radius * 0.62, 1.1, 1.4), sheath = flame(radius * 1.15, 1.9, 0.4)
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ ...ADDED, map: glowMap, color: AIR.glow }))
     glow.position.y = -radius * 0.7
-    group.add(glow)
-
-    const air = { core: new THREE.Color("#fff6df"), edge: new THREE.Color("#ff8b2e") }
-    const space = { core: new THREE.Color("#eaf3ff"), edge: new THREE.Color("#2f7dff"), glow: new THREE.Color("#6fa8ff") }
+    const group = new THREE.Group().add(core, sheath, glow)
     return {
         group,
         /** `vacuum` spreads the plume; `blue` takes its colour from kerosene orange to clean blue; `strength` dims it. */
@@ -69,18 +61,18 @@ export function createPlume(radius: number, length: number, glowMap: THREE.Textu
             group.visible = throttle > 0.004
             if (!group.visible) return
             const flicker = 1 + Math.sin(time * 47) * 0.03 + Math.sin(time * 83) * 0.03
-            for (const [u, reach, power] of [[core, 0.62, 1.7], [sheath, 1, 0.85]] as const) {
+            for (const [{ material: { uniforms: u } }, reach, power] of [[core, 0.62, 1.7], [sheath, 1, 0.85]] as const) {
                 u.uTime.value = time
                 u.uPower.value = power * strength * throttle * flicker * mix(1, 0.55, vacuum)
                 u.uLength.value = length * reach * mix(0.25, 1, throttle) * mix(1, 0.8, vacuum)
                 u.uFlare.value = vacuum * 2.2
-                u.uCore.value.copy(air.core).lerp(space.core, blue)
-                u.uEdge.value.copy(air.edge).lerp(space.edge, blue)
+                u.uCore.value.copy(AIR.core).lerp(SPACE.core, blue)
+                u.uEdge.value.copy(AIR.edge).lerp(SPACE.edge, blue)
             }
             const size = radius * mix(13, 7, vacuum) * (0.35 + 0.65 * throttle) * flicker
             glow.scale.set(size, size, 1)
             glow.material.opacity = throttle * 0.6
-            glow.material.color.set("#ffb36b").lerp(space.glow, blue)
+            glow.material.color.copy(AIR.glow).lerp(SPACE.glow, blue)
         },
     }
 }

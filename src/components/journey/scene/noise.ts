@@ -29,7 +29,7 @@ const hash2 = (x: number, y: number) => {
 }
 
 /** 2D value noise, 0..1. `wrap` makes it tile at that period. */
-export function noise2(x: number, y: number, wrap = 0) {
+function noise2(x: number, y: number, wrap = 0) {
     const xi = Math.floor(x), yi = Math.floor(y)
     const fx = x - xi, fy = y - yi
     const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy)
@@ -47,4 +47,10 @@ export function fbm2(x: number, y: number, octaves = 5, wrap = 0) {
         if (wrap) wrap *= 2
     }
     return clamp(sum / total)
+}
+
+/** The ground's height across a crater, `d` radii from its middle: a bowl with a raised rim. Nothing beyond 2. */
+export function crater(d: number, { depth, rim, width }: { depth: number; rim: number; width: number }) {
+    if (d > 2) return 0
+    return (d < 1 ? (d * d - 1) * depth : 0) + Math.exp(-Math.pow((d - 1) / width, 2)) * rim
 }

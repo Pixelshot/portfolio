@@ -6,6 +6,7 @@ export const portfolioData = {
         headline: ["With Economic Logic,", "And Unyielding Defence...", "Let’s Meet Our Pilot on the Way to the Moon."],
         bio: "Computers have always been my passion. Economics taught me to weigh every trade-off and computer science taught me to build the answer.\nI pursued both and earned first class honors in computer science.",
         email: "pixelshot8@gmail.com",
+        resume: "/resume.pdf",
         socials: [
             { name: "GitHub", url: "https://github.com/Pixelshot", icon: Github },
             { name: "LinkedIn", url: "https://my.linkedin.com/in/ahazri", icon: Linkedin },
@@ -73,8 +74,7 @@ export const portfolioData = {
             galleryImages: [
                 "/journey/shots/synthwave-banner.webp",
                 "/journey/shots/synthwave-code.webp"
-            ],
-            galleryLayout: "stacked"
+            ]
         },
         {
             title: "withastro/docs",
@@ -85,10 +85,8 @@ export const portfolioData = {
             galleryImages: [
                 "/journey/shots/astro-repo.webp",
                 "/journey/shots/astro-site.webp"
-            ],
-            galleryLayout: "side-by-side"
+            ]
         },
-
     ],
     experience: [
         {

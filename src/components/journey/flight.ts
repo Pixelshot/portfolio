@@ -115,54 +115,66 @@ const AWAY: Key[] = [[17.6, 0], [18, 0.95], [18.3, 1], [18.4, 0.7], [18.54, 0.12
 /** Height above the landing site, all the way down from orbit. */
 const DESCENT: Key[] = [[18.2, 520], [18.46, 270], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
 
-export function flightAt(clock: number) {
-    return {
-        /** 0 out in space, 1 at the landing site: light, stars and the Moon itself change over along it. */
-        arrival: ramp(clock, 18.24, 18.56),
-        /** The landing site's own ground comes into focus over the Moon's map as it draws near. */
-        ground: ramp(clock, 18.4, 18.74),
-        /** The Earth climbs from behind the Moon's edge into the landing site's sky. */
-        earthrise: ramp(clock, 18.56, 19.24),
-        /** Quicker on a tall screen, where the hills come up right under it and would cover it again. */
-        earthriseTall: ramp(clock, 18.56, 19.04),
-        climb: track(CLIMB, clock),
-        orbit: track(ORBIT, clock),
-        launchSite: clock < 3.7,
-        throttle: track(THROTTLE, clock),
-        ignition: ramp(clock, CLOCK.ignition, 1.8),
-        /** The pad's smoke keeps rolling out after the rocket has gone. */
-        smoke: clamp((clock - 1.05) / 1.9),
-        /** 0 at sea level, 1 in vacuum: the plume widens and turns blue. */
-        vacuum: ramp(clock, 4, 9),
-        /** 1 = full atmosphere overhead, 0 = black sky. */
-        air: 1 - ramp(clock, 3.2, 8.2),
-        stars: ramp(clock, 5.5, 9.5),
-        separation: clamp((clock - CLOCK.staging) / 1.1),
-        /** 0 nose up, 1 nose pointing along the direction of travel. */
-        pitch: track(PITCH, clock),
-        /** How far the nose turns away from the viewer, toward the Moon. */
-        away: track(AWAY, clock),
-        /** Sideways distance flown: slides the stars and hands the Earth off to the left. */
-        travel: clamp((clock - 12.9) / 5.4),
-        moonX: track(MOON_X, clock),
-        moonY: track(MOON_Y, clock),
-        moonSize: track(MOON_SIZE, clock),
-        legs: ramp(clock, 18.74, 19.08),
-        /** Height left above the landing site. */
-        descent: track(DESCENT, clock),
-        dust: ramp(clock, 18.95, 19.3),
-        dustSettle: ramp(clock, 19.32, 19.62),
-        /** The astronaut moves away from the window, just before the hatch opens. */
-        leave: ramp(clock, 19.14, 19.31),
-        /** The hatch swings open, the astronaut walks out to their spot, and the arm goes up to wave: each 0..1. */
-        hatch: ramp(clock, 19.32, 19.46),
-        walk: clamp((clock - 19.43) / 0.4),
-        wave: ramp(clock, 19.79, 19.92),
-        /** The flag: its pole runs up, then the cloth is drawn out. */
-        pole: ramp(clock, 19.52, 19.72),
-        flag: clamp((clock - 19.68) / 0.21),
-    }
-}
+/** Off the pad and up through the air. */
+const climbAt = (clock: number) => ({
+    climb: track(CLIMB, clock),
+    orbit: track(ORBIT, clock),
+    launchSite: clock < 3.7,
+    throttle: track(THROTTLE, clock),
+    /** The pad's smoke keeps rolling out after the rocket has gone. */
+    smoke: clamp((clock - 1.05) / 1.9),
+    /** 0 at sea level, 1 in vacuum: the plume widens and turns blue. */
+    vacuum: ramp(clock, 4, 9),
+    /** 1 = full atmosphere overhead, 0 = black sky. */
+    air: 1 - ramp(clock, 3.2, 8.2),
+    stars: ramp(clock, 5.5, 9.5),
+    separation: clamp((clock - CLOCK.staging) / 1.1),
+})
+
+/** Through space, until the Moon fills the view. */
+const cruiseAt = (clock: number) => ({
+    /** 0 nose up, 1 nose pointing along the direction of travel. */
+    pitch: track(PITCH, clock),
+    /** How far the nose turns away from the viewer, toward the Moon. */
+    away: track(AWAY, clock),
+    /** Sideways distance flown: slides the stars and hands the Earth off to the left. */
+    travel: clamp((clock - 12.9) / 5.4),
+    moonX: track(MOON_X, clock),
+    moonY: track(MOON_Y, clock),
+    moonSize: track(MOON_SIZE, clock),
+})
+
+/** Down to the Moon's surface. */
+const descentAt = (clock: number) => ({
+    /** 0 out in space, 1 at the landing site: light, stars and the Moon itself change over along it. */
+    arrival: ramp(clock, 18.24, 18.56),
+    /** The landing site's own ground comes into focus over the Moon's map as it draws near. */
+    ground: ramp(clock, 18.4, 18.74),
+    /** The Earth climbs from behind the Moon's edge into the landing site's sky. */
+    earthrise: ramp(clock, 18.56, 19.24),
+    /** Quicker on a tall screen, where the hills come up right under it and would cover it again. */
+    earthriseTall: ramp(clock, 18.56, 19.04),
+    legs: ramp(clock, 18.74, 19.08),
+    /** Height left above the landing site. */
+    descent: track(DESCENT, clock),
+    dust: ramp(clock, 18.95, 19.3),
+    dustSettle: ramp(clock, 19.32, 19.62),
+})
+
+/** What the astronaut does once the ship is down. */
+const moonwalkAt = (clock: number) => ({
+    /** They move away from the window, just before the hatch opens. */
+    leave: ramp(clock, 19.14, 19.31),
+    /** The hatch swings open, the astronaut walks out to their spot, and the arm goes up to wave: each 0..1. */
+    hatch: ramp(clock, 19.32, 19.46),
+    walk: clamp((clock - 19.43) / 0.4),
+    wave: ramp(clock, 19.79, 19.92),
+    /** The flag: its pole runs up, then the cloth is drawn out. */
+    pole: ramp(clock, 19.52, 19.72),
+    flag: clamp((clock - 19.68) / 0.21),
+})
+
+export const flightAt = (clock: number) => ({ ...climbAt(clock), ...cruiseAt(clock), ...descentAt(clock), ...moonwalkAt(clock) })
 export type Flight = ReturnType<typeof flightAt>
 
 const ALTITUDE: Key[] = [[1.95, 0], [2.5, 0.4], [3.5, 6], [4.5, 14], [5.5, 28], [6.5, 46], [7.5, 62], [8.5, 84], [9, 100], [10.5, 210], [12.5, 408], [13, 600]]

@@ -8,13 +8,7 @@ void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix))
 /** Which way the galaxy's disc faces. Its band sweeps diagonally behind the flight to the Moon. */
 const POLE = new THREE.Vector3(-0.42, 0.82, 0.3).normalize()
 
-/** Paints the galaxy once into an equirectangular map, so the live sky only has to sample it. */
-export function bakeGalaxy(renderer: THREE.WebGLRenderer, width: number) {
-    const target = new THREE.WebGLRenderTarget(width, width / 2, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
-    target.texture.wrapS = THREE.RepeatWrapping
-    const material = new THREE.ShaderMaterial({
-        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
-        fragmentShader: /* glsl */ `
+const GALAXY_FRAGMENT = /* glsl */ `
 varying vec2 vUv;
 ${GLSL_NOISE}
 // pow() of a negative number is undefined, and Apple's chips turn it into black squares: square by hand.
@@ -39,7 +33,15 @@ void main(){
   color += vec3(.95, .2, .42) * pow(smoothstep(.5, .85, fbm(d * 8.5 + warp * 3. + 40.)), 1.6) * band * fine * wisps * 2.2;
   color += vec3(.08, .3, .8) * pow(smoothstep(.45, .85, fbm(d * 2.7 + warp + 70.)), 2.) * .3;
   gl_FragColor = vec4(color, 1.);
-}`,
+}`
+
+/** Paints the galaxy once into an equirectangular map, so the live sky only has to sample it. */
+export function bakeGalaxy(renderer: THREE.WebGLRenderer, width: number) {
+    const target = new THREE.WebGLRenderTarget(width, width / 2, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+    target.texture.wrapS = THREE.RepeatWrapping
+    const material = new THREE.ShaderMaterial({
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+        fragmentShader: GALAXY_FRAGMENT,
     })
     const scene = new THREE.Scene().add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material))
     renderer.setRenderTarget(target)
@@ -49,16 +51,7 @@ void main(){
     return target.texture
 }
 
-/** The dome behind everything: sunrise and blue air near the ground, the galaxy once the air is gone. */
-export function createSky(sun: THREE.Vector3) {
-    const uniforms = {
-        uGalaxy: { value: null as THREE.Texture | null }, uSun: { value: sun },
-        uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
-        uAir: { value: 1 }, uStars: { value: 0 }, uTurn: { value: 0 },
-    }
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
-        side: THREE.BackSide, depthWrite: false, uniforms, vertexShader: DOME_VERTEX,
-        fragmentShader: /* glsl */ `
+const DOME_FRAGMENT = /* glsl */ `
 varying vec3 vDir;
 uniform sampler2D uGalaxy; uniform vec3 uSun, uZenith, uHorizon, uGlow; uniform float uAir, uStars, uTurn;
 float dither(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5; }
@@ -75,7 +68,18 @@ void main(){
   gl_FragColor = vec4(color, 1.);
   #include <colorspace_fragment>
   gl_FragColor.rgb += dither(gl_FragCoord.xy) / 180.;
-}`,
+}`
+
+/** The dome behind everything: sunrise and blue air near the ground, the galaxy once the air is gone. */
+export function createSky(sun: THREE.Vector3) {
+    const uniforms = {
+        uGalaxy: { value: null as THREE.Texture | null }, uSun: { value: sun },
+        uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
+        uAir: { value: 1 }, uStars: { value: 0 }, uTurn: { value: 0 },
+    }
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, uniforms, vertexShader: DOME_VERTEX,
+        fragmentShader: DOME_FRAGMENT,
     }))
     dome.frustumCulled = false
     dome.renderOrder = -10
@@ -91,27 +95,20 @@ vec2 twinkle(float seed, float time){
   return vec2(.12 + 1.05 * light + 1.3 * flare, flare);
 }`
 
-/** The far stars: fixed points on the sky, crowded along the galaxy's band. Drawn as points, so they stay round and sharp. */
-export function createFarStars(count: number) {
-    const random = seeded(19)
-    const place = new Float32Array(count * 3), look = new Float32Array(count * 4), dir = new THREE.Vector3()
-    const cool = new THREE.Color("#b9cdff"), warm = new THREE.Color("#ffdcb0"), tint = new THREE.Color()
-    for (let i = 0; i < count;) {
-        const y = random() * 2 - 1, angle = random() * Math.PI * 2, flat = Math.sqrt(1 - y * y)
-        dir.set(Math.cos(angle) * flat, y, Math.sin(angle) * flat)
-        if (random() > 0.42 + 0.58 * Math.exp(-Math.pow(dir.dot(POLE) / 0.24, 2))) continue
-        dir.toArray(place, i * 3)
-        tint.copy(cool).lerp(warm, Math.pow(random(), 1.6))
-        look.set([tint.r, tint.g, tint.b, Math.pow(random(), 6)], i * 4)
-        i++
-    }
+type Shaders = { vertexShader: string; fragmentShader: string }
+
+/** Stars as points, so they stay round and sharp. `look` holds each one's colour, and its brightness 0..1. */
+function starPoints<U extends Record<string, THREE.IUniform>>(place: Float32Array, look: Float32Array, uniforms: U, shaders: Shaders) {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute("position", new THREE.BufferAttribute(place, 3))
     geometry.setAttribute("aLook", new THREE.BufferAttribute(look, 4))
-    const uniforms = { uTurn: { value: 0 }, uTime: { value: 0 }, uAlpha: { value: 0 }, uPixel: { value: 1 } }
-    const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
-        uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: /* glsl */ `
+    const points = new THREE.Points(geometry, new THREE.ShaderMaterial({ ...shaders, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+    points.frustumCulled = false
+    return { points, uniforms }
+}
+
+const FAR_STARS: Shaders = {
+    vertexShader: /* glsl */ `
 attribute vec4 aLook; varying vec4 vLook; uniform float uTurn, uTime, uPixel;
 ${TWINKLE}
 void main(){
@@ -124,17 +121,60 @@ void main(){
   gl_PointSize = uPixel * (1.7 + 3.4 * aLook.a + 1.1 * shine.y);
   vLook = vec4(aLook.rgb, (.3 + .7 * aLook.a) * shine.x);
 }`,
-        fragmentShader: /* glsl */ `
+    fragmentShader: /* glsl */ `
 varying vec4 vLook; uniform float uAlpha;
 void main(){
   float r = length(gl_PointCoord * 2. - 1.);
   gl_FragColor = vec4(vLook.rgb, vLook.a * uAlpha * exp(-r * r * 2.6) * smoothstep(1., .75, r));
   #include <colorspace_fragment>
 }`,
-    }))
-    points.frustumCulled = false
-    points.renderOrder = -9
-    return { points, uniforms }
+}
+
+/** A random direction, more often than not along the galaxy's band. */
+function towardBand(random: () => number, out: THREE.Vector3) {
+    do {
+        const y = random() * 2 - 1, angle = random() * Math.PI * 2, flat = Math.sqrt(1 - y * y)
+        out.set(Math.cos(angle) * flat, y, Math.sin(angle) * flat)
+    } while (random() > 0.42 + 0.58 * Math.exp(-Math.pow(out.dot(POLE) / 0.24, 2)))
+    return out
+}
+
+/** The far stars: fixed points on the sky, crowded along the galaxy's band. */
+export function createFarStars(count: number) {
+    const random = seeded(19)
+    const place = new Float32Array(count * 3), look = new Float32Array(count * 4), dir = new THREE.Vector3()
+    const cool = new THREE.Color("#b9cdff"), warm = new THREE.Color("#ffdcb0"), tint = new THREE.Color()
+    for (let i = 0; i < count; i++) {
+        towardBand(random, dir).toArray(place, i * 3)
+        tint.copy(cool).lerp(warm, Math.pow(random(), 1.6))
+        look.set([tint.r, tint.g, tint.b, Math.pow(random(), 6)], i * 4)
+    }
+    const stars = starPoints(place, look, { uTurn: { value: 0 }, uTime: { value: 0 }, uAlpha: { value: 0 }, uPixel: { value: 1 } }, FAR_STARS)
+    stars.points.renderOrder = -9
+    return stars
+}
+
+const NEAR_STARS: Shaders = {
+    vertexShader: /* glsl */ `
+attribute vec4 aLook; varying vec4 vLook; uniform float uTravel, uTime, uPixel; uniform vec3 uCentre;
+${TWINKLE}
+void main(){
+  vec3 box = vec3(900., 520., 760.), p = position * box;
+  p.x -= uTravel; p = mod(p - uCentre + box * .5, box) - box * .5 + uCentre;
+  vec4 view = viewMatrix * vec4(p, 1.);
+  float depth = -view.z; vec2 shine = twinkle(position.y, uTime);
+  vLook = vec4(aLook.rgb, (.18 + .82 * aLook.a) * shine.x * smoothstep(30., 90., depth) * smoothstep(400., 260., depth));
+  gl_PointSize = uPixel * (1.7 + aLook.a * 11.) * (1. + .45 * shine.y) * clamp(170. / max(depth, 1.), .7, 1.6);
+  gl_Position = projectionMatrix * view;
+}`,
+    fragmentShader: /* glsl */ `
+varying vec4 vLook; uniform float uAlpha;
+void main(){
+  vec2 p = gl_PointCoord * 2. - 1.; float r = length(p);
+  float star = exp(-r * r * 7.) + .15 * exp(-r * r * 3.);
+  gl_FragColor = vec4(vLook.rgb, star * vLook.a * uAlpha * smoothstep(1., .7, r));
+  #include <colorspace_fragment>
+}`,
 }
 
 /** Nearby stars in a box around the camera. They slide past as the ship travels, near ones faster. */
@@ -147,33 +187,5 @@ export function createStarfield(count: number) {
         const tint = tints[Math.floor(random() * tints.length)]
         look.set([tint.r, tint.g, tint.b, Math.pow(random(), 9)], i * 4)
     }
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute("position", new THREE.BufferAttribute(place, 3))
-    geometry.setAttribute("aLook", new THREE.BufferAttribute(look, 4))
-    const uniforms = { uTravel: { value: 0 }, uTime: { value: 0 }, uAlpha: { value: 0 }, uPixel: { value: 1 }, uCentre: { value: new THREE.Vector3() } }
-    const points = new THREE.Points(geometry, new THREE.ShaderMaterial({
-        uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: /* glsl */ `
-attribute vec4 aLook; varying vec4 vLook; uniform float uTravel, uTime, uPixel; uniform vec3 uCentre;
-${TWINKLE}
-void main(){
-  vec3 box = vec3(900., 520., 760.), p = position * box;
-  p.x -= uTravel; p = mod(p - uCentre + box * .5, box) - box * .5 + uCentre;
-  vec4 view = viewMatrix * vec4(p, 1.);
-  float depth = -view.z; vec2 shine = twinkle(position.y, uTime);
-  vLook = vec4(aLook.rgb, (.18 + .82 * aLook.a) * shine.x * smoothstep(30., 90., depth) * smoothstep(400., 260., depth));
-  gl_PointSize = uPixel * (1.7 + aLook.a * 11.) * (1. + .45 * shine.y) * clamp(170. / max(depth, 1.), .7, 1.6);
-  gl_Position = projectionMatrix * view;
-}`,
-        fragmentShader: /* glsl */ `
-varying vec4 vLook; uniform float uAlpha;
-void main(){
-  vec2 p = gl_PointCoord * 2. - 1.; float r = length(p);
-  float star = exp(-r * r * 7.) + .15 * exp(-r * r * 3.);
-  gl_FragColor = vec4(vLook.rgb, star * vLook.a * uAlpha * smoothstep(1., .7, r));
-  #include <colorspace_fragment>
-}`,
-    }))
-    points.frustumCulled = false
-    return { points, uniforms }
+    return starPoints(place, look, { uTravel: { value: 0 }, uTime: { value: 0 }, uAlpha: { value: 0 }, uPixel: { value: 1 }, uCentre: { value: new THREE.Vector3() } }, NEAR_STARS)
 }

@@ -5,7 +5,7 @@ import { CHAPTERS, scrollIn, STOPS, toFrame, TOTAL_FRAMES } from "./chapters"
 export type Rect = { top: number; height: number }
 
 /** 0 when a chapter's stage pins, 1 when it is about to release. */
-export const chapterProgress = (rect: Rect, viewport: number) =>
+const chapterProgress = (rect: Rect, viewport: number) =>
     clamp(-rect.top / Math.max(1, rect.height - viewport))
 
 /** The flight clock for every chapter's position: finished chapters count whole. */
