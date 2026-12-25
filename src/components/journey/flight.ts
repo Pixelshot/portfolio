@@ -27,6 +27,9 @@ export function planClock(page: number) {
     return clock >= to ? clock - to + moon - 0.5 : mix(from, moon - 0.5, (clock - from) / (to - from))
 }
 
+/** How far along the crossing it is, 0..1: slides the stars. It follows the page's clock, so they pass as fast at the first project as at the last. */
+export const travelAt = (page: number) => clamp((page - chapterStart("space") + 0.1) / (chapterStart("moon") - chapterStart("space") + 0.4))
+
 type Shot = {
     at: number
     /** Orbit around the focus point, in degrees, and the distance from it. */
@@ -137,8 +140,6 @@ const cruiseAt = (clock: number) => ({
     pitch: track(PITCH, clock),
     /** How far the nose turns away from the viewer, toward the Moon. */
     away: track(AWAY, clock),
-    /** Sideways distance flown: slides the stars and hands the Earth off to the left. */
-    travel: clamp((clock - 12.9) / 5.4),
     moonX: track(MOON_X, clock),
     moonY: track(MOON_Y, clock),
     moonSize: track(MOON_SIZE, clock),
