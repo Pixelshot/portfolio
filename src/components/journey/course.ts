@@ -12,7 +12,9 @@ const START = chapterStart("space"), MOON = chapterStart("moon")
 export const COURSE = { from: START + 0.76, to: MOON + 0.42 }
 
 /** Half screen widths of scenery that pass the ship in one frame of scrolling. */
-const SPEED = { wide: 2.4, tall: 4.4 }
+const SPEED = { wide: 1.6, tall: 3 }
+/** How far ahead the ship seems to fly meanwhile. The faster, the less it tips its nose to change lanes. */
+const AHEAD = { wide: 2.4, tall: 4.4 }
 const LANE = { wide: { top: 0.7, bottom: -0.8 }, tall: { top: 0.76, bottom: -0.74 } }
 
 /** The lane a project leaves free: the first flies over, the next under, and so on. */
@@ -51,7 +53,7 @@ export function shipAt(clock: number, tall: boolean) {
 /** The way the nose points, in radians up from level: the climb rate against the speed ahead. */
 export function headingAt(clock: number, tall: boolean, aspect: number) {
     const step = 0.03, before = shipAt(clock - step, tall), after = shipAt(clock + step, tall)
-    const up = (after.y - before.y) / (2 * step), ahead = (after.x - before.x) / (2 * step) + SPEED[tall ? "tall" : "wide"]
+    const up = (after.y - before.y) / (2 * step), ahead = (after.x - before.x) / (2 * step) + AHEAD[tall ? "tall" : "wide"]
     return Math.atan2(up, Math.max(2, ahead) * Math.max(aspect, 0.8))
 }
 

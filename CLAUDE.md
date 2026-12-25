@@ -35,6 +35,10 @@ work best: see `PER_PICTURE` in `pace.ts`.
 - `pace.ts` places every project on the scroll. The clock is the scroll itself, so the ship, the rocks and the cards keep one
   speed from the first project to the last. A project with more screenshots only stays longer. Never slow the clock down while
   a card is read: then the flight and the cards run at different speeds, and it feels quick in one place and slow in another.
+- From the first project to the landing everything on screen shows the clock in `follow.ts`: cards, screenshots, ship and Moon.
+  It follows the scroll, but never faster than `TOP_SPEED`. Quick flicks on a touch screen add up and carry further each time, so
+  without a limit the same stretch is calm once and rushes by the next time. When the scrolling stops far ahead of the flight,
+  the flight comes to rest on the next project and the page is put back to there. Test with flicks, not only with steady scrolling.
 - The camera and the Moon follow the plan's clock. `planSpeeds` in `flight.ts` changes its speed, always gradually.
 - `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. Going is coming in played
   backwards. The ship must be in its lane by the time the project arrives and until it has gone: see `HOLD` in `course.ts`, and
@@ -63,6 +67,7 @@ All in `src/components/journey`.
 | `chapters/` | The words and pictures, one file per chapter |
 | `pace.ts` | How long each project stays and how far apart they are |
 | `scrollDrive.ts` | Scroll position to flight clock |
+| `follow.ts` | How the flight follows that clock, and its top speed |
 | `pageDrive.ts` | Reads the scroll from the page and writes back what changed |
 | `flightView.ts` | Loads, sizes and paints the 3D view |
 | `Heading.tsx`, `Statements.tsx`, `ExternalLink.tsx` | Titles, descriptions and links, shared by all chapters |
@@ -93,8 +98,9 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 - The words must never cover the ship. Each project leaves a lane clear for it: see `laneOf`.
 - Pictures must not wait for the browser's lazy loading, or they pop in late. The portrait loads with the page and
   screenshots load a few frames ahead: see `AHEAD` in `gallery.ts`.
-- Browsers without CSS scroll timelines use the same keyframes through `--fp`. Set `data-jr-fallback` on `<html>` before
-  the page loads to test that path.
+- The launch and the climb use CSS scroll timelines. The rest of the page, and every frame in browsers without them, uses the same
+  keyframes through `--fp`. To test that path, set `data-jr-fallback` on `<html>` and take the `animation-timeline` rules out of
+  the styles, both before the page loads.
 - With reduced motion the frames become a plain page over still views. Keep it working.
 
 ## Look and wording

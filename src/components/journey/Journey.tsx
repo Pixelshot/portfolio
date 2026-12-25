@@ -12,10 +12,10 @@ import { useJourneyScroll } from "./useJourneyScroll"
 /** The page: one flight from the launch pad to the Moon, flown by scrolling. */
 export function Journey({ version, lastUpdated }: { version: string; lastUpdated: string }) {
     const root = useRef<HTMLDivElement>(null)
-    const { clock, active } = useJourneyScroll(root)
+    const { flight, active } = useJourneyScroll(root)
     return (
         <div className="jr relative" ref={root}>
-            <SpaceCanvas clock={clock} />
+            <SpaceCanvas flight={flight} />
             <JourneyNav active={active} />
             <main>
                 <Launch version={version} lastUpdated={lastUpdated} />

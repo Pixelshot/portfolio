@@ -73,6 +73,8 @@
   /* The launch gets room for its countdown. */
   .jr-chapter[data-chapter="launch"] { --frame: 150lvh; }
   .jr-stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
+  /* From the first project on the flight has its own pace, so the page may already be further than what it shows. */
+  .jr-chapter[data-steady] .jr-stage { position: fixed; inset: 0 0 auto; }
   .jr-anchor { position: absolute; top: calc(var(--at) * var(--frame)); }
 
   /* Isolated, so the shading behind the words stays above the 3D view even with animations off. */
@@ -94,25 +96,21 @@
   .jr-side { align-items: center; }
   .jr-side .jr-content { width: min(46vw, 660px); }
 
-  /* Motion: one set of keyframes, driven by the browser's scroll timeline where it exists and by a
-     paused animation scrubbed from --fp where it does not. */
+  /* Motion: one set of keyframes. The launch and the climb are driven by the browser's scroll timeline where it exists.
+     Everything else is a paused animation scrubbed from --fp. */
   .jr-frame { animation: jr-fade linear both; }
   .jr-move-first { animation-name: jr-leave; }
   .jr-move-last { animation-name: jr-arrive; }
   .jr-move-slide { animation-name: jr-come, jr-go; }
   @supports (animation-timeline: view()) {
-    .jr:not([data-drive="js"]) .jr-frame {
+    .jr:not([data-drive="js"]) .jr-chapter:not([data-steady]) .jr-frame {
       animation-timeline: --chapter;
       animation-range-start: contain calc(var(--from) / var(--frames) * 100%);
       animation-range-end: contain calc(var(--to) / var(--frames) * 100%);
     }
-    .jr:not([data-drive="js"]) .jr-move-slide {
-      animation-range-start: contain calc(var(--from) / var(--frames) * 100%), contain calc((var(--to) - .4) / var(--frames) * 100%);
-      animation-range-end: contain calc((var(--from) + .4) / var(--frames) * 100%), contain calc(var(--to) / var(--frames) * 100%);
-    }
   }
-  .jr[data-drive="js"] .jr-frame { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
-  .jr[data-drive="js"] .jr-move-slide { --done: calc(var(--fp, 0) * (var(--to) - var(--from))); animation-duration: .4s; animation-delay: calc(var(--done) * -1s), calc((var(--to) - var(--from) - .4 - var(--done)) * 1s); }
+  :is(.jr[data-drive="js"], [data-steady]) .jr-frame { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
+  .jr [data-steady] .jr-move-slide { --done: calc(var(--fp, 0) * (var(--to) - var(--from))); animation-duration: .4s; animation-delay: calc(var(--done) * -1s), calc((var(--to) - var(--from) - .4 - var(--done)) * 1s); }
 
   @keyframes jr-fade {
     0%, 15% { opacity: 0; transform: translateY(5vh); }
@@ -194,7 +192,7 @@
   /* Reduced motion: the same frames as a plain page, one after another, over still views. */
   @variant motion-reduce {
     .jr-chapter { height: auto; margin-top: 0; view-timeline: none; }
-    .jr-stage { position: static; height: auto; }
+    .jr-stage, .jr-chapter[data-steady] .jr-stage { position: static; height: auto; }
     .jr-frame { position: relative; inset: auto; }
     /* Stacked frames: the shading fades out both ways, so one never ends in a line against the next. */
     .jr .jr-frame:is(.jr-side, .jr-low, .jr-lower)::before { inset: 0; background: linear-gradient(rgb(var(--shade) / 0), rgb(var(--shade) / .5) 30%, rgb(var(--shade) / .62) 55%, rgb(var(--shade) / .5) 80%, rgb(var(--shade) / 0)); }

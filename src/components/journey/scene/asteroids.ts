@@ -43,7 +43,7 @@ function boulder(seed: number, detail: number) {
 /** The smaller rocks far behind the ship's own course. */
 function drifting(random: () => number, small: boolean): Rock[] {
     const span = COURSE.to - COURSE.from
-    return Array.from({ length: Math.round((small ? 12 : 24) * span) }, () => {
+    return Array.from({ length: Math.round((small ? 8 : 16) * span) }, () => {
         const near = 0.25 + random() * 0.45
         return { at: COURSE.from - 0.04 + random() * (span - 0.18), y: random() * 2.1 - 1.05, size: 0.008 + Math.pow(random(), 3) * 0.045, near }
     }).filter(staysClear)

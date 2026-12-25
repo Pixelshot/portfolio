@@ -1,49 +1,82 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { REDUCED_MOTION } from "@/hooks/useMotionLoop"
+import { createFollower } from "./follow"
 import { createPageDrive } from "./pageDrive"
 import { activeStop } from "./scrollDrive"
 
 /** Tells the 3D view that the clock moved. It only needs telling while its own loop is off. */
 export const CLOCK_EVENT = "journey:clock"
 
-/** Follows the page's scrolling, at most once per repaint, and calls `onClock` each time. Returns how to stop. */
-function followScroll(page: HTMLElement, onClock: (clock: number) => void) {
-    const drive = createPageDrive(page), reduced = window.matchMedia(REDUCED_MOTION), listening = new AbortController()
-    let raf = 0
-    const update = () => {
-        raf = 0
-        const clock = reduced.matches ? drive.readStill() : drive.read()
-        drive.write(clock)
-        onClock(clock)
+/** What moves the page's frames along with the 3D view. Both answer with the clock to show. */
+export type Flight = {
+    /** One picture further, `dt` ms after the last. */
+    step: (dt: number) => number
+    /** Straight to where the page is. */
+    cut: () => number
+}
+
+/** The scrolling counts as stopped after this long without any, in ms, with no finger on the screen. */
+const STILL = 160
+
+/** Whether the page has come to a stop. */
+function watchScrolling(signal: AbortSignal, onScroll: () => void) {
+    const listen = { passive: true, signal }
+    let last = 0, touching = false
+    window.addEventListener("scroll", () => {
+        last = performance.now()
+        onScroll()
+    }, listen)
+    window.addEventListener("touchstart", () => { touching = true }, listen)
+    for (const end of ["touchend", "touchcancel"]) window.addEventListener(end, () => {
+        touching = false
+        last = performance.now()
+    }, listen)
+    return () => !touching && performance.now() - last > STILL
+}
+
+/** Flies the page's frames after its scrolling, and calls `onShow` for every new clock. */
+function createFlight(page: HTMLElement, signal: AbortSignal, onShow: (clock: number) => void): Flight & { stop: () => void } {
+    const drive = createPageDrive(page), follower = createFollower(), reduced = window.matchMedia(REDUCED_MOTION)
+    const tell = () => window.dispatchEvent(new Event(CLOCK_EVENT)), stopped = watchScrolling(signal, tell)
+    let shown = -1
+    window.addEventListener("resize", tell, { signal })
+    const show = (clock: number) => {
+        if (clock !== shown) {
+            drive.write(clock)
+            onShow(clock)
+        }
+        return shown = clock
     }
-    const schedule = () => {
-        if (!raf) raf = requestAnimationFrame(update)
-    }
-    update()
-    window.addEventListener("scroll", schedule, { passive: true, signal: listening.signal })
-    window.addEventListener("resize", schedule, listening)
-    reduced.addEventListener("change", schedule, listening)
     page.addEventListener("focusin", ({ target }) => {
         if (!reduced.matches) drive.follow(target as HTMLElement)
-    }, listening)
-    return () => {
-        cancelAnimationFrame(raf)
-        listening.abort()
-        drive.stop()
+    }, { signal })
+    return {
+        step(dt) {
+            const place = stopped() ? follower.settle() : null
+            // Nothing on screen moves with the page itself, so putting it back does not show.
+            if (place !== null) drive.scrollTo(place)
+            return show(follower.step(place ?? drive.read(), dt))
+        },
+        cut: () => show(follower.cut(reduced.matches ? drive.readStill() : drive.read())),
+        stop: drive.stop,
     }
 }
 
-/** Owns the page's scroll. Returns the live flight clock and the current stop in the menu. */
+/** Owns the page's scroll. Returns the flight that follows it, for the 3D view to run, and the current stop in the menu. */
 export function useJourneyScroll(root: RefObject<HTMLElement | null>) {
-    const clock = useRef(0)
+    const flight = useRef<Flight | null>(null)
     const [active, setActive] = useState("")
     useEffect(() => {
         if (!root.current) return
-        return followScroll(root.current, (now) => {
-            clock.current = now
-            setActive(activeStop(now))
-            window.dispatchEvent(new Event(CLOCK_EVENT))
-        })
+        const listening = new AbortController()
+        const { stop, ...running } = createFlight(root.current, listening.signal, (clock) => setActive(activeStop(clock)))
+        flight.current = running
+        running.cut()
+        return () => {
+            flight.current = null
+            listening.abort()
+            stop()
+        }
     }, [root])
-    return { clock, active }
+    return { flight, active }
 }
