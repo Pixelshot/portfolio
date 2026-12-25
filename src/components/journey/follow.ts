@@ -1,5 +1,5 @@
 import { clamp } from "@/lib/math"
-import { CHAPTERS, chapterStart } from "./chapters"
+import { CHAPTERS, chapterStart, moonClock } from "./chapters"
 import { CHANGES, MOVING } from "./pace"
 
 /**
@@ -30,7 +30,7 @@ const CALM_FROM = chapterStart("space")
 
 /** Where the flight can come to rest: from a card standing still until it leaves, and at the landing. */
 const RESTS = CHAPTERS.flatMap(({ id, start, frames, length }) => {
-    if (id === "moon") return [{ from: start + 1.5, to: start + length }]
+    if (id === "moon") return [{ from: moonClock(1.5), to: start + length }]
     return id === "space" ? frames.map((frame) => ({ from: start + frame.start + MOVING, to: start + frame.start + frame.length - MOVING })) : []
 })
 

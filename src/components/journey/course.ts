@@ -1,5 +1,5 @@
 import { mix, track, type Key } from "@/lib/math"
-import { chapterStart } from "./chapters"
+import { chapterStart, moonClock } from "./chapters"
 import { CARDS } from "./pace"
 
 /**
@@ -8,8 +8,8 @@ import { CARDS } from "./pace"
  * the other one. Positions are on screen, -1..1 from the centre, so they fit any window.
  * It all follows from the list of projects: one more project is one more lane, turn and set of rocks.
  */
-const START = chapterStart("space"), MOON = chapterStart("moon")
-export const COURSE = { from: START + 0.76, to: MOON + 0.42 }
+const START = chapterStart("space")
+export const COURSE = { from: START + 0.76, to: moonClock(0.42) }
 
 /** Half screen widths of scenery that pass the ship in one frame of scrolling. */
 const SPEED = { wide: 1.6, tall: 3 }
@@ -28,7 +28,7 @@ const STOPS = CARDS.map(({ start, length }) => ({ from: START + start + HOLD.aft
 /** When the ship is changing lanes: into the first, between projects, and out toward the Moon. */
 export const CROSSINGS: readonly (readonly [from: number, to: number])[] = [
     [COURSE.from, STOPS[0].from],
-    ...STOPS.map(({ to }, i) => [to, STOPS[i + 1]?.from ?? MOON + 0.3] as const),
+    ...STOPS.map(({ to }, i) => [to, STOPS[i + 1]?.from ?? moonClock(0.3)] as const),
 ]
 
 /** One value per lane change, held between them. A long, even glide with soft ends, not a sudden climb. */
@@ -74,7 +74,7 @@ const TURNS = {
 export const HAZARDS: readonly Rock[] = [
     ...STOPS.slice(0, -1).flatMap(({ to }, i) => TURNS[laneOf(i)].map(({ at, y, size }) => ({ at: to + at, y, size: size * (i % 4 > 1 ? 1.15 : 1), near: 1 }))),
     // One last rock on the way out, on the side the ship is not coming from.
-    { at: MOON + 0.02, y: laneOf(STOPS.length - 1) === "top" ? -0.6 : 0.6, size: 0.16, near: 1 },
+    { at: moonClock(0.02), y: laneOf(STOPS.length - 1) === "top" ? -0.6 : 0.6, size: 0.16, near: 1 },
 ]
 
 /** Where a rock is on screen, and how big. A narrow window gets smaller rocks, arriving a touch later. */

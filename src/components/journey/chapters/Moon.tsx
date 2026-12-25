@@ -1,6 +1,7 @@
 import { FileText } from "lucide-react"
 import { portfolioData } from "@/lib/data"
 import { ExternalLink } from "../ExternalLink"
+import { LANDING } from "../chapters"
 import { Chapter, Frame } from "../Frame"
 import { Line } from "../Heading"
 import { LocalTime } from "../LocalTime"
@@ -26,7 +27,7 @@ function Contacts() {
 export function Moon() {
     return (
         <Chapter id="moon">
-            <Frame index={1} layout="side" motion="last">
+            <Frame index={1} time={LANDING} layout="side" motion="last">
                 <Line as="h2">Contact</Line>
                 <Contacts />
                 <footer className="mt-[clamp(16px,3vh,32px)] text-note leading-[1.7] text-soft">
