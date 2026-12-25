@@ -29,8 +29,9 @@ work best: see `PER_PICTURE` in `chapters.ts`.
   the same time on screen, so no project feels quicker than another. A slower change needs more scrolling as well, or the last screenshot leaves before it is seen.
 - The launch countdown follows the scroll from 10 and reaches zero at `CLOCK.ignition`: see `countdownAt` in `flight.ts`.
   The headline waits for it: `data-counting` on the page hides those words until the count has faded.
-- `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` sets the pace of the whole crossing,
-  and the one for `background` the pace of the profile and the timeline.
+- `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` and `moon` sets the pace from the
+  first project to the landing. Keep it the same for both: the chapters change in the middle of the approach, so a different
+  number makes the flight jump to another speed there. The one for `background` sets the pace of the profile and the timeline.
 - `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. The ship must be in its lane by the time the
   project arrives and until it has gone: see `HOLD` in `course.ts`, and change the two together.
 - The Earth over the landing site turns once every `EARTH_DAY` seconds, in `scene/earthPath.ts`.
