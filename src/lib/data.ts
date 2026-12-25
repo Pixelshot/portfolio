@@ -24,6 +24,24 @@ export const portfolioData = {
     // public/journey/shots. One is enough, and two to four work best. See CLAUDE.md.
     featured: [
         {
+            title: "LeapZone",
+            stage: "In Development",
+            description: "Runs a pickleball club from one mobile app.\nComing soon to iOS, with Android to follow.",
+            tags: ["Mobile App", "Sports", "Club Management"],
+            link: "https://leapzone.app/",
+            linkLabel: "Visit Website",
+            galleryImages: ["/journey/shots/leapzone-start.webp", "/journey/shots/leapzone-coach.webp"],
+        },
+        {
+            title: "Cikgu Poket",
+            stage: "In Development",
+            description: "An AI tutor parents and children use together.\nFor Year 3 math in Malaysia. By invitation only.",
+            tags: ["Education", "Math", "Family Learning"],
+            link: "https://cikgu-poket.vercel.app/en",
+            linkLabel: "Visit Website",
+            galleryImages: ["/journey/shots/poket-start.webp", "/journey/shots/poket-app.webp"],
+        },
+        {
             title: "AI Trip Planner",
             description: "A travel assistant built from several AI agents.\nRecommends trips with TF-IDF and an Ollama LLM.",
             tags: ["Next.js", "TypeScript", "Tailwind CSS", "Ollama", "RAG", "TF-IDF", "AI Agents"],
