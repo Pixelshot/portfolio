@@ -19,7 +19,7 @@ export const laneOf = (stop: number): "top" | "bottom" => (stop % 2 === 0 ? "top
 
 /** The clock at which each project's frame starts, and the part of it when the ship holds its lane. */
 const STOPS = PROJECTS.map((_, i) => START + 1 + i)
-const HOLD = { from: 0.28, to: 0.695 }
+const HOLD = { from: 0.24, to: 0.71 }
 
 /** When the ship is changing lanes: into the first, between projects, and out toward the Moon. */
 export const CROSSINGS: readonly (readonly [from: number, to: number])[] = [

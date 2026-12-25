@@ -85,8 +85,8 @@ html, body { background: #05070d; }
   view-timeline: --chapter block; pointer-events: none;
 }
 .jr-chapter[data-first] { margin-top: 0; }
-/* The crossing gets more scroll per frame, for the slalom between projects and time with each screenshot. */
-.jr-chapter[data-chapter="space"] { --frame: 400lvh; }
+/* The crossing gets more scroll per frame, for a calm entrance, the slalom between projects and time to read each one. */
+.jr-chapter[data-chapter="space"] { --frame: 560lvh; }
 /* The launch gets room for its countdown. */
 .jr-chapter[data-chapter="launch"] { --frame: 150lvh; }
 /* So does the way down to the Moon. */
@@ -144,12 +144,12 @@ html, body { background: #05070d; }
 /* One project is gone before the next arrives: the ship crosses lanes in the open space between.
    The last stretch on either side is for the shading behind the words, which reaches further than they do. */
 @keyframes jr-slide {
-  0%, 26% { transform: translateX(132vw); }
-  28.5% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.2, .5, .4, 1); }
-  39.5% { transform: translateX(1vw); }
-  60% { transform: translateX(-1vw); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
-  70.5% { transform: translateX(-105vw); }
-  73%, 100% { transform: translateX(-132vw); }
+  0%, 22% { transform: translateX(132vw); }
+  25% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.3, .45, .5, 1); }
+  42% { transform: translateX(1vw); }
+  61% { transform: translateX(-1vw); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
+  71.5% { transform: translateX(-105vw); }
+  74%, 100% { transform: translateX(-132vw); }
 }
 /* Screenshots change over a set time, not with the scroll: the old one drifts off and fades, then the new one settles
    in, so two pictures are never readable on top of each other. gallery.ts says when, and how long (--turn). */
