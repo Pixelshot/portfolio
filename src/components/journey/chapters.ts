@@ -50,13 +50,12 @@ export const chapterStart = (id: ChapterId) => {
     return start
 }
 
-/** The second screenshot gives its project this much more scrolling, in frames, and every one after it PER_PICTURE. */
-const SECOND_PICTURE = 0.3
-const PER_PICTURE = 0.65
+/** Every screenshot after the first gives its project this much more scrolling, in frames: about the same time for each. */
+const PER_PICTURE = 0.6
 /** The part of a project's frame when its card stands still. The extra scrolling goes here, so it comes and goes like any other. */
 const STILL = { from: 0.4, to: 0.6 }
 
-export const extraFor = (pictures: number) => (pictures > 1 ? SECOND_PICTURE + PER_PICTURE * (pictures - 2) : 0)
+export const extraFor = (pictures: number) => PER_PICTURE * Math.max(0, pictures - 1)
 
 /** How much scrolling, in frames, brings a project to `within` 0..1 of its frame. */
 export const stretch = (within: number, extra: number) =>
