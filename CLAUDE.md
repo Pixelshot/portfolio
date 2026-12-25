@@ -100,7 +100,7 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 
 ```bash
 npx tsc --noEmit
-npx eslint src/components/journey src/app src/lib src/hooks
+npx eslint src
 npm run build
 ```
 Then scroll the whole page at a phone, tablet and desktop size, and once with reduced motion on.
