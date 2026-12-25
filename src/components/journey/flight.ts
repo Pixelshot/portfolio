@@ -104,8 +104,11 @@ const MOON_X: Key[] = [[12.6, 1.2], [13.5, 0.76], [15.5, 0.82], [17.8, 0.86], [1
 const MOON_Y: Key[] = [[12.6, -0.2], [13.5, -0.45], [14.5, -0.6], [16.6, -0.64], [17.4, -0.48], [17.8, -0.46], [18.3, -0.35]]
 const MOON_SIZE: Key[] = [[12.6, 0.06], [13.5, 0.09], [15.5, 0.17], [17.6, 0.34], [17.85, 0.44], [18.3, 1.35]]
 
-/** It lies level for the crossing. Near the Moon it comes up to a gentle lean, and only stands straight to land on its engine. */
-const PITCH: Key[] = [[CLOCK.pitchOver, 0], [13.4, 1], [17.9, 1], [18.32, 0.27], [18.5, 0.23], [18.9, 0]]
+/**
+ * It lies level for the crossing and lifts its nose a little as the Moon grows. Only close to the surface does it come up
+ * to a gentle lean, and it stands straight to land on its engine. Any sooner and it stands up in the middle of nowhere.
+ */
+const PITCH: Key[] = [[CLOCK.pitchOver, 0], [13.4, 1], [17.94, 1], [18.2, 0.63], [18.31, 0.505], [18.37, 0.46], [18.47, 0.31], [18.6, 0.17], [18.9, 0]]
 
 /** Height above the landing site, all the way down from orbit. */
 const DESCENT: Key[] = [[18.2, 520], [18.46, 270], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
