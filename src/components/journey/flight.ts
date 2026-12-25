@@ -105,10 +105,12 @@ const MOON_Y: Key[] = [[12.6, -0.2], [13.5, -0.45], [14.5, -0.6], [16.6, -0.64],
 const MOON_SIZE: Key[] = [[12.6, 0.06], [13.5, 0.09], [15.5, 0.17], [17.6, 0.34], [17.85, 0.44], [18.3, 1.35]]
 
 /**
- * It lies level for the crossing and lifts its nose a little as the Moon grows. Only close to the surface does it come up
- * to a gentle lean, and it stands straight to land on its engine. Any sooner and it stands up in the middle of nowhere.
+ * It lies level for the crossing. As the Moon comes up it lifts its nose to about half past one on a clock face and turns
+ * it away from the viewer, into the picture: that is what makes it head for the Moon and not past it. Close to the
+ * surface it swings back and stands up to land on its engine. AWAY is in radians.
  */
-const PITCH: Key[] = [[CLOCK.pitchOver, 0], [13.4, 1], [17.94, 1], [18.2, 0.63], [18.31, 0.505], [18.37, 0.46], [18.47, 0.31], [18.6, 0.17], [18.9, 0]]
+const PITCH: Key[] = [[CLOCK.pitchOver, 0], [13.4, 1], [17.6, 1], [17.9, 0.9], [18.05, 0.84], [18.3, 0.74], [18.36, 0.62], [18.44, 0.4], [18.54, 0.19], [18.66, 0.06], [18.8, 0]]
+const AWAY: Key[] = [[17.6, 0], [18, 0.95], [18.3, 1], [18.4, 0.7], [18.54, 0.12], [18.66, 0]]
 
 /** Height above the landing site, all the way down from orbit. */
 const DESCENT: Key[] = [[18.2, 520], [18.46, 270], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
@@ -138,6 +140,8 @@ export function flightAt(clock: number) {
         separation: clamp((clock - CLOCK.staging) / 1.1),
         /** 0 nose up, 1 nose pointing along the direction of travel. */
         pitch: track(PITCH, clock),
+        /** How far the nose turns away from the viewer, toward the Moon. */
+        away: track(AWAY, clock),
         /** Sideways distance flown: slides the stars and hands the Earth off to the left. */
         travel: clamp((clock - 12.9) / 5.4),
         moonX: track(MOON_X, clock),
