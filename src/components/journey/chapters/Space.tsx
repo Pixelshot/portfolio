@@ -1,17 +1,15 @@
-import type { CSSProperties } from "react"
 import Image from "next/image"
 import { ArrowUpRight } from "lucide-react"
 import { laneOf } from "../course"
 import { PROJECTS, type Project } from "../chapters"
 import { Chapter, Frame } from "../Frame"
-import { TURN } from "../gallery"
 import { Statements } from "../Statements"
 
 /** Screenshots take turns while their project holds the screen: see gallery.ts. */
 function Gallery({ project }: { project: Project }) {
     const { galleryImages, title } = project
     return (
-        <div className="jr-gallery" style={{ "--turn": `${TURN}ms` } as CSSProperties}>
+        <div className="jr-gallery">
             {galleryImages.map((src, i) => (
                 <div key={src} className="jr-shot" data-shot={i === 0 ? "on" : ""}>
                     <Image src={src} alt={`${title}, screenshot ${i + 1} of ${galleryImages.length}`} fill sizes="(max-width: 900px) 92vw, 56vw" />
@@ -25,12 +23,12 @@ function Gallery({ project }: { project: Project }) {
 export function Space() {
     return (
         <Chapter id="space">
-            <Frame index={0} layout="centre">
+            <Frame chapter="space" index={0} layout="centre">
                 <h2 className="jr-line">Projects</h2>
                 <p className="jr-lede">Engineering work across full-stack, AI and mobile development.</p>
             </Frame>
             {PROJECTS.map(({ kind, project }, i) => (
-                <Frame key={project.title} index={i + 1} layout="panel" motion="slide" lane={laneOf(i)}>
+                <Frame key={project.title} chapter="space" index={i + 1} layout="panel" motion="slide" lane={laneOf(i)}>
                     <Gallery project={project} />
                     <div className="jr-brief">
                         <p className="jr-eyebrow">{kind}</p>

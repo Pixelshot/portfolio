@@ -94,7 +94,7 @@ html, body { background: #05070d; }
 /* So does the way down to the Moon. */
 .jr-chapter[data-chapter="moon"] { --frame: 190lvh; }
 .jr-stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
-.jr-anchor { position: absolute; top: calc((var(--i) + .42) * var(--frame)); }
+.jr-anchor { position: absolute; top: calc(var(--at) * var(--frame)); }
 
 /* Isolated, so the shading behind the words stays above the 3D view even with animations off. */
 /* The words keep to the part of the screen that is always visible; their shading runs on past it to the very edge. */
@@ -120,15 +120,20 @@ html, body { background: #05070d; }
 .jr-frame { animation: jr-fade linear both; }
 .jr-move-first { animation-name: jr-leave; }
 .jr-move-last { animation-name: jr-arrive; }
-.jr-move-slide { animation-name: jr-slide; }
+.jr-move-slide { animation-name: jr-come, jr-go; }
 @supports (animation-timeline: view()) {
   .jr:not([data-drive="js"]) .jr-frame {
     animation-timeline: --chapter;
     animation-range-start: contain calc(var(--from) / var(--frames) * 100%);
     animation-range-end: contain calc(var(--to) / var(--frames) * 100%);
   }
+  .jr:not([data-drive="js"]) .jr-move-slide {
+    animation-range-start: contain calc(var(--from) / var(--frames) * 100%), contain calc((var(--to) - .4) / var(--frames) * 100%);
+    animation-range-end: contain calc((var(--from) + .4) / var(--frames) * 100%), contain calc(var(--to) / var(--frames) * 100%);
+  }
 }
 .jr[data-drive="js"] .jr-frame { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
+.jr[data-drive="js"] .jr-move-slide { animation-duration: .4s; animation-delay: calc(var(--fp, 0) * -1s), calc((.6 - var(--fp, 0)) * 1s); }
 
 @keyframes jr-fade {
   0%, 15% { opacity: 0; transform: translateY(5vh); }
@@ -144,14 +149,18 @@ html, body { background: #05070d; }
   46%, 100% { opacity: 1; transform: none; }
 }
 /* One project is gone before the next arrives: the ship crosses lanes in the open space between.
-   The last stretch on either side is for the shading behind the words, which reaches further than they do. */
-@keyframes jr-slide {
-  0%, 22% { transform: translateX(132vw); }
-  25% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.3, .45, .5, 1); }
-  42% { transform: translateX(1vw); }
-  61% { transform: translateX(-1vw); animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
-  71.5% { transform: translateX(-105vw); }
-  74%, 100% { transform: translateX(-132vw); }
+   The last stretch on either side is for the shading behind the words, which reaches further than they do.
+   Coming in takes the first .4 of a frame and going the last .4, each on its own property. The card stands still between
+   them, for as long as its screenshots need: see STILL in chapters.ts. */
+@keyframes jr-come {
+  0%, 27% { transform: translateX(132vw); }
+  37.5% { transform: translateX(105vw); animation-timing-function: cubic-bezier(.3, .45, .5, 1); }
+  97%, 100% { transform: none; }
+}
+@keyframes jr-go {
+  0%, 13.5% { translate: 0; animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
+  50% { translate: -105vw; }
+  59%, 100% { translate: -132vw; }
 }
 /* Screenshots change over a set time, not with the scroll: the old one drifts off and fades, then the new one settles
    in, so two pictures are never readable on top of each other. gallery.ts says when, and how long (--turn). */

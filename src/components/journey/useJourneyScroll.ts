@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { REDUCED_MOTION } from "@/hooks/useMotionLoop"
-import { CHAPTERS, chapterStart } from "./chapters"
+import { CHAPTERS, chapterStart, scrollIn, toScroll } from "./chapters"
 import { createGallery } from "./gallery"
 import { activeFrame, activeStop, flightClock, rangeProgress, restingClock } from "./scrollDrive"
 
@@ -62,10 +62,10 @@ export function useJourneyScroll(root: RefObject<HTMLElement | null>) {
             const el = target.closest<HTMLElement>("[data-frame]")
             if (!el || el.dataset.on === "true" || reduced.matches || !target.matches(":focus-visible")) return
             const chapter = el.closest<HTMLElement>("[data-chapter]")!
-            const { id, frames: count } = CHAPTERS[chapters.indexOf(chapter)]
+            const { id } = CHAPTERS[chapters.indexOf(chapter)]
             const within = restingClock(chapterStart(id) + Number(el.dataset.frame)) - chapterStart(id)
             const length = chapter.offsetHeight - window.innerHeight
-            window.scrollTo({ top: chapter.offsetTop + (length * within) / count, behavior: "instant" })
+            window.scrollTo({ top: chapter.offsetTop + (length * toScroll(id, within)) / scrollIn(id), behavior: "instant" })
         }
         update()
         window.addEventListener("scroll", schedule, { passive: true })

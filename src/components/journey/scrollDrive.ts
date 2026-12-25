@@ -1,5 +1,5 @@
 import { clamp } from "@/lib/math"
-import { CHAPTERS, STOPS, TOTAL_FRAMES } from "./chapters"
+import { CHAPTERS, scrollIn, STOPS, toFrame, TOTAL_FRAMES } from "./chapters"
 
 /** The pure arithmetic of the scroll: no DOM here, so each rule can be read and tested alone. */
 export type Rect = { top: number; height: number }
@@ -10,7 +10,7 @@ export const chapterProgress = (rect: Rect, viewport: number) =>
 
 /** The flight clock for every chapter's position: finished chapters count whole. */
 export const flightClock = (rects: readonly Rect[], viewport: number) =>
-    CHAPTERS.reduce((clock, chapter, i) => clock + chapterProgress(rects[i], viewport) * chapter.frames, 0)
+    CHAPTERS.reduce((clock, chapter, i) => clock + toFrame(chapter.id, chapterProgress(rects[i], viewport) * scrollIn(chapter.id)), 0)
 
 export const activeFrame = (clock: number) => Math.min(TOTAL_FRAMES - 1, Math.floor(clock))
 
