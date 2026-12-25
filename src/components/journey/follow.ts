@@ -1,5 +1,6 @@
 import { clamp } from "@/lib/math"
 import { CHAPTERS, chapterStart } from "./chapters"
+import { CHANGES, MOVING } from "./pace"
 
 /**
  * The clock that everything on screen shows. It follows the scroll, but from the first project to the landing it has a top
@@ -20,12 +21,17 @@ const NEARLY = 0.3
 /** How far it glides on when it has to stop. */
 const GLIDE = 0.1
 
+/** A change of screenshots this close to its start or end already shows a clear picture. */
+const UNCLEAR = 0.12
+/** How long the scrolling has to have stopped, in ms, before the flight stops too, and before it finishes a change by itself. */
+const STILL = { stops: 160, finishes: 450 }
+
 const CALM_FROM = chapterStart("space")
 
 /** Where the flight can come to rest: from a card standing still until it leaves, and at the landing. */
 const RESTS = CHAPTERS.flatMap(({ id, start, frames, length }) => {
     if (id === "moon") return [{ from: start + 1.5, to: start + length }]
-    return id === "space" ? frames.map((frame) => ({ from: start + frame.start + 0.4, to: start + frame.start + frame.length - 0.4 })) : []
+    return id === "space" ? frames.map((frame) => ({ from: start + frame.start + MOVING, to: start + frame.start + frame.length - MOVING })) : []
 })
 
 /** Where to stop when the scrolling has stopped but the flight is still at `shown`, on its way to `goal`. */
@@ -34,6 +40,12 @@ export function restingPlace(shown: number, goal: number) {
     if (RESTS.some(({ from, to }) => shown >= from && shown <= to)) return onward
     if (goal > shown) return Math.min(goal, RESTS.find(({ from }) => from > shown)?.from ?? goal)
     return Math.max(goal, RESTS.findLast(({ to }) => to < shown)?.to ?? goal)
+}
+
+/** Halfway a change neither screenshot is easy to see. Where to go on to when the page has stopped there, `way` being forward or back. */
+function finishedChange(clock: number, way: number) {
+    const at = clock - CALM_FROM, change = CHANGES.find(({ from, to }) => at > from + UNCLEAR && at < to - UNCLEAR)
+    return change ? CALM_FROM + (way < 0 ? change.from : change.to) : null
 }
 
 /** Closes in on the goal, faster the further it is. */
@@ -55,22 +67,26 @@ function createCruise() {
 
 export function createFollower() {
     const cruise = createCruise()
-    let shown = 0, goal = 0, leaping = false
+    let shown = 0, goal = 0, way = 1, leaping = false
     const isFree = () => leaping || Math.min(shown, goal) < CALM_FROM
     return {
         /** One picture further, `dt` ms after the last, with the page scrolled to `clock`. */
         step(clock: number, dt: number) {
             if (Math.abs(clock - goal) > LEAP) leaping = true
+            if (clock !== goal) way = Math.sign(clock - goal)
             goal = clock
             shown = isFree() ? chase(shown, goal, dt) : cruise.step(shown, goal, dt)
             if (Math.abs(goal - shown) < 0.0004) shown = goal
             if (Math.abs(goal - shown) < 0.03) leaping = false
             return shown
         },
-        /** The scrolling has stopped. When the flight is far behind it stops too, and this tells where the page belongs. */
-        settle() {
-            if (isFree() || Math.abs(goal - shown) < NEARLY) return null
-            return goal = restingPlace(shown, goal)
+        /** The scrolling stopped `still` ms ago. Tells where the page belongs, if not where it is. */
+        settle(still: number) {
+            if (isFree()) return null
+            let place: number | null = null
+            if (still > STILL.stops && Math.abs(goal - shown) > NEARLY) place = restingPlace(shown, goal)
+            else if (still > STILL.finishes && goal === shown) place = finishedChange(shown, way)
+            return place === null ? null : goal = place
         },
         /** Straight to `clock`, with nothing to see. */
         cut(clock: number) {

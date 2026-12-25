@@ -20,7 +20,7 @@ type FoundFrame = ReturnType<typeof findFrames>[number]
 
 /** Every project's screenshots, with the clock at which its card starts to come in. */
 const findGalleries = (frames: FoundFrame[]) => frames.flatMap(({ el, chapter, time }) =>
-    query(el, ".jr-gallery").map((root) => ({ start: chapter.start + time.start, gallery: createGallery(root, time.length) })))
+    query(el, ".jr-gallery").map((root) => ({ start: chapter.start + time.start, update: createGallery(root) })))
 
 /** Moves frames along by hand, through `--fp`: the ones on the steady clock, and all of them in browsers without CSS scroll timelines. */
 function createMovers(frames: FoundFrame[]) {
@@ -68,15 +68,12 @@ export function createPageDrive(page: HTMLElement) {
                 if (el.dataset.on !== on) el.dataset.on = on
             }
             move(clock)
-            for (const { start, gallery } of galleries) gallery.update(clock - start)
+            for (const { start, update } of galleries) update(clock - start)
         },
         /** Tabbing to a link in a frame that is not on screen flies there. */
         follow(target: HTMLElement) {
             const el = target.closest<HTMLElement>("[data-frame]"), frame = frames.find((found) => found.el === el)
             if (frame && el?.dataset.on !== "true" && target.matches(":focus-visible")) scrollToPoint(frame.chapter, frame.time.rest)
-        },
-        stop() {
-            for (const { gallery } of galleries) gallery.stop()
         },
     }
 }

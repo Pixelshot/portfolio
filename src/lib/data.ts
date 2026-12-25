@@ -60,7 +60,6 @@ export const portfolioData = {
             tags: ["React Native", "Expo", "TypeScript", "NativeWind", "Mobile"],
             link: "https://github.com/Pixelshot/flighty-my",
             linkLabel: "View Project",
-            slowShots: true,
             galleryImages: ["/journey/shots/flighty-light.webp", "/journey/shots/flighty-dark.webp", "/journey/shots/flighty-repo.webp"],
         },
     ],
@@ -71,7 +70,6 @@ export const portfolioData = {
             tags: ["Open Source", "CSS", "JavaScript", "Extension", "VS Code Theme"],
             link: "https://github.com/robb0wen/synthwave-vscode",
             linkLabel: "View Extension",
-            slowShots: true,
             galleryImages: [
                 "/journey/shots/synthwave-banner.webp",
                 "/journey/shots/synthwave-code.webp"
@@ -83,7 +81,6 @@ export const portfolioData = {
             tags: ["Open Source", "Markdown", "Astro", "CSS"],
             link: "https://docs.astro.build/en/getting-started/",
             linkLabel: "View Documentation",
-            slowShots: true,
             galleryImages: [
                 "/journey/shots/astro-repo.webp",
                 "/journey/shots/astro-site.webp"

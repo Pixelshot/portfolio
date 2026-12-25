@@ -1,4 +1,5 @@
 import Image from "next/image"
+import type { CSSProperties } from "react"
 import { ArrowUpRight } from "lucide-react"
 import { laneOf } from "../course"
 import { ExternalLink } from "../ExternalLink"
@@ -9,11 +10,11 @@ import { PROJECTS, type Project } from "../projects"
 import { Statements } from "../Statements"
 
 /** Screenshots take turns while their project holds the screen: see gallery.ts. */
-function Gallery({ title, galleryImages: images, slowShots }: Project) {
+function Gallery({ title, galleryImages: images }: Project) {
     return (
-        <div className="jr-gallery" data-slow={slowShots}>
+        <div className="jr-gallery">
             {images.map((src, i) => (
-                <div key={src} className="jr-shot" data-shot={i === 0 ? "on" : ""}>
+                <div key={src} className="jr-shot" style={{ "--n": i } as CSSProperties}>
                     <Image className="object-contain drop-shadow-screenshot" src={src} alt={`${title}, screenshot ${i + 1} of ${images.length}`} fill sizes="(max-width: 900px) 92vw, 56vw" />
                 </div>
             ))}
