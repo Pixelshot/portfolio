@@ -65,14 +65,13 @@
     view-timeline: --chapter block; pointer-events: none;
   }
   .jr-chapter[data-first] { margin-top: 0; }
-  /* The crossing gets more scroll per frame, for a calm entrance, the slalom between projects and time to read each one. */
-  .jr-chapter[data-chapter="space"] { --frame: 560lvh; }
+  /* The crossing gets more scroll per frame, for a calm entrance, the slalom between projects and time to read each one.
+     The Moon chapter keeps its pace: it takes over in the middle of the approach, where any change shows as a sudden jump. */
+  .jr-chapter:is([data-chapter="space"], [data-chapter="moon"]) { --frame: 560lvh; }
   /* Time to read who the pilot is, one step of the story at a time. */
   .jr-chapter[data-chapter="background"] { --frame: 140lvh; }
   /* The launch gets room for its countdown. */
   .jr-chapter[data-chapter="launch"] { --frame: 150lvh; }
-  /* So does the way down to the Moon. */
-  .jr-chapter[data-chapter="moon"] { --frame: 190lvh; }
   .jr-stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
   .jr-anchor { position: absolute; top: calc(var(--at) * var(--frame)); }
 
