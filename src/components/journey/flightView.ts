@@ -1,5 +1,6 @@
 import { createQuality } from "./quality"
 import type { JourneyScene } from "./scene/createScene"
+import type { Flight } from "./useJourneyScroll"
 
 /** Fetched as soon as this file runs, alongside the page waking up rather than after it. */
 const sceneCode = typeof window === "undefined" ? null : import("./scene/createScene")
@@ -9,8 +10,8 @@ type Options = {
     canvas: HTMLCanvasElement
     /** The box the picture fills. */
     box: HTMLElement
-    /** The page's clock right now. */
-    clock: () => number
+    /** Follows the page. There is none until the page is awake. */
+    flight: { readonly current: Flight | null }
     /** Runs after every picture, with the clock it shows. */
     onPaint: (shown: number, scene: JourneyScene | null) => void
 }
@@ -21,7 +22,7 @@ export class FlightView {
     private ratio = Math.min(window.devicePixelRatio, this.small ? 2 : 1.75)
     private readonly quality = createQuality(this.ratio)
     private scene: JourneyScene | null = null
-    /** Trails the page's clock a little, so a coarse mouse wheel still flies smoothly. */
+    /** The clock on screen. */
     private shown = 0
     private time = 0
     /** With reduced motion every frame is a still. */
@@ -41,7 +42,8 @@ export class FlightView {
     /** One step of the live view, `dt` ms after the last. */
     frame(dt: number) {
         this.still = false
-        this.glide(dt)
+        this.time += dt / 1000
+        this.shown = this.options.flight.current?.step(dt) ?? this.shown
         // Resizing wipes the picture, so it has to come before the painting: the other way round shows one black frame.
         // Frames are only worth timing once nothing is being built in between them.
         if (this.complete) this.sharpen(this.quality(dt))
@@ -56,7 +58,10 @@ export class FlightView {
 
     /** The page moved. The live view follows by itself; a still has to be cut straight to. */
     moved() {
-        if (this.still && this.shown !== this.options.clock()) this.cut()
+        if (!this.still) return
+        const last = this.shown
+        this.shown = this.options.flight.current?.cut() ?? last
+        if (this.shown !== last) this.paint()
     }
 
     dispose() {
@@ -83,15 +88,8 @@ export class FlightView {
         this.complete = true
     }
 
-    private glide(dt: number) {
-        const goal = this.options.clock()
-        this.time += dt / 1000
-        this.shown += (goal - this.shown) * (1 - Math.exp(-dt / 110))
-        if (Math.abs(goal - this.shown) < 0.0004) this.shown = goal
-    }
-
     private cut() {
-        this.shown = this.options.clock()
+        this.shown = this.options.flight.current?.cut() ?? this.shown
         this.paint()
     }
 
