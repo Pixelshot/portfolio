@@ -5,7 +5,6 @@ export const portfolioData = {
         name: "The Cyber Economist.",
         headline: ["With Economic Logic,", "And Unyielding Defence...", "Let’s Meet Our Pilot on the Way to the Moon."],
         bio: "Computers have always been my passion. Economics taught me to weigh every trade-off and computer science taught me to build the answer.\nI pursued both and earned first class honors in computer science.",
-        email: "pixelshot8@gmail.com",
         resume: "/resume.pdf",
         socials: [
             { name: "GitHub", url: "https://github.com/Pixelshot", icon: Github },
