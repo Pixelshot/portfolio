@@ -4,6 +4,7 @@ export const portfolioData = {
     personal: {
         name: "The Cyber Economist.",
         headline: ["With Economic Logic,", "And Unyielding Defence...", "Let’s Meet Our Pilot on the Way to the Moon."],
+        pilot: "Abu Hazri\nAbu Huraira",
         bio: "Computers have always been my passion. Economics taught me to weigh every trade-off and computer science taught me to build the answer.\nI pursued both and earned first class honors in computer science.",
         resume: "/resume.pdf",
         socials: [
