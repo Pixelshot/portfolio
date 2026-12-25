@@ -5,6 +5,8 @@ export type Project = {
     description: string
     tags: string[]
     galleryImages: string[]
+    /** Its screenshots take a second longer to change. */
+    slowShots?: boolean
     /** Shown above the title in place of "Project", for work that is not out yet: "In Development". */
     stage?: string
     /** Leave both out when there is nothing to visit yet, and the card has no button. */
