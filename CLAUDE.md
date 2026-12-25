@@ -12,6 +12,9 @@ The projects section is built to grow. No layout or animation work is needed.
 2. Add an entry in `src/lib/data.ts`: `featured` for the owner's own work, `projects` for contributions.
    It needs `title`, `description`, `tags`, `link`, `linkLabel` and `galleryImages`. Use `\n` to split the description
    into two short statements.
+   For work that is not out yet, add `stage: "In Development"`. Leave out `link` if there is nothing to visit.
+   This repository is public, so keep its technology, plans and real user data out of the text, the screenshots and
+   the commit messages, on every branch. Only add what the owner has approved.
 3. Run the checks below and look at the new stop on a phone size and a desktop size.
 
 These follow from the list by themselves: page length, the ship's path, asteroids, menu and the Moon approach.
