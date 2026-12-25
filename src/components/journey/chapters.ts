@@ -26,7 +26,7 @@ export const PROJECTS = [
  * clock 4.5 is the middle of the fifth frame. The flight plan (flight.ts) is keyed to this clock.
  */
 export const CHAPTERS = [
-    { id: "launch", frames: 3 },
+    { id: "launch", frames: 1 + portfolioData.personal.headline.length },
     { id: "background", frames: 10 },
     { id: "space", frames: 1 + PROJECTS.length },
     { id: "moon", frames: 2 },
@@ -50,7 +50,7 @@ export const chapterStart = (id: ChapterId) => {
 
 /** Nav links: an anchor inside a chapter, and the clock from which it counts as current. */
 export const STOPS = [
-    { id: "experience", label: "Experience", from: 3 },
+    { id: "experience", label: "Experience", from: chapterStart("background") },
     { id: "projects", label: "Projects", from: chapterStart("space") },
     { id: "contributions", label: "Contributions", from: chapterStart("space") + 1 + portfolioData.featured.length },
     { id: "contact", label: "Contact", from: chapterStart("moon") },

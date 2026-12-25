@@ -4,7 +4,7 @@ import { Chapter, Frame } from "../Frame"
 /** The first line waits for the count to finish and comes in with the fire. */
 const AFTER_ZERO = [0.05, 1.15] as const
 
-/** On the pad, ignition, lift-off: the name and the two lines of the headline. */
+/** On the pad, ignition, lift-off: the name, then the headline, one line per screen. */
 export function Launch({ version, lastUpdated }: { version: string; lastUpdated: string }) {
     const { name, headline } = portfolioData.personal
     return (

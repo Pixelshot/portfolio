@@ -24,6 +24,8 @@ const EARTH_RADIUS = 400
 const HOME = faceOut(12, 106)
 /** Seconds for the Earth over the landing site to turn once. Lower it for a faster turn. */
 const EARTH_DAY = 150
+/** How far short of home it is when it first shows, in radians, so that Malaysia comes round as the ship lands. */
+const EARTH_START = -0.35
 /** The line from pole to pole on the Earth's own map. */
 const POLES = new THREE.Vector3(0, 1, 0)
 
@@ -215,8 +217,8 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         if (near) near.uniforms.uPixel.value = size.ratio * (small ? 0.62 : 1)
     }
 
-    /** How far the Earth has turned since it rose, in radians, and when that was last worked out. */
-    const spin = { angle: 0, at: 0 }
+    /** How far the Earth has turned, in radians, and when that was last worked out. */
+    const spin = { angle: EARTH_START, at: 0 }
 
     function placeCamera(clock: number, time: number, shake: number) {
         const tall = size.width / size.height < 0.9
@@ -308,13 +310,13 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
                 const edge = moon?.frame.visible ? moonEdge(moon, x, shot) : null
                 earth.uniforms.uAlpha.value = edge === null ? rise : 1
                 earth.group.visible = rise > 0
-                // It comes up with home in view, then turns slowly the way the real one does.
-                spin.angle = rise > 0 ? spin.angle + ((time - spin.at) * rise * Math.PI * 2) / EARTH_DAY : 0
+                // It is already turning as it comes up from behind the Moon, slowly and the way the real one does.
+                spin.angle = rise > 0 ? spin.angle + ((time - spin.at) * Math.PI * 2) / EARTH_DAY : EARTH_START
                 const hidden = edge === null ? y : edge - (1.15 * radius) / (900 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
                 placeOnScreen(earth.group.position, [x, mix(hidden, y, rise)], shot, 900)
                 placeEarth(earth, radius, spin.angle)
             } else {
-                spin.angle = 0
+                spin.angle = EARTH_START
                 earth.uniforms.uAlpha.value = ramp(clock, 3.6, 4.6)
                 const leave = ease((clock - 12.8) / 1.9)
                 earth.group.position.set(-1050 * leave, -(EARTH_RADIUS + flight.orbit) + 190 * leave, -760 * leave)

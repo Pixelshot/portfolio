@@ -14,14 +14,14 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "The Cyber Economist",
-  description: "Portfolio of a software engineer with degrees in computer science and economics, working in the cybersecurity sector.",
+  description: "Software engineer trained in economics and computer science. Scroll from launch pad to Moon to see my work.",
   openGraph: {
     images: [
       {
-        url: "/og-image.png",
+        url: "/journey/share.jpg",
         width: 1200,
         height: 630,
-        alt: "The Cyber Economist Portfolio",
+        alt: "An astronaut waving beside a rocket on the Moon, with the Earth above and the Malaysian flag",
       },
     ],
   },

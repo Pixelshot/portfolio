@@ -47,8 +47,11 @@ All in `src/components/journey`.
 | `Countdown.tsx` | The launch count over the pad |
 | `quality.ts` | Lowers the sharpness on devices that cannot keep up |
 
-The flight clock counts frames. `flight.ts` is written for four projects, and `planClock` maps the real clock onto it.
-So change `flight.ts` numbers as if there were four projects, whatever the real count is.
+The flight clock counts frames. `flight.ts` is written for two headline lines and four projects, and `planClock` maps the
+real clock onto it. So change `flight.ts` numbers as if there were that many, whatever the real count is.
+
+The picture shown when the link is shared is `public/journey/share.jpg`, 1200 by 630. Chat apps crop it to the middle
+square, so keep what matters there. Give a new picture a new file name, or apps keep showing the old one.
 
 ## Easy to break
 
