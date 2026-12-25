@@ -22,6 +22,10 @@ const SUN = new THREE.Vector3(-0.78, 0.36, 0.5).normalize()
 const EARTH_RADIUS = 400
 /** The side of the Earth that looks down on the landing: Malaysia, a little below the middle. */
 const HOME = faceOut(12, 106)
+/** Seconds for the Earth over the landing site to turn once. Lower it for a faster turn. */
+const EARTH_DAY = 150
+/** The line from pole to pole on the Earth's own map. */
+const POLES = new THREE.Vector3(0, 1, 0)
 
 /** A dark studio with strip lights: gives the hull and engines long, soft reflections. */
 function studioEnvironment(renderer: THREE.WebGLRenderer) {
@@ -204,12 +208,15 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         sun: [new THREE.Color("#ffc793"), new THREE.Color("#fff4e2")],
     }
     const between = (out: THREE.Color, [a, b, c]: THREE.Color[], t: number) => (t < 1 ? out.copy(a).lerp(b, t) : out.copy(b).lerp(c, t - 1))
-    const sunView = new THREE.Vector3(), focus = new THREE.Vector3(), turn = new THREE.Euler(), spot = new THREE.Vector3(), moonAt = new THREE.Vector3(), moonUnder = new THREE.Vector3()
+    const sunView = new THREE.Vector3(), focus = new THREE.Vector3(), turn = new THREE.Euler(), spot = new THREE.Vector3(), turnBy = new THREE.Quaternion(), moonAt = new THREE.Vector3(), moonUnder = new THREE.Vector3()
     const size = { width: 1, height: 1, ratio: 1 }
     function resizeStars() {
         if (far) far.uniforms.uPixel.value = size.ratio
         if (near) near.uniforms.uPixel.value = size.ratio * (small ? 0.62 : 1)
     }
+
+    /** How far the Earth has turned since it rose, in radians, and when that was last worked out. */
+    const spin = { angle: 0, at: 0 }
 
     function placeCamera(clock: number, time: number, shake: number) {
         const tall = size.width / size.height < 0.9
@@ -301,10 +308,13 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
                 const edge = moon?.frame.visible ? moonEdge(moon, x, shot) : null
                 earth.uniforms.uAlpha.value = edge === null ? rise : 1
                 earth.group.visible = rise > 0
+                // It comes up with home in view, then turns slowly the way the real one does.
+                spin.angle = rise > 0 ? spin.angle + ((time - spin.at) * rise * Math.PI * 2) / EARTH_DAY : 0
                 const hidden = edge === null ? y : edge - (1.15 * radius) / (900 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)))
                 placeOnScreen(earth.group.position, [x, mix(hidden, y, rise)], shot, 900)
-                placeEarth(earth, radius)
+                placeEarth(earth, radius, spin.angle)
             } else {
+                spin.angle = 0
                 earth.uniforms.uAlpha.value = ramp(clock, 3.6, 4.6)
                 const leave = ease((clock - 12.8) / 1.9)
                 earth.group.position.set(-1050 * leave, -(EARTH_RADIUS + flight.orbit) + 190 * leave, -760 * leave)
@@ -315,6 +325,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
                 earth.group.visible = leave < 1
             }
         }
+        spin.at = time
 
         if (landing) {
             landing.site.visible = flight.ground > 0
@@ -391,8 +402,8 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         return (-b - Math.sqrt(d)) / a / lens + shot.y
     }
 
-    /** The Earth over the landing site: a round, nearly full disc with home in view, whatever corner of the picture it is in. */
-    function placeEarth({ group, surface, uniforms }: NonNullable<typeof earth>, radius: number) {
+    /** The Earth over the landing site: a round, nearly full disc, whatever corner of the picture it is in. `turned` 0 has home in view. */
+    function placeEarth({ group, surface, uniforms }: NonNullable<typeof earth>, radius: number, turned: number) {
         const toward = camera.worldToLocal(spot.copy(group.position)).normalize().clone()
         keepRound(group, toward, 0)
         group.scale.multiplyScalar(radius)
@@ -400,7 +411,7 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         // Lit mostly from the viewer's side. Lit like the ground it would be a lopsided half, not a globe.
         uniforms.uSun.value.copy(SUN).multiplyScalar(0.45).add(back).normalize()
         const right = new THREE.Vector3(0, 1, 0).transformDirection(camera.matrixWorld).cross(back).normalize()
-        surface.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, back.clone().cross(right), back)).multiply(HOME).premultiply(group.quaternion.clone().invert())
+        surface.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, back.clone().cross(right), back)).multiply(HOME).multiply(turnBy.setFromAxisAngle(POLES, turned)).premultiply(group.quaternion.clone().invert())
     }
 
     /** A wide lens stretches a ball near the edge of the picture; squash it by the same amount. `letGo` 1 leaves it a true ball. */

@@ -15,7 +15,7 @@ export function Journey({ version, lastUpdated }: { version: string; lastUpdated
     const root = useRef<HTMLDivElement>(null)
     const { clock, active } = useJourneyScroll(root)
     return (
-        <div className="jr" id="top" ref={root}>
+        <div className="jr" ref={root}>
             <SpaceCanvas clock={clock} />
             <JourneyNav active={active} />
             <main>

@@ -6,15 +6,15 @@ import { clamp } from "@/lib/math"
  */
 
 /** How long the change from one screenshot to the next takes, in milliseconds. Raise it for a slower change. */
-export const TURN = 1800
+export const TURN = 2200
 /** The least time a screenshot then stays put before the next change. */
-const REST = 400
+const REST = 500
 
 /** How many frames ahead its pictures are fetched. The browser itself waits until they are nearly on screen. */
 const AHEAD = 5
 
 /** The part of a project's frame that its screenshots share out between them. */
-const SHOW = { from: 0.28, to: 0.68 }
+const SHOW = { from: 0.34, to: 0.7 }
 
 /** Which of `count` screenshots belongs on screen, `within` 0..1 of the project's frame. */
 export const shotAt = (within: number, count: number) =>
