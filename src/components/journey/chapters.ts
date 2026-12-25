@@ -7,11 +7,17 @@ const evenly = (count: number) => Array.from({ length: count }, (_, i) => frameT
 /** The last screen of the climb stays longer: the flight eases there from the pace of the climb to that of the crossing. */
 export const LAST_OF_CLIMB = frameTime(9, 1.6)
 
-/** How much longer the way down to the Moon and the scene there take than a frame of the crossing: a little calmer. */
-export const UNHURRIED = 1.2
+/** How much longer the way down to the Moon, and then the scene there, take than a frame of the crossing: a little calmer. */
+export const UNHURRIED = { descent: 1.2, landed: 1.05 }
+/** The point of the Moon chapter at which the ship stands on the ground. */
+export const TOUCHDOWN = 1.3
+/** The scrolling up to a point of the Moon chapter: 0 as it starts, 1 as the landing site comes near, 2 at the end of the page. */
+const moonScroll = (point: number) =>
+    Math.min(point, TOUCHDOWN) * UNHURRIED.descent + Math.max(0, point - TOUCHDOWN) * UNHURRIED.landed
+
 /** The descent, and the landing. That one rests at its end, with the astronaut out and waving. */
-const DESCENT = frameTime(0, UNHURRIED)
-export const LANDING = frameTime(UNHURRIED, UNHURRIED, 1.95 * UNHURRIED)
+const DESCENT = frameTime(0, moonScroll(1))
+export const LANDING = frameTime(moonScroll(1), moonScroll(2) - moonScroll(1), moonScroll(1.95))
 
 /**
  * The journey in reading order. Every frame fills the screen, and the flight clock counts frames of scrolling:
@@ -41,8 +47,8 @@ export const isSteady = (id: ChapterId) => id === "space" || id === "moon"
 
 const chapterOf = (id: ChapterId) => CHAPTERS.find((chapter) => chapter.id === id)!
 export const chapterStart = (id: ChapterId) => chapterOf(id).start
-/** The flight clock at a point of the Moon chapter: 0 as it starts, 1 as the descent ends, 2 at the end of the page. */
-export const moonClock = (part: number) => chapterStart("moon") + part * UNHURRIED
+/** The flight clock at a point of the Moon chapter: see `moonScroll`. */
+export const moonClock = (point: number) => chapterStart("moon") + moonScroll(point)
 
 const stop = (id: string, label: string, chapter: ChapterId, frame: number, from = frame) => {
     const { start, frames } = chapterOf(chapter)
