@@ -2,12 +2,10 @@ import type { CSSProperties } from "react"
 import Image from "next/image"
 import { ArrowUpRight } from "lucide-react"
 import { laneOf } from "../course"
-import { PROJECTS } from "../chapters"
+import { PROJECTS, type Project } from "../chapters"
 import { Chapter, Frame } from "../Frame"
 import { TURN } from "../gallery"
 import { Statements } from "../Statements"
-
-type Project = { title: string; description: string; tags: string[]; link: string; linkLabel: string; galleryImages: string[] }
 
 /** Screenshots take turns while their project holds the screen: see gallery.ts. */
 function Gallery({ project }: { project: Project }) {
@@ -39,9 +37,11 @@ export function Space() {
                         <h3 className="jr-title">{project.title}</h3>
                         <Statements text={project.description} />
                         <p className="jr-tags">{project.tags.join(", ")}</p>
-                        <a className="jr-link" href={project.link} target="_blank" rel="noopener noreferrer">
-                            {project.linkLabel}<ArrowUpRight aria-hidden="true" />
-                        </a>
+                        {project.link && (
+                            <a className="jr-link" href={project.link} target="_blank" rel="noopener noreferrer">
+                                {project.linkLabel ?? "Visit Website"}<ArrowUpRight aria-hidden="true" />
+                            </a>
+                        )}
                     </div>
                 </Frame>
             ))}
