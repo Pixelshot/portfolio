@@ -1,5 +1,6 @@
 import Image from "next/image"
 import { portfolioData } from "@/lib/data"
+import { LAST_OF_CLIMB } from "../chapters"
 import { Chapter, Frame } from "../Frame"
 import { Heading, Title } from "../Heading"
 import { Statements } from "../Statements"
@@ -38,7 +39,7 @@ export function Background() {
                     <Statements text={description} />
                 </Frame>
             ))}
-            <Frame index={EARLIEST_FIRST.length + 1} layout="side">
+            <Frame index={EARLIEST_FIRST.length + 1} time={LAST_OF_CLIMB} layout="side">
                 <Title as="h2">Tech stack</Title>
                 <ul className="mt-5.5 flex flex-wrap gap-x-[.95em] gap-y-[.3em] text-skill unfolded:max-w-[57vw]">
                     {skills.map((skill) => <li key={skill}>{skill}</li>)}

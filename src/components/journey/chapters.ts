@@ -1,58 +1,49 @@
 import { portfolioData } from "@/lib/data"
+import { CARDS, frameTime, TITLE, type FrameTime } from "./pace"
+import { FIRST_CONTRIBUTION } from "./projects"
 
-export type Project = {
-    title: string
-    description: string
-    tags: string[]
-    galleryImages: string[]
-    /** Shown above the title in place of "Project", for work that is not out yet: "In Development". */
-    stage?: string
-    /** Leave both out when there is nothing to visit yet, and the card has no button. */
-    link?: string
-    linkLabel?: string
-}
+const evenly = (count: number) => Array.from({ length: count }, (_, i) => frameTime(i, 1))
 
-const featured: Project[] = portfolioData.featured
-const contributions: Project[] = portfolioData.projects
-
-/** Every stop of the crossing, in order. Add an entry to `featured` or `projects` in the data and the rest follows. */
-export const PROJECTS = [
-    ...featured.map((project) => ({ kind: project.stage ?? "Project", project })),
-    ...contributions.map((project) => ({ kind: project.stage ?? "Contribution", project })),
-]
+/** The last screen of the climb stays longer: the flight eases there from the pace of the climb to that of the crossing. */
+export const LAST_OF_CLIMB = frameTime(9, 1.6)
 
 /**
- * The journey in reading order. Every frame fills the screen, and the flight clock counts frames:
+ * The journey in reading order. Every frame fills the screen, and the flight clock counts frames of scrolling:
  * clock 4.5 is the middle of the fifth frame. The flight plan (flight.ts) is keyed to this clock.
  */
-export const CHAPTERS = [
+const STORY = [
     // The name, one frame per line of the headline, and one more so that the last line can stay longer.
-    { id: "launch", frames: 2 + portfolioData.personal.headline.length },
-    { id: "background", frames: 10 },
-    { id: "space", frames: 1 + PROJECTS.length },
-    { id: "moon", frames: 2 },
+    { id: "launch", frames: evenly(2 + portfolioData.personal.headline.length) },
+    { id: "background", frames: [...evenly(LAST_OF_CLIMB.start), LAST_OF_CLIMB] },
+    { id: "space", frames: [TITLE, ...CARDS] },
+    // The landing rests at its end, with the astronaut out and waving.
+    { id: "moon", frames: [frameTime(0, 1), frameTime(1, 1, 1.95)] },
 ] as const
 
-export type ChapterId = (typeof CHAPTERS)[number]["id"]
+export type ChapterId = (typeof STORY)[number]["id"]
+export type ChapterTime = { id: ChapterId; frames: readonly FrameTime[]; start: number; length: number }
 
-export const TOTAL_FRAMES = CHAPTERS.reduce((sum, chapter) => sum + chapter.frames, 0)
+/** Each chapter with the flight clock at which it starts, and how long it is. */
+export const CHAPTERS = STORY.reduce<ChapterTime[]>((chapters, { id, frames }) => {
+    const before = chapters.at(-1), last = frames[frames.length - 1]
+    // The Moon waits until the last card is well on its way out.
+    const length = last.start + last.length + (id === "space" ? 0.2 : 0)
+    return [...chapters, { id, frames, start: before ? before.start + before.length : 0, length }]
+}, [])
 
-export const framesIn = (id: ChapterId) => CHAPTERS.find((chapter) => chapter.id === id)!.frames
+const chapterOf = (id: ChapterId) => CHAPTERS.find((chapter) => chapter.id === id)!
+export const chapterStart = (id: ChapterId) => chapterOf(id).start
 
-/** The flight clock at which a chapter starts. */
-export const chapterStart = (id: ChapterId) => {
-    let start = 0
-    for (const chapter of CHAPTERS) {
-        if (chapter.id === id) return start
-        start += chapter.frames
-    }
-    return start
+const stop = (id: string, label: string, chapter: ChapterId, frame: number, from = frame) => {
+    const { start, frames } = chapterOf(chapter)
+    return { id, label, chapter, frame, at: frames[frame].rest, from: start + frames[from].start }
 }
 
-/** Nav links: an anchor inside a chapter, and the clock from which it counts as current. */
+/** Nav links: where in its chapter each one goes, and the clock from which it counts as current. */
 export const STOPS = [
-    { id: "experience", label: "Experience", from: chapterStart("background") },
-    { id: "projects", label: "Projects", from: chapterStart("space") },
-    { id: "contributions", label: "Contributions", from: chapterStart("space") + 1 + portfolioData.featured.length },
-    { id: "contact", label: "Contact", from: chapterStart("moon") },
-] as const
+    stop("experience", "Experience", "background", 0),
+    stop("projects", "Projects", "space", 0),
+    stop("contributions", "Contributions", "space", 1 + FIRST_CONTRIBUTION),
+    // Current from the descent on, but the link goes to the landing.
+    stop("contact", "Contact", "moon", 1, 0),
+]

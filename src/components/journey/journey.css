@@ -129,7 +129,7 @@
   }
   /* One project is gone before the next arrives: the ship crosses lanes in the open space between.
      The last stretch on either side is for the shading behind the words, which reaches further than they do.
-     Coming in takes the first .4 of a frame and going the last .4, each on its own property. The card stands still between
+     Coming in takes the first .4 of a frame and going the last .4, each on its own property. Going is coming in played backwards, so both are as fast. The card stands still between
      them, for as long as its screenshots need: see CARD in pace.ts. */
   @keyframes jr-come {
     0%, 27% { transform: translateX(132vw); }
@@ -137,9 +137,9 @@
     97%, 100% { transform: none; }
   }
   @keyframes jr-go {
-    0%, 13.5% { translate: 0; animation-timing-function: cubic-bezier(.6, 0, .8, .5); }
-    50% { translate: -105vw; }
-    59%, 100% { translate: -132vw; }
+    0%, 3% { translate: 0; animation-timing-function: cubic-bezier(.5, 0, .7, .55); }
+    62.5% { translate: -105vw; }
+    73%, 100% { translate: -132vw; }
   }
   /* Screenshots change over a set time, not with the scroll: the old one drifts off and fades, then the new one settles
      in, so two pictures are never readable on top of each other. gallery.ts says when, and how long (--turn). */

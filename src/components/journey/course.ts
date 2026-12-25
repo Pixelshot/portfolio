@@ -1,5 +1,6 @@
 import { mix, track, type Key } from "@/lib/math"
-import { chapterStart, PROJECTS } from "./chapters"
+import { chapterStart } from "./chapters"
+import { CARDS } from "./pace"
 
 /**
  * The crossing's slalom. While a project holds the screen the ship runs along a clear lane above
@@ -8,23 +9,24 @@ import { chapterStart, PROJECTS } from "./chapters"
  * It all follows from the list of projects: one more project is one more lane, turn and set of rocks.
  */
 const START = chapterStart("space"), MOON = chapterStart("moon")
-export const COURSE = { from: START + 0.74, to: MOON + 0.42 }
+export const COURSE = { from: START + 0.76, to: MOON + 0.42 }
 
 /** Half screen widths of scenery that pass the ship in one frame of scrolling. */
-const SPEED = { wide: 3, tall: 5.4 }
+const SPEED = { wide: 2.4, tall: 4.4 }
 const LANE = { wide: { top: 0.7, bottom: -0.8 }, tall: { top: 0.76, bottom: -0.74 } }
 
 /** The lane a project leaves free: the first flies over, the next under, and so on. */
 export const laneOf = (stop: number): "top" | "bottom" => (stop % 2 === 0 ? "top" : "bottom")
 
-/** The clock at which each project's frame starts, and the part of it when the ship holds its lane. */
-const STOPS = PROJECTS.map((_, i) => START + 1 + i)
-const HOLD = { from: 0.24, to: 0.71 }
+/** The ship is in its lane this long after a card starts to come in, and until this long before it is gone. */
+const HOLD = { after: 0.24, before: 0.24 }
+/** The clock at which the ship reaches each project's lane and leaves it again. */
+const STOPS = CARDS.map(({ start, length }) => ({ from: START + start + HOLD.after, to: START + start + length - HOLD.before }))
 
 /** When the ship is changing lanes: into the first, between projects, and out toward the Moon. */
 export const CROSSINGS: readonly (readonly [from: number, to: number])[] = [
-    [COURSE.from, STOPS[0] + HOLD.from],
-    ...STOPS.map((at, i) => [at + HOLD.to, i < STOPS.length - 1 ? at + 1 + HOLD.from : MOON + 0.3] as const),
+    [COURSE.from, STOPS[0].from],
+    ...STOPS.map(({ to }, i) => [to, STOPS[i + 1]?.from ?? MOON + 0.3] as const),
 ]
 
 /** One value per lane change, held between them. A long, even glide with soft ends, not a sudden climb. */
@@ -62,13 +64,13 @@ export type Rock = {
     near: number
 }
 
-/** The rocks around each turn, timed from the start of the stop before it. The first one sits in the lane being left. */
+/** The rocks around each turn, timed from the moment it begins. The first one sits in the lane being left. */
 const TURNS = {
-    top: [{ at: 1.06, y: 0.72, size: 0.2 }, { at: 1.24, y: 0.12, size: 0.1 }, { at: 0.68, y: -0.62, size: 0.13 }],
-    bottom: [{ at: 1.06, y: -0.78, size: 0.22 }, { at: 1.25, y: -0.1, size: 0.12 }, { at: 0.68, y: 0.62, size: 0.1 }],
+    top: [{ at: 0.48, y: 0.72, size: 0.2 }, { at: 0.73, y: 0.12, size: 0.1 }, { at: -0.04, y: -0.62, size: 0.13 }],
+    bottom: [{ at: 0.48, y: -0.78, size: 0.22 }, { at: 0.74, y: -0.1, size: 0.12 }, { at: -0.04, y: 0.62, size: 0.1 }],
 }
 export const HAZARDS: readonly Rock[] = [
-    ...STOPS.slice(0, -1).flatMap((stop, i) => TURNS[laneOf(i)].map(({ at, y, size }) => ({ at: stop + at, y, size: size * (i % 4 > 1 ? 1.15 : 1), near: 1 }))),
+    ...STOPS.slice(0, -1).flatMap(({ to }, i) => TURNS[laneOf(i)].map(({ at, y, size }) => ({ at: to + at, y, size: size * (i % 4 > 1 ? 1.15 : 1), near: 1 }))),
     // One last rock on the way out, on the side the ship is not coming from.
     { at: MOON + 0.02, y: laneOf(STOPS.length - 1) === "top" ? -0.6 : 0.6, size: 0.16, near: 1 },
 ]

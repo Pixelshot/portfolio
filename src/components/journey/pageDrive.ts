@@ -1,35 +1,31 @@
-import { CHAPTERS, chapterStart } from "./chapters"
+import { CHAPTERS } from "./chapters"
 import { createGallery } from "./gallery"
-import { scrollIn, toScroll } from "./pace"
-import { activeFrame, flightClock, rangeProgress, restingClock } from "./scrollDrive"
+import { flightClock, hasScreen, rangeProgress } from "./scrollDrive"
 
 /** The page's side of the scroll: finds the elements once, reads where they are, and writes only what changed. */
 
 const query = (root: HTMLElement, selector: string) => [...root.querySelectorAll<HTMLElement>(selector)]
 
-/** The clock at which the crossing starts, with all the galleries in it. */
-const CROSSING = chapterStart("space")
+/** Every chapter's element, in order. */
+const findChapters = (page: HTMLElement) =>
+    CHAPTERS.map((time) => ({ ...time, el: page.querySelector<HTMLElement>(`[data-chapter="${time.id}"]`)! }))
+type Chapter = ReturnType<typeof findChapters>[number]
 
-/** The chapters in order, and which one an element belongs to. */
-function findChapters(page: HTMLElement) {
-    const elements = CHAPTERS.map(({ id }) => page.querySelector<HTMLElement>(`[data-chapter="${id}"]`)!)
-    const of = (el: HTMLElement) => {
-        const chapter = el.closest<HTMLElement>("[data-chapter]")!, { id } = CHAPTERS[elements.indexOf(chapter)]
-        return { chapter, id, start: chapterStart(id) }
-    }
-    return { elements, of }
-}
-type Chapters = ReturnType<typeof findChapters>
+/** Every frame's element, with the chapter it is in and the part of it that it takes. */
+const findFrames = (chapters: Chapter[]) => chapters.flatMap((chapter) => query(chapter.el, "[data-frame]").map((el) => {
+    const index = Number(el.dataset.frame)
+    return { el, chapter, time: chapter.frames[index], last: chapter.id === "moon" && index === chapter.frames.length - 1 }
+}))
+type FoundFrame = ReturnType<typeof findFrames>[number]
 
 /** Browsers without CSS scroll timelines get the same animations, moved along by hand through `--fp`. */
-function createMovers(page: HTMLElement, chapters: Chapters) {
-    const movers = query(page, "[data-from]").map((el) => {
-        const { id, start } = chapters.of(el)
-        return { el, id, start, from: Number(el.dataset.from), to: Number(el.dataset.to) }
-    })
+function createMovers(frames: FoundFrame[]) {
+    const movers = frames.map(({ el, chapter: { start } }) => (
+        { el, from: start + Number(el.dataset.from), to: start + Number(el.dataset.to) }
+    ))
     return (clock: number) => {
-        for (const { el, id, start, from, to } of movers) {
-            const progress = rangeProgress(toScroll(id, clock - start), from, to).toFixed(4)
+        for (const { el, from, to } of movers) {
+            const progress = rangeProgress(clock, from, to).toFixed(4)
             if (el.style.getPropertyValue("--fp") !== progress) el.style.setProperty("--fp", progress)
         }
     }
@@ -38,41 +34,39 @@ function createMovers(page: HTMLElement, chapters: Chapters) {
 const hasTimelines = () => CSS.supports("animation-timeline: view()") && !("jrFallback" in document.documentElement.dataset)
 
 /** Scrolls to where a frame holds still. */
-function flyTo({ chapter, id, start }: ReturnType<Chapters["of"]>, frame: number) {
-    const within = restingClock(start + frame) - start, length = chapter.offsetHeight - window.innerHeight
-    window.scrollTo({ top: chapter.offsetTop + (length * toScroll(id, within)) / scrollIn(id), behavior: "instant" })
+function flyTo({ chapter: { el, length }, time }: FoundFrame) {
+    window.scrollTo({ top: el.offsetTop + ((el.offsetHeight - window.innerHeight) * time.rest) / length, behavior: "instant" })
 }
 
 export function createPageDrive(page: HTMLElement) {
-    const chapters = findChapters(page), timelines = hasTimelines()
-    const frames = query(page, "[data-frame]").map((el) => ({ el, at: chapters.of(el).start + Number(el.dataset.frame) }))
-    const galleries = frames.flatMap(({ el, at }) => query(el, ".jr-gallery").map((gallery) => createGallery(gallery, at - CROSSING)))
-    const move = timelines ? null : createMovers(page, chapters)
+    const chapters = findChapters(page), frames = findFrames(chapters), timelines = hasTimelines()
+    const galleries = frames.flatMap(({ el, chapter, time }) =>
+        query(el, ".jr-gallery").map((root) => ({ start: chapter.start + time.start, gallery: createGallery(root, time.length) })))
+    const move = timelines ? null : createMovers(frames)
     page.setAttribute("data-drive", timelines ? "css" : "js")
     return {
         /** The flight clock for where the page is scrolled to now. */
-        read: () => flightClock(chapters.elements.map((el) => el.getBoundingClientRect()), window.innerHeight),
+        read: () => flightClock(chapters.map(({ el }) => el.getBoundingClientRect()), window.innerHeight),
         /** The same with reduced motion, where frames are laid out one after another: hold on the one across the middle of the screen. */
         readStill() {
-            const current = frames.find(({ el }) => el.getBoundingClientRect().bottom > window.innerHeight / 2) ?? frames[frames.length - 1]
-            return restingClock(current.at)
+            const { chapter, time } = frames.find(({ el }) => el.getBoundingClientRect().bottom > window.innerHeight / 2) ?? frames[frames.length - 1]
+            return chapter.start + time.rest
         },
         write(clock: number) {
-            const frame = activeFrame(clock)
-            for (const { el, at } of frames) {
-                const on = String(at === frame)
+            for (const { el, chapter, time, last } of frames) {
+                const on = String(hasScreen(time, clock - chapter.start, last))
                 if (el.dataset.on !== on) el.dataset.on = on
             }
             move?.(clock)
-            for (const gallery of galleries) gallery.update(clock - CROSSING)
+            for (const { start, gallery } of galleries) gallery.update(clock - start)
         },
         /** Tabbing to a link in a frame that is not on screen flies there. */
         follow(target: HTMLElement) {
-            const el = target.closest<HTMLElement>("[data-frame]")
-            if (el && el.dataset.on !== "true" && target.matches(":focus-visible")) flyTo(chapters.of(el), Number(el.dataset.frame))
+            const el = target.closest<HTMLElement>("[data-frame]"), frame = frames.find((found) => found.el === el)
+            if (frame && el?.dataset.on !== "true" && target.matches(":focus-visible")) flyTo(frame)
         },
         stop() {
-            for (const gallery of galleries) gallery.stop()
+            for (const { gallery } of galleries) gallery.stop()
         },
     }
 }

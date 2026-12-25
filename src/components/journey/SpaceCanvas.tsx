@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react"
 import { useMotionLoop } from "@/hooks/useMotionLoop"
 import { Countdown, showCount } from "./Countdown"
-import { countdownAt, planClock, telemetryAt } from "./flight"
+import { countdownAt, telemetryAt } from "./flight"
 import { FlightView } from "./flightView"
 import { Readout, showReading } from "./Readout"
 import { CLOCK_EVENT } from "./useJourneyScroll"
@@ -19,7 +19,7 @@ export function SpaceCanvas({ clock }: { clock: RefObject<number> }) {
         const flight = view.current = new FlightView({
             canvas: canvas.current, box: box.current, clock: () => clock.current,
             onPaint(shown, scene) {
-                if (readout.current) showReading(readout.current, telemetryAt(planClock(shown)))
+                if (readout.current) showReading(readout.current, telemetryAt(shown))
                 if (count.current && scene) showCount(count.current, countdownAt(shown), scene.rocketEdge)
             },
         })
