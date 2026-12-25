@@ -6,10 +6,11 @@ import { extraFor, stretch } from "./chapters"
  * so it never stops halfway with two pictures mixed together, however the page moves.
  */
 
-/** How long the change from one screenshot to the next takes, in milliseconds. Raise it for a slower change. */
-const TURN = 1950
+/** How long the change from one screenshot to the next takes, in milliseconds. Raise it for a slower change, and then
+ *  give the projects more scrolling too, or their last screenshot leaves before it is seen: see PER_PICTURE in chapters.ts. */
+const TURN = 3950
 /** The same for someone who scrolls faster than the screenshots change, so that they still get to see every one. */
-const QUICK = 1400
+const QUICK = 3400
 /** The least time a screenshot then stays put before the next change. */
 const REST = 400
 
