@@ -11,11 +11,15 @@ import { chapterStart } from "./chapters"
 export const CLOCK = { ignition: 1, liftoff: 1.95, cloudTop: 3.9, staging: 8.95, pitchOver: 12.7, arrival: 18.3, touchdown: 19.3 }
 
 /**
- * This plan is written for a crossing of four projects, with the Moon chapter at 18. With more or fewer, the cruise
- * between them takes longer or shorter and everything after it moves along: this turns the page's clock into the plan's.
+ * This plan is written for a launch of three frames and a crossing of four projects, with the Moon chapter at 18. With
+ * more or fewer headlines or projects, the lift-off or the cruise takes longer or shorter and everything after it moves
+ * along: this turns the page's clock into the plan's.
  */
-export function planClock(clock: number) {
-    const from = 14.4, moon = 18, to = chapterStart("moon") - 0.5
+export function planClock(page: number) {
+    const launch = 3, away = 2, added = chapterStart("background") - launch
+    if (page <= away) return page
+    if (page < launch + added) return mix(away, launch, (page - away) / (launch + added - away))
+    const clock = page - added, from = 14.4, moon = 18, to = chapterStart("moon") - added - 0.5
     if (clock <= from) return clock
     return clock >= to ? clock - to + moon - 0.5 : mix(from, moon - 0.5, (clock - from) / (to - from))
 }
@@ -37,7 +41,9 @@ const SHOTS: readonly Shot[] = [
     { at: 1.4, az: 16, el: -34, dist: 3.1, focus: -0.05, wide: [0, 0.4], tall: [0, 0.34] },
     { at: 1.8, az: 27, el: -29, dist: 3.7, focus: 0, wide: [0, 0.4], tall: [0, 0.34] },
     { at: 2.5, az: 14, el: -2, dist: 42, focus: 5.4, wide: [0, 0.4], tall: [0, 0.4] },
-    { at: 3.5, az: -26, el: 8, dist: 18.5, focus: 8, wide: [0.46, 0], tall: [0.2, 0.34] },
+    // Holds the ship above the last line of the headline.
+    { at: 2.84, az: 3, el: 1, dist: 45, focus: 5.4, wide: [0, 0.44], tall: [0, 0.44] },
+    { at: 3.36, az: -26, el: 8, dist: 18.5, focus: 8, wide: [0.46, 0], tall: [0.2, 0.34] },
     { at: 4.5, az: -44, el: 13, dist: 17, focus: 8, wide: [0.44, 0], tall: [0.2, 0.32] },
     { at: 5.5, az: -14, el: 21, dist: 35, focus: 3.5, wide: [0.44, 0], tall: [0.25, 0.32] },
     { at: 6.5, az: 24, el: 25, dist: 17, focus: 7.6, wide: [0.46, 0], tall: [0.25, 0.3] },
