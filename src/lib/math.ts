@@ -11,6 +11,14 @@ export const ramp = (value: number, from: number, to: number) => ease((value - f
 
 export type Key = readonly [at: number, value: number]
 
+/** How far something gets by `at` when its speed changes evenly from key to key and then stays as it is. */
+export function distance(speeds: readonly Key[], at: number): number {
+    return speeds.reduce((sum, [from, speed], i) => {
+        const [to, next] = speeds[i + 1] ?? [Infinity, speed], time = Math.max(0, Math.min(at, to) - from)
+        return sum + time * (time ? mix(speed, next, time / (to - from) / 2) : 0)
+    }, 0)
+}
+
 /**
  * Reads a keyframe table at `at`. Monotone cubic: the motion flows through each key without
  * stopping, and never overshoots the values either side of it.

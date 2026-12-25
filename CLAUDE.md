@@ -32,11 +32,13 @@ work best: see `PER_PICTURE` in `pace.ts`.
 - `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` and `moon` sets the pace from the
   first project to the landing. Keep it the same for both: the chapters change in the middle of the approach, so a different
   number makes the flight jump to another speed there. The one for `background` sets the pace of the profile and the timeline.
-- `pace.ts` spreads that scrolling over the crossing. The flight slows down while a card is read and picks up as it leaves,
-  always gradually. `CROSSING` is its speed between two projects, the same for all of them, where 1 is the Moon approach.
-  Cards move with the scroll itself, not with the flight clock.
-- `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. The ship must be in its lane by the time the
-  project arrives and until it has gone: see `HOLD` in `course.ts`, and change the two together.
+- `pace.ts` places every project on the scroll. The clock is the scroll itself, so the ship, the rocks and the cards keep one
+  speed from the first project to the last. A project with more screenshots only stays longer. Never slow the clock down while
+  a card is read: then the flight and the cards run at different speeds, and it feels quick in one place and slow in another.
+- The camera and the Moon follow the plan's clock. `planSpeeds` in `flight.ts` changes its speed, always gradually.
+- `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. Going is coming in played
+  backwards. The ship must be in its lane by the time the project arrives and until it has gone: see `HOLD` in `course.ts`, and
+  change the two together.
 - The Earth over the landing site turns once every `EARTH_DAY` seconds, in `scene/earthPath.ts`.
 
 ## Clean code
@@ -56,9 +58,10 @@ All in `src/components/journey`.
 
 | File | Holds |
 | --- | --- |
-| `chapters.ts` | The order of the story and the list of projects |
+| `chapters.ts` | The order of the story |
+| `projects.ts` | The list of projects |
 | `chapters/` | The words and pictures, one file per chapter |
-| `pace.ts` | How much scrolling each part of the flight takes |
+| `pace.ts` | How long each project stays and how far apart they are |
 | `scrollDrive.ts` | Scroll position to flight clock |
 | `pageDrive.ts` | Reads the scroll from the page and writes back what changed |
 | `flightView.ts` | Loads, sizes and paints the 3D view |

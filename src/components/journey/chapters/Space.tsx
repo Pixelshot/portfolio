@@ -1,10 +1,11 @@
 import Image from "next/image"
 import { ArrowUpRight } from "lucide-react"
 import { laneOf } from "../course"
-import { PROJECTS, type Project } from "../chapters"
 import { ExternalLink } from "../ExternalLink"
 import { Chapter, Frame } from "../Frame"
 import { Heading, Line } from "../Heading"
+import { CARDS, TITLE } from "../pace"
+import { PROJECTS, type Project } from "../projects"
 import { Statements } from "../Statements"
 
 /** Screenshots take turns while their project holds the screen: see gallery.ts. */
@@ -35,16 +36,19 @@ function Brief({ kind, project: { title, description, tags, link, linkLabel = "V
     )
 }
 
+/** The title waits until the ship has tipped over, which happens right behind it. */
+const ONCE_LEVEL = [0.03, 1.17] as const
+
 /** The crossing: the page turns sideways and each project is a stop on the way to the Moon. */
 export function Space() {
     return (
         <Chapter id="space">
-            <Frame chapter="space" index={0} layout="centre">
+            <Frame index={0} time={TITLE} layout="centre" span={ONCE_LEVEL}>
                 <Line as="h2">Projects</Line>
                 <p className="mx-auto mt-5.5 max-w-[40ch] text-lede leading-normal text-balance text-soft">Engineering work across full-stack, AI and mobile development.</p>
             </Frame>
             {PROJECTS.map(({ kind, project }, i) => (
-                <Frame key={project.title} chapter="space" index={i + 1} layout="panel" motion="slide" lane={laneOf(i)}>
+                <Frame key={project.title} index={i + 1} time={CARDS[i]} layout="panel" motion="slide" lane={laneOf(i)}>
                     <Gallery title={project.title} images={project.galleryImages} />
                     <Brief kind={kind} project={project} />
                 </Frame>

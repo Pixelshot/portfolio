@@ -1,5 +1,4 @@
 import { clamp } from "@/lib/math"
-import { cardLength, cardScroll, toScroll } from "./pace"
 
 /**
  * A project's screenshots. Scrolling only picks which one should be on screen: the change to it plays over a set time,
@@ -22,10 +21,10 @@ const AHEAD = 5
  */
 const SHOW = { second: 0.27, secondIfWide: 0.35, left: 0.5 }
 
-/** Which of `count` screenshots belongs on screen after `scrolled` frames of scrolling. */
-function shotAt(scrolled: number, count: number, wide: boolean) {
+/** Which of `count` screenshots belongs on screen after `scrolled` of the card's `length`, in frames of scrolling. */
+function shotAt(scrolled: number, length: number, count: number, wide: boolean) {
     const second = wide ? SHOW.secondIfWide : SHOW.second
-    const step = (cardLength(count) - SHOW.left - second) / Math.max(1, count - 1)
+    const step = (length - SHOW.left - second) / Math.max(1, count - 1)
     return clamp(1 + Math.floor((scrolled - second) / step), 0, count - 1)
 }
 
@@ -77,9 +76,9 @@ function createSlides(root: HTMLElement) {
     }
 }
 
-/** Runs one project's gallery. `frame` is its place in the crossing. */
-export function createGallery(root: HTMLElement, frame: number) {
-    const slides = createSlides(root), [comes, gone] = cardScroll(frame)
+/** Runs one project's gallery. `length` is how much scrolling its card takes, in frames. */
+export function createGallery(root: HTMLElement, length: number) {
+    const slides = createSlides(root)
     let wanted = 0, fetched = false
     root.style.setProperty("--turn", `${TURN}ms`)
 
@@ -88,13 +87,12 @@ export function createGallery(root: HTMLElement, frame: number) {
         for (const image of root.querySelectorAll("img")) image.loading = "eager"
     }
     return {
-        /** `at` is the clock of the crossing. */
-        update(at: number) {
-            const scroll = toScroll("space", at)
-            if (!fetched && at > frame - AHEAD) fetchAll()
-            wanted = shotAt(scroll - comes, slides.count, root.offsetWidth > window.innerWidth * 0.7)
+        /** `scrolled` counts from the moment the card starts to come in. */
+        update(scrolled: number) {
+            if (!fetched && scrolled > -AHEAD) fetchAll()
+            wanted = shotAt(scrolled, length, slides.count, root.offsetWidth > window.innerWidth * 0.7)
             // Out of sight: be ready with the right one for when the project comes back in.
-            if (scroll < comes || scroll > gone) slides.jump(wanted)
+            if (scrolled < 0 || scrolled > length) slides.jump(wanted)
             else slides.turnTo(() => wanted)
         },
         stop: slides.stop,

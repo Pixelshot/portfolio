@@ -1,5 +1,5 @@
-import { clamp, mix, ramp, track, type Key } from "@/lib/math"
-import { chapterStart } from "./chapters"
+import { clamp, distance, mix, ramp, track, type Key } from "@/lib/math"
+import { chapterStart, LAST_OF_CLIMB } from "./chapters"
 
 /**
  * The flight plan: where the rocket, camera, sky and planets are at a given flight clock.
@@ -10,10 +10,27 @@ import { chapterStart } from "./chapters"
  */
 export const CLOCK = { ignition: 1, liftoff: 1.95, cloudTop: 3.9, staging: 8.95, pitchOver: 12.7, arrival: 18.3, touchdown: 19.3 }
 
+const SPACE = chapterStart("space"), MOON = chapterStart("moon")
+
 /**
- * This plan is written for a launch of three frames and a crossing of four projects, with the Moon chapter at 18. With
- * more or fewer headlines or projects, the lift-off or the cruise takes longer or shorter and everything after it moves
- * along: this turns the page's clock into the plan's.
+ * How fast the plan runs for every frame of the page, from the last screen of the climb on. A frame of the crossing takes
+ * four times the scrolling of one of the climb, so the climb first slows down to a quarter. The cruise then runs slower the
+ * more projects there are, and picks up for the Moon.
+ */
+function planSpeeds(): Key[] {
+    const slowing = [0.6, 2.2] as const, gaining = [1.5, 0.5] as const, frames = MOON - SPACE, planned = 18 - 13
+    const eased = (slowing[0] + slowing[1] + gaining[0] + gaining[1]) / 2, cruise = (planned - eased) / (frames - eased)
+    return [
+        [SPACE - LAST_OF_CLIMB.length, 1], [SPACE, 0.25],
+        [SPACE, 1], [SPACE + slowing[0], 1], [SPACE + slowing[1], cruise], [MOON - gaining[0], cruise], [MOON - gaining[1], 1],
+    ]
+}
+const SPEEDS = planSpeeds()
+
+/**
+ * This plan is written for a launch of three frames and a crossing of four projects, with the Moon chapter at 18. With more
+ * or fewer headlines or projects, the lift-off or the cruise takes longer or shorter and everything after it moves along:
+ * this turns the page's clock into the plan's. It changes speed only gradually, or the whole view would lurch.
  */
 export function planClock(page: number) {
     const launch = 3, away = 2, added = chapterStart("background") - launch
@@ -22,13 +39,11 @@ export function planClock(page: number) {
     const half = added ? 2.5 : launch
     if (page < launch) return mix(away, half, page - away)
     if (page < launch + added) return mix(half, launch, (page - launch) / added)
-    const clock = page - added, from = 14.4, moon = 18, to = chapterStart("moon") - added - 0.5
-    if (clock <= from) return clock
-    return clock >= to ? clock - to + moon - 0.5 : mix(from, moon - 0.5, (clock - from) / (to - from))
+    return page < SPEEDS[0][0] ? page - added : 12 + distance(SPEEDS, page)
 }
 
-/** How far along the crossing it is, 0..1: slides the stars. It follows the page's clock, so they pass as fast at the first project as at the last. */
-export const travelAt = (page: number) => clamp((page - chapterStart("space") + 0.1) / (chapterStart("moon") - chapterStart("space") + 0.4))
+/** How far along the crossing it is, 0..1: slides the stars. It follows the page's clock, so they always pass at one speed. */
+export const travelAt = (page: number) => clamp((page - SPACE + 0.1) / (MOON - SPACE + 0.4))
 
 type Shot = {
     at: number
@@ -105,7 +120,7 @@ const THROTTLE: Key[] = [[1, 0], [1.25, 0.55], [1.9, 1], [8.75, 1], [8.9, 0], [9
 /** The Moon's centre on a wide screen (-1..1) and its radius as a share of half the screen height. */
 const MOON_X: Key[] = [[12.6, 1.2], [13.5, 0.76], [15.5, 0.82], [17.8, 0.86], [18.3, 0.1]]
 const MOON_Y: Key[] = [[12.6, -0.2], [13.5, -0.45], [14.5, -0.6], [16.6, -0.64], [17.4, -0.48], [17.8, -0.46], [18.3, -0.35]]
-const MOON_SIZE: Key[] = [[12.6, 0.06], [13.5, 0.09], [15.5, 0.17], [17.6, 0.34], [17.85, 0.44], [18.3, 1.35]]
+const MOON_SIZE: Key[] = [[12.6, 0.06], [13.5, 0.09], [15.5, 0.17], [17.3, 0.3], [17.7, 0.44], [18, 0.74], [18.3, 1.35]]
 
 /**
  * It lies level for the crossing. As the Moon comes up it lifts its nose to about half past one on a clock face and turns
@@ -179,7 +194,12 @@ export const flightAt = (clock: number) => ({ ...climbAt(clock), ...cruiseAt(clo
 export type Flight = ReturnType<typeof flightAt>
 
 const ALTITUDE: Key[] = [[1.95, 0], [2.5, 0.4], [3.5, 6], [4.5, 14], [5.5, 28], [6.5, 46], [7.5, 62], [8.5, 84], [9, 100], [10.5, 210], [12.5, 408], [13, 600]]
-const TO_MOON: Key[] = [[13, 384400], [14.5, 290000], [15.5, 200000], [16.5, 120000], [17.5, 52000], [18.46, 270], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
+/** Where the crossing's countdown of kilometers starts and ends. It runs evenly in between, on the page's clock. */
+const TO_MOON = { from: 384400, to: 270, start: SPACE, end: MOON + 0.46 }
+const LANDING: Key[] = [[TO_MOON.end, TO_MOON.to], [MOON + 0.6, 180], [MOON + 0.8, 84], [MOON + 1, 24], [MOON + 1.15, 6], [MOON + 1.3, 0]]
+const leftAt = (page: number) => page > TO_MOON.end
+    ? track(LANDING, page)
+    : mix(TO_MOON.from, TO_MOON.to, (page - TO_MOON.start) / (TO_MOON.end - TO_MOON.start))
 const LAYERS: readonly [until: number, name: string][] = [
     [12, "Troposphere"], [50, "Stratosphere"], [85, "Mesosphere"], [99.5, "Edge of space"], [Infinity, "Thermosphere"],
 ]
@@ -195,7 +215,8 @@ export function countdownAt(clock: number): number | null {
 }
 
 /** The instrument readout: what the flight computer would show. */
-export function telemetryAt(clock: number): { label: string; value: string } {
+export function telemetryAt(page: number): { label: string; value: string } {
+    const clock = planClock(page)
     if (clock < 1) return { label: "Launch pad", value: "Ready" }
     if (clock < CLOCK.liftoff) return { label: "Launch pad", value: "Ignition" }
     if (clock < 13) {
@@ -203,6 +224,6 @@ export function telemetryAt(clock: number): { label: string; value: string } {
         return { label: LAYERS.find(([until]) => km < until)![1], value: `${km < 10 ? km.toFixed(1) : Math.round(km)} km` }
     }
     if (clock >= CLOCK.touchdown) return { label: "The Moon", value: "Landed" }
-    const km = track(TO_MOON, clock)
+    const km = leftAt(page)
     return { label: "To the Moon", value: `${(km > 5000 ? Math.round(km / 100) * 100 : Math.round(km)).toLocaleString("en-US")} km` }
 }
