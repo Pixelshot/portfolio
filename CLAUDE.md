@@ -84,8 +84,8 @@ All in `src/components/journey`.
 | `quality.ts` | Lowers the sharpness on devices that cannot keep up |
 
 In `scene/`, `createScene.ts` puts everything together. `later.ts` lists what is built after the first screen shows, and when.
-`view.ts` is the camera, and `Moment` there is what every piece gets to draw one frame. `mesh.ts` and `canvas.ts` hold the shared
-helpers for models and painted textures.
+`view.ts` is the camera, and `Moment` there is what every piece gets to draw one frame. `mesh.ts`, `steel.ts`, `cladding.ts` and
+`canvas.ts` hold the shared helpers for models, steelwork, weathered walls and painted textures.
 
 The flight clock counts frames. `flight.ts` is written for two headline lines and four projects, and `planClock` maps the
 real clock onto it. So change `flight.ts` numbers as if there were that many, whatever the real count is.
@@ -101,6 +101,8 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
   ribs or grain finer than a pixel shimmer: that is why the engine bells have painted ribs, and Moon dust loses its grain far away.
 - The Moon's ground is level where the pads, the astronaut and the flag stand. Keep craters and stones off it: see `pitAt` and `CLEAR`
   in `scene/landingSite.ts`.
+- The surroundings of the pad follow Launch Complex 39A at Kennedy Space Center in the Shuttle years, about 14 feet to a unit: see
+  `scene/launchYard.ts`. Keep tall things out from behind the name, the countdown and the rocket on wide and tall screens.
 - Clouds, smoke and dust need `markSolid` on whatever they touch, or they are cut off in straight lines.
 - Smoke is one big mesh, so the exhaust is drawn after it. Drawn before, it only shows in front of the engines.
 - Do not turn the camera while the Earth rises before the landing. The sky slides behind it and the Earth seems to swing.

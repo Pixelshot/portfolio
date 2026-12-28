@@ -10,6 +10,12 @@ export function solid<G extends THREE.BufferGeometry, M extends THREE.Material>(
     return mesh
 }
 
+/** For things too far off to show their shadows: each one would be drawn a second time for nothing. */
+export function withoutShadows<T extends THREE.Object3D>(object: T) {
+    object.traverse((part) => { part.castShadow = part.receiveShadow = false })
+    return object
+}
+
 /** Lays a flat shape, a ring or a short cylinder on its side: it faces `up` or `down` instead of the viewer. */
 export function lay<T extends THREE.Object3D>(object: T, facing: "up" | "down" = "down") {
     object.rotation.x = facing === "up" ? -Math.PI / 2 : Math.PI / 2

@@ -51,18 +51,34 @@ export function bakeGalaxy(renderer: THREE.WebGLRenderer, width: number) {
     return target.texture
 }
 
+/** Left of the rocket and well up, seen from the pad. */
+const MORNING_MOON = new THREE.Vector3(0.02, 0.2, -1).normalize()
+
 const DOME_FRAGMENT = /* glsl */ `
 varying vec3 vDir;
-uniform sampler2D uGalaxy; uniform vec3 uSun, uZenith, uHorizon, uGlow; uniform float uAir, uStars, uTurn, uClouds; uniform sampler2D uMottle;
+uniform sampler2D uGalaxy; uniform vec3 uSun, uZenith, uHorizon, uGlow; uniform float uAir, uStars, uTurn, uClouds, uDrift; uniform sampler2D uMottle;
+// Where the Moon still hangs in the morning sky, and how big: this is where the flight goes.
+const vec3 MOON = vec3(${MORNING_MOON.toArray().map((n) => n.toFixed(6)).join(", ")}); const float MOON_SIZE = .017;
+vec3 morningMoon(vec3 d, vec3 color){
+  if (dot(d, MOON) < .9995) return color;
+  vec3 side = normalize(cross(vec3(0., 1., 0.), MOON)), over = cross(MOON, side);
+  vec2 at = vec2(dot(d, side), dot(d, over)) / MOON_SIZE;
+  float r = length(at), disc = smoothstep(1., .94, r);
+  // As pale as the sky lets it be: only its lit side shows, with its seas a little darker.
+  vec3 n = normalize(side * at.x + over * at.y - MOON * sqrt(max(0., 1. - r * r)));
+  float lit = smoothstep(-.05, .5, dot(n, normalize(vec3(-.95, .3, .1)))), seas = texture2D(uMottle, at * .11 + .27).r;
+  return color + vec3(1., .93, .86) * disc * lit * mix(.12, .42, smoothstep(.62, .9, seas)) * uClouds;
+}
 float dither(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5; }
 void main(){
   vec3 d = normalize(vDir);
   float up = max(d.y, 0.), toSun = max(dot(d, uSun), 0.);
   vec3 color = mix(uHorizon, uZenith, 1. - exp(-up * 4.2));
   color += uGlow * (exp(-up * 9.) * .5 + pow(toSun, 7.) * .4);
+  color = morningMoon(d, color);
   if (uClouds > .001 && d.y > .004) {
     // Streaks on a flat layer high above, so they shrink and close up toward the horizon. The low sun lights them from below.
-    vec2 at = d.xz / (d.y + .07);
+    vec2 at = d.xz / (d.y + .07) + vec2(uDrift, 0.);
     float veil = texture2D(uMottle, at * vec2(.05, .16) + .1).r, wisps = texture2D(uMottle, at * vec2(.16, .5) + veil * .12).r;
     float cloud = smoothstep(.74, .98, veil * .62 + wisps * .38) * smoothstep(.004, .06, d.y) * (1. - smoothstep(.5, .95, d.y)) * uClouds;
     vec3 lit = mix(uGlow * 1.25 + uHorizon * .55, uZenith * .5 + uGlow * .3, smoothstep(.05, .5, d.y) * .8);
@@ -83,7 +99,7 @@ export function createSky(sun: THREE.Vector3, mottle: THREE.Texture) {
     const uniforms = {
         uGalaxy: { value: null as THREE.Texture | null }, uSun: { value: sun },
         uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
-        uAir: { value: 1 }, uStars: { value: 0 }, uTurn: { value: 0 }, uClouds: { value: 1 }, uMottle: { value: mottle },
+        uAir: { value: 1 }, uStars: { value: 0 }, uTurn: { value: 0 }, uClouds: { value: 1 }, uDrift: { value: 0 }, uMottle: { value: mottle },
     }
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false, uniforms, vertexShader: DOME_VERTEX,

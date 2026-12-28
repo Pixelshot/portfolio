@@ -6,7 +6,7 @@ import { clamp, ease, mix } from "@/lib/math"
  */
 
 /** How long a trip takes, in ms: some time to set off and arrive, and some for every frame on the way, up to a limit. */
-const TIME = { base: 1200, perFrame: 170, most: 5000 }
+const TIME = { base: 2000, perFrame: 290, most: 10000 }
 
 /** Everything a visitor does to take over the scrolling. */
 const TAKE_OVER = ["wheel", "touchstart", "pointerdown", "keydown"]

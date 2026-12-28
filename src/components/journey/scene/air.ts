@@ -37,11 +37,11 @@ function createLights(small: boolean) {
 /** Sky, lights and fog. `haze` is the colour distant things melt into: the same mix as the sky's own horizon. */
 export function createAir(scene: THREE.Scene, small: boolean, mottle: THREE.Texture) {
     const sky = createSky(SUN, mottle), { lights, update: updateLights } = createLights(small)
-    const { uZenith, uHorizon, uGlow, uAir, uStars, uTurn, uClouds } = sky.uniforms
+    const { uZenith, uHorizon, uGlow, uAir, uStars, uTurn, uClouds, uDrift } = sky.uniforms
     const fog = scene.fog = new THREE.FogExp2("#000", 0)
     return {
         dome: sky.dome, lights, haze: fog.color, uniforms: sky.uniforms,
-        update({ clock, flight, travel }: Moment) {
+        update({ clock, time, flight, travel }: Moment) {
             // Sunrise, then clear blue, then thin air giving way to the galaxy.
             const phase = ramp(clock, 2, 3.8) + ramp(clock, 4, 7)
             between(uZenith.value, COLORS.zenith, phase)
@@ -50,6 +50,7 @@ export function createAir(scene: THREE.Scene, small: boolean, mottle: THREE.Text
             uAir.value = flight.air
             // The high, thin clouds of the morning stay behind on the ground.
             uClouds.value = 1 - ramp(clock, 2.6, 3.8)
+            uDrift.value = time * 0.004
             uStars.value = mix(flight.stars * mix(0.55, 1.25, ramp(clock, 12.6, 14)), 0.24, flight.arrival)
             uTurn.value = travel * 0.07
             fog.color.copy(uGlow.value).multiplyScalar(0.5).add(uHorizon.value)
