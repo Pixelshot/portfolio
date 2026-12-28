@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { CLOCK } from "../flight"
 import { createStars, type createAir } from "./air"
 import { createAsteroids } from "./asteroids"
+import { stones } from "./boulder"
 import { markSolid } from "./depth"
 import { createEarthPath } from "./earthPath"
 import { createLanding } from "./landing"
@@ -69,13 +70,16 @@ function planClimb(built: Built, { renderer, small, air, board, join, pictures, 
 
 /** The Moon, the asteroids on the way there, and the landing site. */
 function planCrossing(built: Built, { small, join, pictures, puff }: Tools): Part[] {
+    let stone: ReturnType<typeof stones>
     const addCrew = () => {
         built.landing!.populate()
         join((built.dust = createDust(small ? 60 : 110, puff())).mesh)
     }
     return [
         { by: 12.6, build: () => join((built.moon = buildMoon(pictures)).frame) },
-        { by: 13.1, build: () => join((built.asteroids = createAsteroids(small)).group) },
+        // In two steps, as both take a while: first what the asteroids are made of, then their shapes.
+        { by: 12.8, build: () => void (stone = stones()) },
+        { by: 12.8, build: () => join((built.asteroids = createAsteroids(small, stone)).group) },
         { by: CLOCK.arrival, build: () => join((built.landing = createLanding(small)).site) },
         { by: CLOCK.arrival, build: addCrew },
     ]

@@ -1,7 +1,7 @@
 import * as THREE from "three"
 import { clamp } from "@/lib/math"
 import { canvas, colorTexture, fill, fillDown, fillSpot, shaded, tiled } from "./canvas"
-import { fbm2, seeded } from "./noise"
+import { crater, fbm2, seeded } from "./noise"
 
 /** Runs over every pixel of a square, with its place as -1..1 across and down too. */
 function eachPixel(size: number, visit: (x: number, y: number, u: number, v: number) => void) {
@@ -158,4 +158,41 @@ export function groundTexture(period: number, contrast: number, size = 512) {
     })
     ctx.putImageData(image, 0, 0)
     return tiled(new THREE.CanvasTexture(el))
+}
+
+/** Adds something round to a height map that tiles. `rise` gives its height from the middle, 0, to its edge, 1, and a bit beyond. */
+function stamp(height: Float32Array, size: number, radius: number, random: () => number, rise: (d: number) => number) {
+    const left = random() * size, top = random() * size, reach = Math.ceil(radius * 1.8)
+    for (let y = -reach; y <= reach; y++) for (let x = -reach; x <= reach; x++) {
+        const at = ((Math.floor(top + y) + size) % size) * size + ((Math.floor(left + x) + size) % size)
+        height[at] += rise(Math.hypot(x, y) / radius) * radius
+    }
+}
+
+/** Dust, pockmarks and loose stones, in pixels of height. */
+function rubbleHeights(size: number) {
+    const height = new Float32Array(size * size), random = seeded(7)
+    eachPixel(size, (x, y) => {
+        height[y * size + x] = (fbm2((x / size) * 10, (y / size) * 10, 6, 10) - 0.5) * 26
+    })
+    for (let i = 0; i < 170; i++) stamp(height, size, 3 + Math.pow(random(), 4) * 34, random, (d) => crater(d, { depth: 0.42, rim: 0.1, width: 0.2 }))
+    for (let i = 0; i < 420; i++) stamp(height, size, 1.6 + Math.pow(random(), 5) * 9, random, (d) => Math.sqrt(Math.max(0, 1 - d * d)) * 0.8)
+    return height
+}
+
+/** The bare surface of an asteroid, which tiles: its slope across and down in RG, and how light it is in B. */
+export function rubbleTexture() {
+    const size = 512, height = rubbleHeights(size), data = new Uint8Array(size * size * 4)
+    const at = (x: number, y: number) => height[((y + size) % size) * size + ((x + size) % size)]
+    const slope = (rise: number) => (clamp(rise / 2, -1, 1) * 0.5 + 0.5) * 255
+    eachPixel(size, (x, y) => {
+        // Hollows are a little darker than what sticks out of them.
+        const hollow = at(x, y) - (at(x - 7, y) + at(x + 7, y) + at(x, y - 7) + at(x, y + 7)) / 4
+        data.set([slope(at(x + 1, y) - at(x - 1, y)), slope(at(x, y + 1) - at(x, y - 1)), clamp(0.72 + hollow * 0.07, 0.3, 1) * 255, 255], (y * size + x) * 4)
+    })
+    const texture = tiled(new THREE.DataTexture(data, size, size, THREE.RGBAFormat))
+    texture.minFilter = THREE.LinearMipmapLinearFilter
+    texture.magFilter = THREE.LinearFilter
+    texture.generateMipmaps = texture.needsUpdate = true
+    return texture
 }

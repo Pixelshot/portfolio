@@ -1,4 +1,4 @@
-import { clamp } from "@/lib/math"
+import { clamp, ease, mix } from "@/lib/math"
 
 /** Value noise for shaders: `noise` and a five-octave `fbm`, both 0..1. */
 export const GLSL_NOISE = /* glsl */ `
@@ -47,6 +47,26 @@ export function fbm2(x: number, y: number, octaves = 5, wrap = 0) {
         if (wrap) wrap *= 2
     }
     return clamp(sum / total)
+}
+
+const hash3 = (x: number, y: number, z: number) => hash2(x + Math.imul(z, 1597), y + Math.imul(z, 51749))
+
+/** 3D value noise, 0..1: for shapes that are looked at from all around. */
+function noise3(x: number, y: number, z: number) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), u = ease(x - xi), v = ease(y - yi), w = ease(z - zi)
+    const row = (j: number, k: number) => mix(hash3(xi, yi + j, zi + k), hash3(xi + 1, yi + j, zi + k), u)
+    return mix(mix(row(0, 0), row(1, 0), v), mix(row(0, 1), row(1, 1), v), w)
+}
+
+/** Like `fbm2`, for a point in space. */
+export function fbm3(x: number, y: number, z: number, octaves = 4) {
+    let sum = 0, total = 0
+    for (let i = 0; i < octaves; i++) {
+        const scale = 2 ** i
+        sum += noise3(x * scale, y * scale, z * scale) / scale
+        total += 1 / scale
+    }
+    return sum / total
 }
 
 /** The ground's height across a crater, `d` radii from its middle: a bowl with a raised rim. Nothing beyond 2. */

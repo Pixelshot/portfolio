@@ -83,6 +83,10 @@ export const rockAt = (rock: Rock, clock: number, tall: boolean) => ({
     size: rock.size * (tall ? 0.55 : 1),
 })
 
+/** As the ship starts to level off into the belt. Only rocks still out of the picture then are there: they fly in from the right. */
+const ENTRY = START - 0.1
+export const comesIn = (rock: Rock, tall: boolean) => rockAt(rock, ENTRY, tall).x > 1.1
+
 /** Whether a background rock stays visibly clear of the ship for the whole crossing. */
 export function staysClear(rock: Rock) {
     for (const [tall, aspect] of [[false, 1.6], [true, 0.5]] as const) {

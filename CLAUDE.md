@@ -97,6 +97,8 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 - Clouds, smoke and dust need `markSolid` on whatever they touch, or they are cut off in straight lines.
 - Smoke is one big mesh, so the exhaust is drawn after it. Drawn before, it only shows in front of the engines.
 - Do not turn the camera while the Earth rises before the landing. The sky slides behind it and the Earth seems to swing.
+- Asteroids fly in from the right edge, solid and at full size. Never fade them in or switch them on in view: see `comesIn` in
+  `course.ts`. Their shape and surface are in `scene/boulder.ts`.
 - The words must never cover the ship. Each project leaves a lane clear for it: see `laneOf`.
 - Pictures must not wait for the browser's lazy loading, or they pop in late. The portrait loads with the page and
   screenshots load a few frames ahead: see `AHEAD` in `gallery.ts`.
