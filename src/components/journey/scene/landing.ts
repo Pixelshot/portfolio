@@ -1,3 +1,4 @@
+import type * as THREE from "three"
 import { mix, ramp } from "@/lib/math"
 import { HATCH, strollAt } from "../stroll"
 import { createAstronaut } from "./astronaut"
@@ -38,13 +39,17 @@ function createCrew(heightAt: (x: number, z: number) => number) {
     }
 }
 
-/** The landing site and what happens on it. `populate` adds the crew later, as it takes a while to build. */
-export function createLanding(small: boolean) {
-    const { site, heightAt, show } = createLandingSite(small)
+/** The landing site and what happens on it. `scatter` adds the stones and `populate` the crew later, as each takes a while to build. */
+export function createLanding(small: boolean, rubble: THREE.Texture) {
+    const { site, heightAt, show, scatter } = createLandingSite(small, rubble)
     let crew: ReturnType<typeof createCrew> | undefined
     markSolid(site)
     return {
         site,
+        scatter() {
+            scatter()
+            markSolid(site)
+        },
         populate() {
             crew = createCrew(heightAt)
             crew.groups.forEach(markSolid)
@@ -53,7 +58,7 @@ export function createLanding(small: boolean) {
         update(moment: Moment) {
             const { ground, descent } = moment.flight
             site.visible = ground > 0
-            show.value = ground
+            show(ground)
             site.position.y = FOOT_LEVEL - 0.03 - descent
             if (!site.visible) return
             crew?.walk(moment)

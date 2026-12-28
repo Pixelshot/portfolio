@@ -46,6 +46,8 @@ type Patch = Partial<Record<"vertexShader" | "fragmentShader", Record<string, st
 
 /** Adds lines to one of three's own materials, each right after the named `#include`. */
 export function patchShader(material: THREE.Material, patch: Patch, uniforms: Record<string, THREE.IUniform> = {}) {
+    // Two materials with the same settings would share one program, and so the first one's lines.
+    material.customProgramCacheKey = () => JSON.stringify(patch)
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms)
         for (const stage of ["vertexShader", "fragmentShader"] as const) {

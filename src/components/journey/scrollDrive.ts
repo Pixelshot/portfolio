@@ -16,11 +16,9 @@ export const flightClock = (rects: readonly Rect[], viewport: number) =>
 /** Whether a frame has the screen, `at` counted from the start of its chapter. The last one keeps it. */
 export const hasScreen = ({ start, length }: FrameTime, at: number, last: boolean) => at >= start && (last || at < start + length)
 
-export const activeStop = (clock: number): string => {
-    let active = ""
-    for (const stop of STOPS) if (clock >= stop.from) active = stop.id
-    return active
-}
+/** The stop passed last. The menu has its own order, so that need not be the last one in the list. */
+export const activeStop = (clock: number) =>
+    STOPS.reduce((last, stop) => (clock >= stop.from && stop.from > last.from ? stop : last), { id: "", from: 0 }).id
 
 /** How far a clock has run through [from, to]; kept below 1 so a paused animation holds its last frame. */
 export const rangeProgress = (clock: number, from: number, to: number) =>

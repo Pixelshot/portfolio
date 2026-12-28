@@ -51,13 +51,15 @@ export const chapterStart = (id: ChapterId) => chapterOf(id).start
 export const moonClock = (point: number) => chapterStart("moon") + moonScroll(point)
 
 const stop = (id: string, label: string, chapter: ChapterId, frame: number, from = frame) => {
-    const { start, frames } = chapterOf(chapter)
-    return { id, label, chapter, frame, at: frames[frame].rest, from: start + frames[from].start }
+    const { start, frames } = chapterOf(chapter), at = frames[frame].rest
+    return { id, label, chapter, frame, at, clock: start + at, from: start + frames[from].start }
 }
 
-/** Nav links: where in its chapter each one goes, and the clock from which it counts as current. */
+/** Nav links in the order of the menu: where in its chapter each one goes, and the clock from which it counts as current. */
 export const STOPS = [
-    stop("experience", "Experience", "background", 0),
+    stop("experience", "Experience", "background", 1),
+    // On the way it comes before the experience.
+    stop("about", "About", "background", 0),
     stop("projects", "Projects", "space", 0),
     stop("contributions", "Contributions", "space", 1 + FIRST_CONTRIBUTION),
     // Current from the descent on, but the link goes to the landing.

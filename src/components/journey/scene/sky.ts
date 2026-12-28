@@ -53,13 +53,21 @@ export function bakeGalaxy(renderer: THREE.WebGLRenderer, width: number) {
 
 const DOME_FRAGMENT = /* glsl */ `
 varying vec3 vDir;
-uniform sampler2D uGalaxy; uniform vec3 uSun, uZenith, uHorizon, uGlow; uniform float uAir, uStars, uTurn;
+uniform sampler2D uGalaxy; uniform vec3 uSun, uZenith, uHorizon, uGlow; uniform float uAir, uStars, uTurn, uClouds; uniform sampler2D uMottle;
 float dither(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5; }
 void main(){
   vec3 d = normalize(vDir);
   float up = max(d.y, 0.), toSun = max(dot(d, uSun), 0.);
   vec3 color = mix(uHorizon, uZenith, 1. - exp(-up * 4.2));
   color += uGlow * (exp(-up * 9.) * .5 + pow(toSun, 7.) * .4);
+  if (uClouds > .001 && d.y > .004) {
+    // Streaks on a flat layer high above, so they shrink and close up toward the horizon. The low sun lights them from below.
+    vec2 at = d.xz / (d.y + .07);
+    float veil = texture2D(uMottle, at * vec2(.05, .16) + .1).r, wisps = texture2D(uMottle, at * vec2(.16, .5) + veil * .12).r;
+    float cloud = smoothstep(.74, .98, veil * .62 + wisps * .38) * smoothstep(.004, .06, d.y) * (1. - smoothstep(.5, .95, d.y)) * uClouds;
+    vec3 lit = mix(uGlow * 1.25 + uHorizon * .55, uZenith * .5 + uGlow * .3, smoothstep(.05, .5, d.y) * .8);
+    color = mix(color, lit, cloud * .45);
+  }
   color *= uAir;
   if (uStars > .001) {
     vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + .5 + uTurn, asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5);
@@ -71,11 +79,11 @@ void main(){
 }`
 
 /** The dome behind everything: sunrise and blue air near the ground, the galaxy once the air is gone. */
-export function createSky(sun: THREE.Vector3) {
+export function createSky(sun: THREE.Vector3, mottle: THREE.Texture) {
     const uniforms = {
         uGalaxy: { value: null as THREE.Texture | null }, uSun: { value: sun },
         uZenith: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
-        uAir: { value: 1 }, uStars: { value: 0 }, uTurn: { value: 0 },
+        uAir: { value: 1 }, uStars: { value: 0 }, uTurn: { value: 0 }, uClouds: { value: 1 }, uMottle: { value: mottle },
     }
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false, uniforms, vertexShader: DOME_VERTEX,

@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import { mix, ramp } from "@/lib/math"
-import { GROUND } from "./launchSite"
+import { GROUND } from "./launchGround"
 import { seeded } from "./noise"
 import { PuffField } from "./puffs"
 import { FOOT_LEVEL } from "./rocket"

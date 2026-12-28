@@ -7,7 +7,7 @@ import { createLaunchSite } from "./launchSite"
 import { createPainter, disposeAll } from "./painter"
 import { createRocket } from "./rocket"
 import { studioEnvironment } from "./studio"
-import { glowTexture } from "./textures"
+import { glowTexture, groundTexture } from "./textures"
 import { momentAt, View, type Moment } from "./view"
 
 export type JourneyScene = {
@@ -25,7 +25,8 @@ export type JourneyScene = {
 
 /** What the first screen shows. It is built before anything appears. */
 function createPad(scene: THREE.Scene, small: boolean) {
-    const glow = glowTexture(), air = createAir(scene, small), rocket = createRocket(glow), launchSite = createLaunchSite(glow)
+    const glow = glowTexture(), mottle = groundTexture(16, 1.1, 256), air = createAir(scene, small, mottle)
+    const rocket = createRocket(glow), launchSite = createLaunchSite(glow, mottle, air.haze)
     scene.add(air.dome, rocket.stack, launchSite, ...air.lights)
     markSolid(rocket.stack)
     markSolid(launchSite)
@@ -41,6 +42,7 @@ function createPad(scene: THREE.Scene, small: boolean) {
         },
         dispose() {
             glow.dispose()
+            mottle.dispose()
             air.uniforms.uGalaxy.value?.dispose()
         },
     }

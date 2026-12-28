@@ -39,6 +39,8 @@ work best: see `SHOTS` in `pace.ts`.
   It follows the scroll, but never faster than `TOP_SPEED`. Quick flicks on a touch screen add up and carry further each time, so
   without a limit the same stretch is calm once and rushes by the next time. When the scrolling stops far ahead of the flight,
   the flight comes to rest on the next project and the page is put back to there. Test with flicks, not only with steady scrolling.
+- Menu links fly the whole way, forward or back, and longer for a longer trip: see `trip.ts`. Never hand them back to the browser's
+  smooth scrolling. It arrives before the flight does, which then rests at a stop halfway. Any scrolling, tap or key ends the trip.
 - The camera and the Moon follow the plan's clock. `planSpeeds` in `flight.ts` changes its speed, always gradually.
 - `UNHURRIED` in `chapters.ts` is how much slower the way down to the Moon, and the scene after touchdown, are than the crossing.
   Use `moonClock` for anything timed there on the page's clock.
@@ -70,6 +72,7 @@ All in `src/components/journey`.
 | `pace.ts` | How long each project stays and how far apart they are |
 | `scrollDrive.ts` | Scroll position to flight clock |
 | `follow.ts` | How the flight follows that clock, and its top speed |
+| `trip.ts` | The flight a menu link makes |
 | `pageDrive.ts` | Reads the scroll from the page and writes back what changed |
 | `flightView.ts` | Loads, sizes and paints the 3D view |
 | `Heading.tsx`, `Statements.tsx`, `ExternalLink.tsx` | Titles, descriptions and links, shared by all chapters |
@@ -94,6 +97,10 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 
 - Never call `pow()` with a negative base in a shader. Apple devices return NaN, which shows as black squares.
 - Resize the renderer before painting, never after. The other way round flashes one black frame.
+- Fine detail on surfaces is painted in the shader or from a picture with smaller copies (`rubbleTexture`, `groundTexture`). Raised
+  ribs or grain finer than a pixel shimmer: that is why the engine bells have painted ribs, and Moon dust loses its grain far away.
+- The Moon's ground is level where the pads, the astronaut and the flag stand. Keep craters and stones off it: see `pitAt` and `CLEAR`
+  in `scene/landingSite.ts`.
 - Clouds, smoke and dust need `markSolid` on whatever they touch, or they are cut off in straight lines.
 - Smoke is one big mesh, so the exhaust is drawn after it. Drawn before, it only shows in front of the engines.
 - Do not turn the camera while the Earth rises before the landing. The sky slides behind it and the Earth seems to swing.

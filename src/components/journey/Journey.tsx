@@ -16,7 +16,7 @@ export function Journey({ version, lastUpdated }: { version: string; lastUpdated
     return (
         <div className="jr relative" ref={root}>
             <SpaceCanvas flight={flight} />
-            <JourneyNav active={active} />
+            <JourneyNav active={active} travel={(clock) => flight.current?.travel(clock) ?? false} />
             <main>
                 <Launch version={version} lastUpdated={lastUpdated} />
                 <Background />

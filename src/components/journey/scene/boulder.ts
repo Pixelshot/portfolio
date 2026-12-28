@@ -3,7 +3,6 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js"
 import { clamp } from "@/lib/math"
 import { patchShader, reshape } from "./mesh"
 import { crater, fbm3, seeded } from "./noise"
-import { rubbleTexture } from "./textures"
 
 type Random = () => number
 /** Somewhere in a box around the middle, one across. */
@@ -53,9 +52,15 @@ export function boulder(shape: THREE.BufferGeometry, seed: number) {
 
 /** Bare stone. The fine surface is laid on from three sides at once, so it shows no seams and nothing is stretched. */
 const SURFACE = {
-    vertexShader: { common: "varying vec3 vPlace, vFacing;", begin_vertex: "vPlace = position; vFacing = normal;" },
+    vertexShader: {
+        common: "varying vec3 vPlace, vFacing; varying mat3 vTurn;",
+        begin_vertex: `vPlace = position; vFacing = normal; vTurn = normalMatrix;
+            #ifdef USE_INSTANCING
+                vTurn = normalMatrix * mat3(instanceMatrix);
+            #endif`,
+    },
     fragmentShader: {
-        common: "varying vec3 vPlace, vFacing; uniform sampler2D uRubble; uniform mat3 normalMatrix;",
+        common: "varying vec3 vPlace, vFacing; varying mat3 vTurn; uniform sampler2D uRubble;",
         color_fragment: /* glsl */ `
             vec3 facing = normalize(vFacing), share = facing * facing * facing * facing;
             share /= share.x + share.y + share.z;
@@ -64,13 +69,13 @@ const SURFACE = {
         normal_fragment_maps: /* glsl */ `
             vec2 slopeX = onX.xy * 2. - 1., slopeY = onY.xy * 2. - 1., slopeZ = onZ.xy * 2. - 1.;
             vec3 slope = share.x * vec3(0., slopeX.y, slopeX.x) + share.y * vec3(slopeY.x, 0., slopeY.y) + share.z * vec3(slopeZ.xy, 0.);
-            normal = normalize(normalMatrix * (facing - slope * 1.2));`,
+            normal = normalize(vTurn * (facing - slope * 1.2));`,
     },
 }
 
 /** Three grays of stone, all with the same surface. */
-export function stones() {
-    const uRubble = { value: rubbleTexture() }
+export function stones(rubble: THREE.Texture) {
+    const uRubble = { value: rubble }
     return ["#9b9a99", "#85878b", "#948e87"].map((color) => {
         // Next to no light reaches the side that is turned away from the sun.
         const stone = new THREE.MeshStandardMaterial({ color, roughness: 1, vertexColors: true, envMapIntensity: 0.12, fog: false })

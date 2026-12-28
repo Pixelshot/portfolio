@@ -9,7 +9,7 @@ import { createLanding } from "./landing"
 import { createMoonPath } from "./moonPath"
 import { createPictures } from "./pictures"
 import { createEarth, createMoon } from "./planets"
-import { puffTexture } from "./textures"
+import { puffTexture, rubbleTexture } from "./textures"
 import type { Moment } from "./view"
 import { createClouds, createDust, createSmoke } from "./weather"
 
@@ -36,6 +36,8 @@ type Tools = {
     pictures: ReturnType<typeof createPictures>
     /** The picture all smoke, cloud and dust is made of. It takes a while to draw, so not before it is needed. */
     puff(): THREE.Texture
+    /** The bare, stony surface of the asteroids and the Moon. The same goes for this one. */
+    rubble(): THREE.Texture
 }
 
 /** One step of the building work. `by` is the clock at which it must be done. */
@@ -69,8 +71,11 @@ function planClimb(built: Built, { renderer, small, air, board, join, pictures, 
 }
 
 /** The Moon, the asteroids on the way there, and the landing site. */
-function planCrossing(built: Built, { small, join, pictures, puff }: Tools): Part[] {
-    let stone: ReturnType<typeof stones>
+function planCrossing(built: Built, { small, join, pictures, puff, rubble }: Tools): Part[] {
+    const addStones = () => {
+        built.landing!.scatter()
+        join(built.landing!.site)
+    }
     const addCrew = () => {
         built.landing!.populate()
         join((built.dust = createDust(small ? 60 : 110, puff())).mesh)
@@ -78,9 +83,10 @@ function planCrossing(built: Built, { small, join, pictures, puff }: Tools): Par
     return [
         { by: 12.6, build: () => join((built.moon = buildMoon(pictures)).frame) },
         // In two steps, as both take a while: first what the asteroids are made of, then their shapes.
-        { by: 12.8, build: () => void (stone = stones()) },
-        { by: 12.8, build: () => join((built.asteroids = createAsteroids(small, stone)).group) },
-        { by: CLOCK.arrival, build: () => join((built.landing = createLanding(small)).site) },
+        { by: 12.8, build: () => void rubble() },
+        { by: 12.8, build: () => join((built.asteroids = createAsteroids(small, stones(rubble()))).group) },
+        { by: CLOCK.arrival, build: () => join((built.landing = createLanding(small, rubble())).site) },
+        { by: CLOCK.arrival, build: addStones },
         { by: CLOCK.arrival, build: addCrew },
     ]
 }
@@ -127,7 +133,7 @@ type Setting = Pick<Tools, "renderer" | "small" | "air"> & {
 /** Everything further along the flight than the launch pad. */
 export function createLater({ scene, camera, board, ...setting }: Setting) {
     const { renderer, air } = setting, built: Built = {}
-    let changed = () => {}, puff: THREE.Texture | undefined
+    let changed = () => {}, puff: THREE.Texture | undefined, rubble: THREE.Texture | undefined
 
     const compile = (object: THREE.Object3D) => void renderer.compile(object, camera, scene)
     const join = (...objects: THREE.Object3D[]) => {
@@ -135,7 +141,7 @@ export function createLater({ scene, camera, board, ...setting }: Setting) {
         objects.forEach(compile)
     }
     const pictures = createPictures(renderer, () => changed())
-    const tools: Tools = { ...setting, pictures, join, board: () => compile(board()), puff: () => (puff ??= puffTexture()) }
+    const tools: Tools = { ...setting, pictures, join, board: () => compile(board()), puff: () => (puff ??= puffTexture()), rubble: () => (rubble ??= rubbleTexture()) }
     const builder = createBuilder([...planClimb(built, tools), ...planCrossing(built, tools)])
     return {
         /** Builds it all, a piece at a time. `onChange` runs whenever there is more to see. */
@@ -154,6 +160,7 @@ export function createLater({ scene, camera, board, ...setting }: Setting) {
             builder.stop()
             pictures.stop()
             puff?.dispose()
+            rubble?.dispose()
         },
     }
 }

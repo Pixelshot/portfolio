@@ -14,7 +14,7 @@ const EARLIEST_FIRST = [...experience].reverse()
 function Pilot() {
     return (
         <>
-            <h2 className="sr-only">Experience</h2>
+            <h2 className="sr-only">About</h2>
             <div className="mb-[clamp(18px,3vh,30px)] flex items-center gap-[clamp(18px,8vw-32px,40px)] text-shadow-fire sideways:mb-3 [--text-title:clamp(26px,min(4.3vw,9vh),64px)]">
                 {/* Tiny, and seen within seconds: fetched with the page. Left to the browser, it only starts on arrival. */}
                 <Image
@@ -38,6 +38,7 @@ export function Background() {
             <Frame index={0} layout="side"><Pilot /></Frame>
             {EARLIEST_FIRST.map(({ title, company, period, description }, i) => (
                 <Frame key={title + company} index={i + 1} layout="side">
+                    {i === 0 && <h2 className="sr-only">Experience</h2>}
                     <Heading above={period}>{title}</Heading>
                     <p className="mt-3 text-company font-semibold">{company}</p>
                     <Statements text={description} />

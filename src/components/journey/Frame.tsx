@@ -15,7 +15,7 @@ export function Chapter({ id, children }: { id: ChapterId; children: ReactNode }
     return (
         <section className="jr-chapter" data-chapter={id} data-steady={isSteady(id) || undefined} data-first={id === CHAPTERS[0].id || undefined} style={{ "--frames": length } as CSSProperties}>
             {STOPS.filter(({ chapter }) => chapter === id).map((stop) => (
-                <span key={stop.id} id={stop.id} className="jr-anchor" style={{ "--i": stop.frame, "--at": stop.at } as CSSProperties} />
+                <span key={stop.id} id={stop.id} tabIndex={-1} className="jr-anchor outline-none" style={{ "--i": stop.frame, "--at": stop.at } as CSSProperties} />
             ))}
             <div className="jr-stage">{children}</div>
         </section>
