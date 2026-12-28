@@ -11,37 +11,37 @@ import { beams, blocks, v, type Block, type Line } from "./steel"
  */
 
 /** The steel platform under the rocket, open in the middle for the flames, with a box of pipes on either side of the engines. */
-const PLATFORM = { long: 11.4, deep: 9.6, high: 0.95, hole: 2.5 }
+const PLATFORM = { long: 11.4, deep: 9.6, high: 0.62, foot: 0.2, hole: 2.5 }
 
 function platformBlocks(): Block[] {
-    const { long, deep, high, hole } = PLATFORM, y = GROUND + 0.35 + high / 2, side = (long - hole * 2) / 2, end = (deep - hole * 2) / 2
+    const { long, deep, high, hole } = PLATFORM, y = GROUND + PLATFORM.foot + high / 2, side = (long - hole * 2) / 2, end = (deep - hole * 2) / 2
     return [
         ...[-1, 1].map((s): Block => [v(s * (hole + side / 2), y, 0), v(side, high, deep)]),
         ...[-1, 1].map((s): Block => [v(0, y, s * (hole + end / 2)), v(hole * 2, high, end)]),
         // Ribs down its flanks, and the feet it stands on.
         ...Array.from({ length: 13 }, (_, i): Block[] => [-1, 1].map((s) => [v((i / 6 - 1) * (long / 2 - 0.1), y, s * (deep / 2 + 0.05)), v(0.09, high, 0.1)])).flat(),
-        ...[-1, 1].flatMap((s) => [-1, 0, 1].map((t): Block => [v(s * 4.6, GROUND + 0.18, t * 3.8), v(0.8, 0.36, 0.8)])),
-        ...[-1, 1].map((s): Block => [v(s * 3.4, GROUND + 0.35 + high + 0.75, -1.2), v(0.55, 1.5, 0.8)]),
+        ...[-1, 1].flatMap((s) => [-1, 0, 1].map((t): Block => [v(s * 4.6, GROUND + PLATFORM.foot / 2, t * 3.8), v(0.8, PLATFORM.foot, 0.8)])),
+        ...[-1, 1].map((s): Block => [v(s * 3.4, GROUND + PLATFORM.foot + high + 0.75, -1.2), v(0.55, 1.5, 0.8)]),
     ]
 }
 
 /** A handrail around the platform. */
 function railLines(): Line[] {
-    const { long, deep, high } = PLATFORM, foot = GROUND + 0.35 + high, x = long / 2 - 0.08, z = deep / 2 - 0.08
+    const { long, deep, high } = PLATFORM, foot = GROUND + PLATFORM.foot + high, x = long / 2 - 0.08, z = deep / 2 - 0.08
     const corners = [v(-x, foot, -z), v(x, foot, -z), v(x, foot, z), v(-x, foot, z)]
     return corners.flatMap((from, i): Line[] => {
         const to = corners[(i + 1) % 4], raised = (point: THREE.Vector3, by: number) => point.clone().setY(foot + by)
         const posts = Array.from({ length: 9 }, (_, n): Line => {
             const at = from.clone().lerp(to, n / 9)
-            return [at, raised(at, 0.3), 0.025]
+            return [at, raised(at, 0.24), 0.025]
         })
-        return [[raised(from, 0.3), raised(to, 0.3), 0.025], [raised(from, 0.16), raised(to, 0.16), 0.018], ...posts]
+        return [[raised(from, 0.24), raised(to, 0.24), 0.025], [raised(from, 0.13), raised(to, 0.13), 0.018], ...posts]
     })
 }
 
 /** Girders and pipes along its flanks. */
 function girderLines(): Line[] {
-    const { long, deep, high } = PLATFORM, foot = GROUND + 0.35, z = deep / 2 + 0.12, x = (i: number) => (i / 6 - 1) * (long / 2 - 0.1)
+    const { long, deep, high } = PLATFORM, foot = GROUND + PLATFORM.foot, z = deep / 2 + 0.12, x = (i: number) => (i / 6 - 1) * (long / 2 - 0.1)
     return [-1, 1].flatMap((s): Line[] => [
         ...Array.from({ length: 12 }, (_, i): Line => [v(x(i), foot + (i % 2) * high, s * z), v(x(i + 1), foot + ((i + 1) % 2) * high, s * z), 0.07]),
         ...[0.05, high / 2, high - 0.05].map((y): Line => [v(-long / 2, foot + y, s * (z + 0.04)), v(long / 2, foot + y, s * (z + 0.04)), 0.06]),
@@ -50,7 +50,7 @@ function girderLines(): Line[] {
 
 /** Where its lamps are: under the handrail, all the way around. */
 export function platformLamps() {
-    const { long, deep, high } = PLATFORM, y = GROUND + 0.35 + high * 0.8
+    const { long, deep, high } = PLATFORM, y = GROUND + PLATFORM.foot + high * 0.8
     return Array.from({ length: 9 }, (_, i) => i / 4 - 1).flatMap((t) => [-1, 1].flatMap((s) => [v(t * long / 2, y, s * (deep / 2 + 0.25)), v(s * (long / 2 + 0.1), y, t * deep / 2)]))
 }
 

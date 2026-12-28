@@ -62,9 +62,14 @@ type Shot = {
 
 const SHOTS: readonly Shot[] = [
     { at: 0, az: -24, el: 1, dist: 27, focus: 5.6, wide: [0.42, 0], tall: [0.1, 0.24] },
-    { at: 0.7, az: -16, el: 0, dist: 23, focus: 5.2, wide: [0.4, 0], tall: [0.1, 0.24] },
-    { at: 1.4, az: 16, el: -34, dist: 3.1, focus: -0.05, wide: [0, 0.4], tall: [0, 0.34] },
-    { at: 1.8, az: 27, el: -29, dist: 3.7, focus: 0, wide: [0, 0.4], tall: [0, 0.34] },
+    // Down to the engines in one even move, from early in the count until the fire has settled. The height comes down while the
+    // camera is still far away: close by, the same drop would rush past.
+    // Tall screens look on from further back and so from lower: keep that above the platform's handrail.
+    { at: 0.4, az: -18, el: -1, dist: 21.5, focus: 4.9, wide: [0.41, 0.01], tall: [0.1, 0.29] },
+    { at: 0.8, az: -7, el: -8, dist: 13.6, focus: 3.3, wide: [0.33, 0.08], tall: [0.09, 0.42] },
+    { at: 1.2, az: 8, el: -20, dist: 7, focus: 1.3, wide: [0.16, 0.24], tall: [0.05, 0.42] },
+    { at: 1.6, az: 22, el: -28, dist: 3.7, focus: 0.05, wide: [0.01, 0.39], tall: [0, 0.34] },
+    { at: 1.8, az: 27, el: -28, dist: 3.6, focus: 0, wide: [0, 0.4], tall: [0, 0.34] },
     { at: 2.5, az: 14, el: -2, dist: 42, focus: 5.4, wide: [0, 0.4], tall: [0, 0.4] },
     // Holds the ship above the last line of the headline.
     { at: 2.84, az: 3, el: 1, dist: 45, focus: 5.4, wide: [0, 0.44], tall: [0, 0.44] },

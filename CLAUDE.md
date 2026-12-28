@@ -29,6 +29,8 @@ work best: see `SHOTS` in `pace.ts`.
   When the page stops halfway a change, the flight finishes it: see `finishedChange` in `follow.ts`.
 - The launch countdown follows the scroll from 10 and reaches zero at `CLOCK.ignition`: see `countdownAt` in `flight.ts`.
   The headline waits for it: `data-counting` on the page hides those words until the count has faded.
+- The camera moves down to the engines in one even move, from early in the count to well after ignition: the first rows of `SHOTS` in
+  `flight.ts`. Do not squeeze it between two of them, or that stretch rushes by. Tall screens see it from lower, so look at a phone too.
 - `--frame` in `journey.css` is how much scrolling a frame takes. The one for `space` and `moon` sets the pace from the
   first project to the landing. Keep it the same for both: the chapters change in the middle of the approach, so a different
   number makes the flight jump to another speed there. The one for `background` sets the pace of the profile and the timeline.

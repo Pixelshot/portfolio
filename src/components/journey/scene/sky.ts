@@ -52,7 +52,7 @@ export function bakeGalaxy(renderer: THREE.WebGLRenderer, width: number) {
 }
 
 /** Left of the rocket and well up, seen from the pad. */
-const MORNING_MOON = new THREE.Vector3(0.02, 0.2, -1).normalize()
+const MORNING_MOON = new THREE.Vector3(-0.07, 0.2, -1).normalize()
 
 const DOME_FRAGMENT = /* glsl */ `
 varying vec3 vDir;
