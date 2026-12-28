@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import { createLamps } from "./lamplight"
 import { GROUND, LAND } from "./launchGround"
 import { withoutShadows } from "./mesh"
 import { beams, blocks, latticeLines, v, type Block, type Lattice } from "./steel"
@@ -40,16 +41,7 @@ function createBeam(material: THREE.Material, from: THREE.Vector3, aim: THREE.Ve
     return beam
 }
 
-/** Small round glows: on the lamps, up the tower and along the edge of the pad. */
-function createGlow(material: THREE.SpriteMaterial, spot: THREE.Vector3, size: number) {
-    const glow = new THREE.Sprite(material)
-    glow.position.copy(spot)
-    glow.scale.setScalar(size)
-    return glow
-}
-
-export function createFloodlights(glowMap: THREE.Texture, steel: THREE.Material, dark: THREE.Material, small: readonly THREE.Vector3[]) {
-    const glow = new THREE.SpriteMaterial({ map: glowMap, color: "#ffe6c4", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
+export function createFloodlights(glowMap: THREE.Texture, steel: THREE.Material, dark: THREE.Material) {
     const light = new THREE.ShaderMaterial({ ...BEAM, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
     const edge = Array.from({ length: 16 }, (_, i) => v(Math.cos(i * 0.3927) * 14.6, GROUND + 0.25, Math.sin(i * 0.3927) * 14.6))
     // Two more stand on the pad itself and shine up past the nose.
@@ -60,6 +52,6 @@ export function createFloodlights(glowMap: THREE.Texture, steel: THREE.Material,
     return [
         withoutShadows(beams(steel, MASTS.flatMap((place) => latticeLines(mastOf(place))))), withoutShadows(blocks(dark, frames())),
         withoutShadows(blocks(new THREE.MeshBasicMaterial({ color: "#fff3df", fog: false }), MASTS.flatMap(lampsOf).map((at): Block => [at.setZ(at.z + 0.08), v(0.21, 0.21, 0.08)]))), ...beamsOfLight,
-        ...MASTS.map(({ x, z }) => createGlow(glow, v(x, TOP + 0.45, z + 0.3), 3)), ...[...small, ...edge].map((spot) => createGlow(glow, spot, 0.75)),
+        createLamps(glowMap, "#ffe6c4", 3, MASTS.map(({ x, z }) => v(x, TOP + 0.45, z + 0.3))), createLamps(glowMap, "#ffe6c4", 0.75, edge),
     ]
 }

@@ -2,11 +2,11 @@ import * as THREE from "three"
 import { createCladding } from "./cladding"
 import { GROUND, LAND } from "./launchGround"
 import { solid, withoutShadows } from "./mesh"
-import { beams, blocks, latticeLines, v, type Block, type Lattice, type Line } from "./steel"
+import { beams, blocks, v, type Block, type Line } from "./steel"
 
 /**
  * What stands around a launch pad at Kennedy Space Center, modelled on Launch Complex 39A in the Shuttle years and scaled to
- * this rocket, about 14 feet to a unit: the platform, the rotating service building, the water tower, the fuel tanks and the
+ * this rocket, about 14 feet to a unit: the platform, the water tower, the fuel tanks and the
  * assembly building on the skyline.
  */
 
@@ -39,25 +39,20 @@ function railLines(): Line[] {
     })
 }
 
-/** The rotating service building, swung away from the rocket: a tall clad room carried high up in a steel frame. */
-const ROOM = { x: 9.6, z: -7.4 }
-const FRAME: Lattice = { ...ROOM, half: 1.9, foot: GROUND, levels: 7, step: 1.95, thick: [0.17, 0.1, 0.07] }
-
-function roomBlocks(): Block[] {
-    const { x, z } = ROOM, middle = GROUND + 8.7
-    return [
-        [v(x, middle, z), v(3.3, 7.6, 3.3)], [v(x - 0.6, middle + 4.4, z), v(1.6, 1.2, 2)],
-        ...[0, 1, 2, 3].map((i): Block => [v(x, GROUND + 5 + i * 2.45, z), v(3.95, 0.09, 3.95)]),
-        // The doors that closed around the ship.
-        ...[-1, 1].map((s): Block => [v(x - 1.7, middle, z + s * 0.78), v(0.12, 7, 1.4)]),
-    ]
+/** Girders and pipes along its flanks. */
+function girderLines(): Line[] {
+    const { long, deep, high } = PLATFORM, foot = GROUND + 0.35, z = deep / 2 + 0.12, x = (i: number) => (i / 6 - 1) * (long / 2 - 0.1)
+    return [-1, 1].flatMap((s): Line[] => [
+        ...Array.from({ length: 12 }, (_, i): Line => [v(x(i), foot + (i % 2) * high, s * z), v(x(i + 1), foot + ((i + 1) % 2) * high, s * z), 0.07]),
+        ...[0.05, high / 2, high - 0.05].map((y): Line => [v(-long / 2, foot + y, s * (z + 0.04)), v(long / 2, foot + y, s * (z + 0.04)), 0.06]),
+    ])
 }
 
-/** The bridge on which it swings, from the tower. */
-const bridgeLines = (): Line[] => [2.2, 6.1, 10].flatMap((y): Line[] => {
-    const from = v(3.6, GROUND + y, -1.8), to = v(ROOM.x - 1.9, GROUND + y, ROOM.z + 1.4), up = v(0, 0.7, 0)
-    return [[from, to, 0.12], [from.clone().add(up), to.clone().add(up), 0.09], [from, to.clone().add(up), 0.06]]
-})
+/** Where its lamps are: under the handrail, all the way around. */
+export function platformLamps() {
+    const { long, deep, high } = PLATFORM, y = GROUND + 0.35 + high * 0.8
+    return Array.from({ length: 9 }, (_, i) => i / 4 - 1).flatMap((t) => [-1, 1].flatMap((s) => [v(t * long / 2, y, s * (deep / 2 + 0.25)), v(s * (long / 2 + 0.1), y, t * deep / 2)]))
+}
 
 /** The water that dampens the noise of the launch waits in a round tank on tall legs. */
 function createWaterTower(steel: THREE.Material, white: THREE.Material) {
@@ -104,14 +99,13 @@ function skyline(): { walls: Block[]; bands: Block[]; doors: Block[] } {
 }
 
 export function createLaunchYard(steel: THREE.Material, mottle: THREE.Texture) {
-    const gray = createCladding(mottle, "#8d9093", [1.5, 0.95], 0.6), white = createCladding(mottle, "#dad8d2", [1.1, 1.22], 0.55), tank = createCladding(mottle, "#eeece7", [1.7, 1.1], 0.14)
+    const gray = createCladding(mottle, "#8d9093", [1.5, 0.95], 0.6), tank = createCladding(mottle, "#eeece7", [1.7, 1.1], 0.14)
     const wall = createCladding(mottle, "#d9d7d2", [2.4, 1.6], 0.3), dark = createCladding(mottle, "#5b5f65", [2, 0.65], 0.3)
     const { walls, bands, doors } = skyline(), distant = new THREE.Group().add(
         blocks(wall, walls), blocks(gray, bands), blocks(dark, doors), createWaterTower(steel, tank),
         ...createFuelTank(steel, tank, 3.1, { x: -11, z: -76 }), ...createFuelTank(steel, tank, 2.5, { x: 15.5, z: -54 }),
     )
     return [
-        blocks(gray, platformBlocks()), beams(steel, [...railLines(), ...latticeLines(FRAME), ...bridgeLines()]), blocks(white, roomBlocks()),
-        withoutShadows(distant),
+        blocks(gray, platformBlocks()), beams(steel, [...railLines(), ...girderLines()]), withoutShadows(distant),
     ]
 }

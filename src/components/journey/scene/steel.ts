@@ -18,13 +18,24 @@ function boxes(material: THREE.Material, count: number, place: (matrix: THREE.Ma
     return mesh
 }
 
-export function beams(material: THREE.Material, lines: readonly Line[]) {
-    const up = v(0, 1, 0), turn = new THREE.Quaternion(), dir = v(0, 0, 0)
-    return boxes(material, lines.length, (matrix, i) => {
-        const [a, b, width] = lines[i], length = dir.subVectors(b, a).length()
-        turn.setFromUnitVectors(up, dir.normalize())
-        matrix.compose(v(0, 0, 0).addVectors(a, b).multiplyScalar(0.5), turn, v(width, length, width))
+const UP = v(0, 1, 0)
+
+/** Stretches a box of one unit from one end of a line to the other. */
+function stretch(matrix: THREE.Matrix4, [from, to, width]: Line) {
+    const along = to.clone().sub(from), length = along.length()
+    matrix.compose(from.clone().add(to).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, along.normalize()), v(width, length, width))
+}
+
+export const beams = (material: THREE.Material, lines: readonly Line[]) => boxes(material, lines.length, (matrix, i) => stretch(matrix, lines[i]))
+
+/** Puts beams somewhere else. There have to be as many as before. */
+export function moveBeams(mesh: THREE.InstancedMesh, lines: readonly Line[]) {
+    const matrix = new THREE.Matrix4()
+    lines.forEach((line, i) => {
+        stretch(matrix, line)
+        mesh.setMatrixAt(i, matrix)
     })
+    mesh.instanceMatrix.needsUpdate = true
 }
 
 export const blocks = (material: THREE.Material, list: readonly Block[]) =>

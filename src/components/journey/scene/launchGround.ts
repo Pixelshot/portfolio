@@ -41,7 +41,7 @@ const CONCRETE = {
     },
 }
 
-/** The ramp and the slopes of the pad: gravel lanes in front, mown grass everywhere else. */
+/** The ramp and the slopes of the pad: gravel lanes in front, and pale, weathered concrete everywhere else. */
 const SLOPE = {
     vertexShader: PLACE,
     fragmentShader: {
@@ -49,12 +49,15 @@ const SLOPE = {
         color_fragment: /* glsl */ `
             float broad = texture2D(uMottle, vWhere.xz * .06).r, fine = texture2D(uMottle, vWhere.xz * .5).r;
             float lane = lanes(vWhere.x, fine) * step(0., vWhere.z);
-            diffuseColor.rgb = mix(mix(vec3(.05, .07, .03), vec3(.13, .125, .06), broad), vec3(.42, .38, .33), lane) * mix(.6, 1.25, fine);`,
+            diffuseColor.rgb = mix(mix(vec3(.3, .25, .19), vec3(.47, .41, .32), smoothstep(.62, .88, broad)), vec3(.4, .37, .33) * mix(.7, 1.15, fine), lane) * mix(.82, 1.08, fine);
+            // Joints between the slabs, running straight down the slope.
+            float across = abs(fract((abs(vWhere.x) > abs(vWhere.z) ? vWhere.z : vWhere.x) / 2.4) - .5) * 2.4;
+            diffuseColor.rgb *= 1. - .3 * smoothstep(1.16, 1.2, across) * (1. - lane);`,
     },
 }
 
 /**
- * The coast at Cape Canaveral: scrub and sand with still lagoons between that mirror the sunrise, roads to the pad and
+ * The coast at Cape Canaveral: green scrub with long, still lagoons between that mirror the sunrise, roads to the pad and
  * around it, and behind a beach with surf, the ocean.
  */
 const COAST = {
@@ -63,7 +66,7 @@ const COAST = {
         common: DECLARE + LANES,
         color_fragment: /* glsl */ `
             vec2 spot = vWhere.xz;
-            float away = length(spot), broad = texture2D(uMottle, spot * .0021 + .37).r, middle = texture2D(uMottle, spot * .013).r, fine = texture2D(uMottle, spot * .13).r;
+            float away = length(spot), broad = texture2D(uMottle, vec2(dot(spot, vec2(.785, .62)) * .0024, dot(spot, vec2(.62, -.785)) * .0062) + .37).r, middle = texture2D(uMottle, spot * .013).r, fine = texture2D(uMottle, spot * .13).r;
             float east = dot(spot, vec2(.62, -.785)) + (broad - .78) * 60.;
             float sea = smoothstep(104., 105.5, east), sand = smoothstep(90., 97., east + fine * 8.) * (1. - sea);
             float surf = max(smoothstep(1.6, 0., abs(east - 106. - fine * 2.)), smoothstep(1.1, 0., abs(east - 113. - middle * 5.)) * smoothstep(.72, .85, middle));
@@ -72,7 +75,7 @@ const COAST = {
             float road = smoothstep(.15, 0., abs(away - 27.) - .75), way = lanes(spot.x, fine) * step(0., spot.y);
             // The causeway to the assembly building.
             vec2 along = normalize(vec2(-.16, -1.)); road = max(road, smoothstep(.2, 0., abs(dot(spot, vec2(-along.y, along.x))) - .9) * step(27., dot(spot, along)));
-            diffuseColor.rgb = mix(vec3(.035, .05, .022), vec3(.15, .125, .07), smoothstep(.7, .9, middle)) * mix(.45, 1.3, smoothstep(.6, .95, fine));
+            diffuseColor.rgb = mix(vec3(.03, .052, .018), vec3(.12, .13, .055), smoothstep(.7, .9, middle)) * mix(.45, 1.3, smoothstep(.6, .95, fine));
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .42, .32), sand);
             diffuseColor.rgb *= 1. - water * .92;
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .19, .18), road);

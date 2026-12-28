@@ -27,9 +27,9 @@ export type JourneyScene = {
 function createPad(scene: THREE.Scene, small: boolean) {
     const glow = glowTexture(), mottle = groundTexture(16, 1.1, 256), air = createAir(scene, small, mottle)
     const rocket = createRocket(glow), launchSite = createLaunchSite(glow, mottle, air.haze)
-    scene.add(air.dome, rocket.stack, launchSite, ...air.lights)
+    scene.add(air.dome, rocket.stack, launchSite.group, ...air.lights)
     markSolid(rocket.stack)
-    markSolid(launchSite)
+    markSolid(launchSite.group)
     const cruise = createCruise(rocket)
     return {
         air,
@@ -37,8 +37,7 @@ function createPad(scene: THREE.Scene, small: boolean) {
         update(moment: Moment) {
             air.update(moment)
             cruise(moment)
-            launchSite.visible = moment.flight.launchSite
-            launchSite.position.y = -moment.flight.climb
+            launchSite.update(moment)
         },
         dispose() {
             glow.dispose()
