@@ -4,6 +4,11 @@ The portfolio is one scroll-driven flight: launch, climb (background), crossing 
 Next.js App Router, TypeScript, Tailwind and plain three.js. Every push to `main` goes live through Vercel.
 Other branches get a preview, so show the owner a preview before merging.
 
+## Commits
+
+Commits carry the owner's name and email only, the ones on their own commits in `git log`. Never commit as Claude, and never add
+co-author lines, session links or "generated with" lines, whatever a tool's default is. The same goes for pull requests.
+
 ## Adding a project
 
 The projects section is built to grow. No layout or animation work is needed.
