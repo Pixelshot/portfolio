@@ -1,54 +1,48 @@
-# The Cyber Economist Portfolio
+<p align="center">
+  <a href="https://cyber-economist-portfolio.vercel.app"><img src="docs/readme/flight.webp" width="960" alt="A rocket launches, flies past projects and lands on the Moon as the page scrolls"></a>
+</p>
 
-A modern, responsive personal portfolio website designed to showcase professional experience, open-source contributions, and technical projects. Built with performance and aesthetics in mind, it tells its story as one flight: scrolling launches a rocket, climbs through the atmosphere, weaves past asteroids to each project and lands on the Moon.
+<h1 align="center">The Cyber Economist</h1>
 
-![Hero Section](public/screenshots/hero.png)
+<p align="center">
+  <b>A portfolio you fly through. Scroll to launch, land on the Moon.</b><br>
+  <a href="https://cyber-economist-portfolio.vercel.app">🚀 Take the flight</a>
+</p>
 
-## Tech Stack
+<p align="center">
+  <img src="docs/readme/stack.webp" width="700" alt="Next.js 16, React 19, TypeScript, Tailwind CSS 4, Three.js">
+</p>
 
-This project is built using the following technologies:
+## The journey
 
--   **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
--   **Language**: [TypeScript](https://www.typescriptlang.org/)
--   **Styling**: [Tailwind CSS](https://tailwindcss.com/)
--   **3D scene**: [Three.js](https://threejs.org/), driven by CSS scroll timelines with a JavaScript fallback
--   **Icons**: [Lucide React](https://lucide.dev/)
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/readme/launch.webp" alt="The rocket on the launch pad at sunrise, counting down"><br><b>1. Launch</b></td>
+    <td align="center" width="50%"><img src="docs/readme/climb.webp" alt="The rocket dropping its booster above the Earth, next to an entry of the timeline"><br><b>2. Climb: experience</b></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/readme/crossing.webp" alt="The rocket passing the LeapZone project among asteroids"><br><b>3. Crossing: projects</b></td>
+    <td align="center" width="50%"><img src="docs/readme/landing.webp" alt="The rocket on the Moon with an astronaut and the Malaysian flag"><br><b>4. Landing: contact</b></td>
+  </tr>
+</table>
 
-The page lives in `src/components/journey`: `flight.ts` and `course.ts` hold the flight plan, `chapters/` the content, `scene/` the 3D models. The Earth, cloud and Moon maps in `public/journey` are NASA imagery, taken from the `three-globe` and `globe.gl` packages.
+## Run it
 
-To add a project, or to work on the flight itself, start with [CLAUDE.md](CLAUDE.md).
+```bash
+npm install      # needs Node 20.9 or newer
+npm run dev      # http://localhost:3000
+```
 
-## Gallery
+## Change it
 
-### Projects Section
-![Projects Section](public/screenshots/projects.png)
+| I want to | Go to |
+|---|---|
+| ➕ Add a project | [`src/lib/data.ts`](src/lib/data.ts) |
+| ⏱️ Change the pace | [`pace.ts`](src/components/journey/pace.ts) |
+| 🛰️ Change the 3D models | [`scene/`](src/components/journey/scene) |
+| 📖 Read the full guide | [CLAUDE.md](CLAUDE.md) |
 
-### Experience Section
-![Experience Section](public/screenshots/experience.png)
+## Acknowledgments
 
-### Footer Section
-![Footer Section](public/screenshots/footer.png)
-
-## Getting Started
-
-1.  Install dependencies:
-    ```bash
-    npm install
-    # or
-    yarn install
-    ```
-
-2.  Run the development server:
-    ```bash
-    npm run dev
-    # or
-    yarn dev
-    ```
-
-3.  Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-## Inspired by these beautiful websites
-
--   [Deutsche & Japaner](https://deutscheundjapaner.com/?ref=siteinspire)
--   [Groth Studio](https://www.groth.studio/?ref=siteinspire)
--   [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
+Earth, cloud and Moon maps from the `three-globe` and `globe.gl` packages.<br>
+Inspired by [Deutsche & Japaner](https://deutscheundjapaner.com/?ref=siteinspire), [Groth Studio](https://www.groth.studio/?ref=siteinspire) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/).
