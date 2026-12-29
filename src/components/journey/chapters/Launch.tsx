@@ -39,7 +39,7 @@ export function Launch({ version, lastUpdated, play }: { version: string; lastUp
                 <h1 className="max-w-[6.4em] text-name text-balance">{name}</h1>
                 <Start play={play} />
                 <p className="mt-3.5 flex flex-wrap gap-x-6 text-note leading-[1.45] text-soft phone:mt-2.5">
-                    <span className="text-ink motion-reduce:hidden">Or scroll to fly it yourself</span>
+                    <span className="text-ink motion-reduce:hidden">Or feel free to scroll</span>
                     <span>v{version}, updated {lastUpdated}</span>
                 </p>
             </Frame>

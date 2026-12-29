@@ -1,4 +1,5 @@
 import { clamp, ease, mix } from "@/lib/math"
+import { clockOf, evenTime } from "./evenPace"
 
 /**
  * The flight that a menu link makes: along the whole way there, forward or back, however far it is. The browser's own smooth
@@ -21,7 +22,7 @@ export function createTrip() {
             if (!trip) return null
             const { from, to, takes } = trip, passed = trip.passed += dt
             if (passed >= takes) trip = null
-            return mix(from, to, ease(passed / takes))
+            return clockOf(mix(evenTime(from), evenTime(to), ease(passed / takes)))
         },
     }
 }

@@ -46,6 +46,9 @@ work best: see `SHOTS` in `pace.ts`.
   It follows the scroll, but never faster than `TOP_SPEED`. Quick flicks on a touch screen add up and carry further each time, so
   without a limit the same stretch is calm once and rushes by the next time. When the scrolling stops far ahead of the flight,
   the flight comes to rest on the next project and the page is put back to there. Test with flicks, not only with steady scrolling.
+- The climb and the crossing have a different `--frame`, so the same flight passes four times as fast at one side of that border as at
+  the other. `evenPace.ts` evens it out for all that flies by itself, and `follow.ts` brakes toward it. Whatever moves the clock by
+  itself has to count in `evenTime`, or the ship turns with a jolt on the way into the projects.
 - Menu links fly the whole way, forward or back, and longer for a longer trip: see `trip.ts`. Never hand them back to the browser's
   smooth scrolling. It arrives before the flight does, which then rests at a stop halfway. Any scrolling, tap or key ends the trip.
 - Play scrolls the page for the visitor, at `TOP_SPEED` from start to end, and always goes on from where the page is: see `autopilot.ts`.
@@ -82,6 +85,7 @@ All in `src/components/journey`.
 | `pace.ts` | How long each project stays and how far apart they are |
 | `scrollDrive.ts` | Scroll position to flight clock |
 | `follow.ts` | How the flight follows that clock, and its top speed |
+| `evenPace.ts` | One even speed from the climb into the crossing |
 | `trip.ts` | The flight a menu link makes |
 | `autopilot.ts` | Play, trips, and when scrolling takes over from them |
 | `PlayButton.tsx` | The small play button, and what every play button says |

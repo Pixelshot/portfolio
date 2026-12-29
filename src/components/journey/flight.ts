@@ -46,8 +46,10 @@ export function planClock(page: number) {
     return page < SPEEDS[0][0] ? page - added : 12 + distance(SPEEDS, page)
 }
 
-/** How far along the crossing it is, 0..1: slides the stars. It follows the page's clock, so they always pass at one speed. */
-export const travelAt = (page: number) => clamp((page - SPACE + 0.1) / (MOON - SPACE + 0.4))
+/** The stars start to slide gently, and then always pass at one speed: that of the page's clock. */
+const SLIDING: Key[] = [[SPACE, 0], [SPACE + 0.8, 1]]
+/** How far along the crossing it is, 0..1: slides the stars. */
+export const travelAt = (page: number) => clamp(distance(SLIDING, page) / distance(SLIDING, MOON + 0.3))
 
 type Shot = {
     at: number

@@ -1,5 +1,6 @@
-import { clamp } from "@/lib/math"
-import { CHAPTERS, chapterStart, moonClock } from "./chapters"
+import { clamp, mix, ramp } from "@/lib/math"
+import { CHAPTERS, chapterStart, LAST_OF_CLIMB, moonClock } from "./chapters"
+import { clockOf, evenTime } from "./evenPace"
 import { CHANGES, MOVING } from "./pace"
 
 /**
@@ -27,6 +28,13 @@ const UNCLEAR = 0.12
 const STILL = { stops: 160, finishes: 450 }
 
 const CALM_FROM = chapterStart("space")
+/** How hard it brakes on its way there: the most frames a second it may be above the top speed, for every frame still to go. */
+const BRAKE = 2.4
+const BRAKES_FROM = CALM_FROM - LAST_OF_CLIMB.length
+/** The most frames a second. It comes down to the top speed in time for the first project, or the flight would arrive with a jolt. */
+const speedLimit = (even: number) => TOP_SPEED + BRAKE * Math.max(0, evenTime(CALM_FROM) - even)
+/** How far it trails on the way there. */
+const trailAt = (shown: number) => mix(TRAIL.free, TRAIL.calm, ramp(shown, BRAKES_FROM, CALM_FROM))
 
 /** Where the flight can come to rest: from a card standing still until it leaves, and at the landing. */
 const RESTS = CHAPTERS.flatMap(({ id, start, frames, length }) => {
@@ -51,16 +59,22 @@ function finishedChange(clock: number, way: number) {
 /** Closes in on the goal, faster the further it is. */
 const chase = (shown: number, goal: number, dt: number) => shown + (goal - shown) * (1 - Math.exp(-dt / TRAIL.free))
 
-/** The same, but never above the top speed, and changing speed softly. */
+/** The same, but in even time, never above the speed limit, and changing speed softly. */
 function createCruise() {
     let speed = 0
     return {
         stop: () => { speed = 0 },
+        /** Goes on from the speed of a step that was not its own. */
+        takeOver(from: number, to: number, dt: number) {
+            if (dt) speed = ((evenTime(to) - evenTime(from)) * 1000) / dt
+            return to
+        },
         step(shown: number, goal: number, dt: number) {
-            const wanted = clamp((goal - shown) / (TRAIL.calm / 1000), -TOP_SPEED, TOP_SPEED)
+            const from = evenTime(shown), to = evenTime(goal), limit = speedLimit(from)
+            const wanted = clamp(((to - from) * 1000) / trailAt(shown), -limit, limit)
             speed += (wanted - speed) * (1 - Math.exp(-dt / SOFTEN))
-            const next = shown + (speed * dt) / 1000
-            return goal > shown ? Math.min(goal, next) : Math.max(goal, next)
+            const next = from + (speed * dt) / 1000
+            return clockOf(goal > shown ? Math.min(to, next) : Math.max(to, next))
         },
     }
 }
@@ -69,13 +83,14 @@ export function createFollower() {
     const cruise = createCruise()
     let shown = 0, goal = 0, way = 1, leaping = false
     const isFree = () => leaping || Math.min(shown, goal) < CALM_FROM
+    const isBraking = () => !leaping && shown > BRAKES_FROM && goal > shown
     return {
         /** One picture further, `dt` ms after the last, with the page scrolled to `clock`. */
         step(clock: number, dt: number) {
             if (Math.abs(clock - goal) > LEAP) leaping = true
             if (clock !== goal) way = Math.sign(clock - goal)
             goal = clock
-            shown = isFree() ? chase(shown, goal, dt) : cruise.step(shown, goal, dt)
+            shown = isFree() && !isBraking() ? cruise.takeOver(shown, chase(shown, goal, dt), dt) : cruise.step(shown, goal, dt)
             if (Math.abs(goal - shown) < 0.0004) shown = goal
             if (Math.abs(goal - shown) < 0.03) leaping = false
             return shown

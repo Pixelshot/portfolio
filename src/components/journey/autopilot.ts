@@ -1,4 +1,5 @@
 import { JOURNEY_END } from "./chapters"
+import { clockOf, evenTime } from "./evenPace"
 import { TOP_SPEED } from "./follow"
 import { createTrip } from "./trip"
 
@@ -41,7 +42,7 @@ function createPlayer(onPlaying: (playing: boolean) => void) {
             speed += ((playing ? TOP_SPEED : 0) - speed) * (1 - Math.exp(-dt / SOFTEN))
             if (!playing && speed < CREEP) speed = 0
             if (speed === 0) return null
-            const next = Math.min(JOURNEY_END, clock + (speed * dt) / 1000)
+            const next = Math.min(JOURNEY_END, clockOf(evenTime(clock) + (speed * dt) / 1000))
             if (next === JOURNEY_END) stop()
             return next
         },
