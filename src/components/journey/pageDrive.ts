@@ -29,7 +29,8 @@ function createMovers(frames: FoundFrame[]) {
     ))
     return (clock: number) => {
         for (const { el, from, to } of movers) {
-            const progress = rangeProgress(clock, from, to).toFixed(4)
+            // Six decimals: with four, a long card moves in steps of a few pixels and shakes on its way in and out.
+            const progress = rangeProgress(clock, from, to).toFixed(6)
             if (el.style.getPropertyValue("--fp") !== progress) el.style.setProperty("--fp", progress)
         }
     }

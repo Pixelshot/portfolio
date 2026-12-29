@@ -121,6 +121,8 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
   `scene/launchYard.ts`, `serviceBuilding.ts` and `lamplight.ts`. Keep tall things out from behind the name, the countdown and the rocket on wide and tall screens.
 - The clamps, walkways and hoses let go at lift-off, in `scene/breakaway.ts`. They follow the clock, so scrolling back closes them. The
   clamps must be open before the rocket moves.
+- `--fp` needs its six decimals. Rounded any coarser, long cards shake a few pixels back and forth while they slide in and out: see
+  `createMovers` in `pageDrive.ts`.
 - Clouds, smoke and dust need `markSolid` on whatever they touch, or they are cut off in straight lines.
 - Smoke is one big mesh, so the exhaust is drawn after it. Drawn before, it only shows in front of the engines.
 - Do not turn the camera while the Earth rises before the landing. The sky slides behind it and the Earth seems to swing.
