@@ -1,31 +1,43 @@
 import type * as THREE from "three"
 import { mix, ramp } from "@/lib/math"
-import { HATCH, strollAt } from "../stroll"
+import { footAt, HATCH, strollAt } from "../stroll"
 import { createAstronaut } from "./astronaut"
 import { markSolid } from "./depth"
 import { createFlag, FLAG_WIDTH } from "./flag"
+import { createFootShadows } from "./footShadows"
 import { createLandingSite } from "./landingSite"
 import { FOOT_LEVEL } from "./rocket"
 import { SUN, type Moment } from "./view"
 
+/** The drop from the hatch to the ground. */
+const SILL = HATCH.sill - FOOT_LEVEL
+
+/** The astronaut's walk to a spot fixed on the ground, chosen so the last shot shows it beside the ship. */
+function posesFor(camera: THREE.PerspectiveCamera, tall: boolean) {
+    const spot = tall ? { x: -1.5, z: 2 } : { x: -1.7 - 0.25 * Math.min(camera.aspect, 1.8), z: 3 }
+    return (walk: number) => {
+        const step = strollAt(walk, SILL, spot), facing = Math.atan2(camera.position.x - step.x, camera.position.z - step.z)
+        return { ...step, heading: mix(-0.75 * step.turn, facing, step.face) }
+    }
+}
+
 /** The astronaut and the flag, both standing on ground whose height is `heightAt`. */
 function createCrew(heightAt: (x: number, z: number) => number) {
-    const astronaut = createAstronaut(SUN), flag = createFlag()
+    const astronaut = createAstronaut(SUN), shadows = createFootShadows(), flag = createFlag()
     return {
-        groups: [astronaut.group, flag.group],
+        groups: [astronaut.group, shadows.group, flag.group],
         /** The astronaut climbs out of the hatch, bounds to a spot in the open, then waves at the visitor. */
         walk({ time, flight: { hatch, walk, wave }, view: { camera, tall } }: Moment) {
             const { group } = astronaut
-            group.visible = hatch > 0
+            shadows.group.visible = group.visible = hatch > 0
             if (!group.visible) return
-            // The spot is fixed on the ground, chosen so the last shot shows it beside the ship.
-            const spot = tall ? { x: -1.5, z: 2 } : { x: -1.7 - 0.25 * Math.min(camera.aspect, 1.8), z: 3 }
-            const step = strollAt(walk, HATCH.sill - FOOT_LEVEL, spot)
-            group.position.set(step.x, heightAt(step.x, step.z) + step.lift, step.z)
-            group.scale.setScalar(step.size)
-            const facing = Math.atan2(camera.position.x - step.x, camera.position.z - step.z)
-            group.rotation.y = mix(-0.75 * step.turn, facing, step.face)
-            astronaut.update(time, step, wave)
+            const poseAt = posesFor(camera, tall), { x, z, lift, size, heading, air } = poseAt(walk)
+            group.position.set(x, heightAt(x, z) + lift, z)
+            group.scale.setScalar(size)
+            group.rotation.y = heading
+            const feet = [-1, 1].map((side) => footAt(walk, side, { poseAt, heightAt, sill: SILL }))
+            astronaut.update(time, air, wave, feet)
+            shadows.update(feet, size, heightAt)
         },
         /** The Malaysian flag goes up on the open side of the ship while the astronaut walks out on the other. */
         raise({ flight: { pole, flag: open }, view: { camera: { aspect }, tall } }: Moment) {

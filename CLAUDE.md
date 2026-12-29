@@ -122,6 +122,9 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 - Resize the renderer before painting, never after. The other way round flashes one black frame.
 - Fine detail on surfaces is painted in the shader or from a picture with smaller copies (`rubbleTexture`, `groundTexture`). Raised
   ribs or grain finer than a pixel shimmer: that is why the engine bells have painted ribs, and Moon dust loses its grain far away.
+- The astronaut's boots are placed first, and the legs bend to reach them: see `footAt` in `stroll.ts` and `scene/legs.ts`. A boot on the
+  ground stays exactly where it came down, flat, while the body moves on over it with bent knees. Turn the body only in the air. Look at
+  the boots close up at every landing after changing the walk.
 - The Moon's ground is level where the pads, the astronaut and the flag stand. Keep craters and stones off it: see `pitAt` and `CLEAR`
   in `scene/landingSite.ts`.
 - The surroundings of the pad follow Launch Complex 39A at Kennedy Space Center in the Shuttle years, about 14 feet to a unit: see
