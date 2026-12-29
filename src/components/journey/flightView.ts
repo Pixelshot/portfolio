@@ -6,6 +6,14 @@ import type { Flight } from "./useJourneyScroll"
 const sceneCode = typeof window === "undefined" ? null : import("./scene/createScene")
 sceneCode?.catch(() => undefined)
 
+/**
+ * The ms between two pictures: 60 a second while the flight moves. While it stands still, only small things move, like a flame or
+ * the stars, and half as many will do. Every picture costs battery and makes a phone or tablet warm.
+ */
+const PACE = { flying: 1000 / 60, resting: 1000 / 30 }
+/** How long the flight has to stand still, in ms, before it counts as resting. Longer at first, to time how fast the device is. */
+const SETTLES = 700, TIMES = 2500
+
 type Options = {
     canvas: HTMLCanvasElement
     /** The box the picture fills. */
@@ -25,6 +33,8 @@ export class FlightView {
     /** The clock on screen. */
     private shown = 0
     private time = 0
+    /** How long the flight has stood still, in ms. It starts to count once everything is built. */
+    private stoodStill = SETTLES - TIMES
     /** With reduced motion every frame is a still. */
     private still = false
     private built = false
@@ -39,16 +49,29 @@ export class FlightView {
         this.load().catch(() => undefined)
     }
 
+    /** How many ms the next picture may wait. */
+    pace() {
+        return this.stoodStill < SETTLES ? PACE.flying : PACE.resting
+    }
+
     /** One step of the live view, `dt` ms after the last. */
     frame(dt: number) {
         this.still = false
         this.time += dt / 1000
-        const last = this.shown
+        const last = this.shown, flying = this.pace() === PACE.flying
         this.shown = this.options.flight.current?.step(dt) ?? last
-        // Both wipe the picture, so they have to come before the painting: the other way round shows one black frame.
-        // Frames are only worth timing once nothing else is going on in between them.
-        if (this.built && this.scene?.rehearse(dt, this.shown !== last)) this.sharpen(this.quality(dt))
+        this.watch(dt, this.shown !== last, flying)
         this.paint()
+    }
+
+    /** Gets later scenes ready, times the pictures and notices when the flight stands still. */
+    private watch(dt: number, moving: boolean, flying: boolean) {
+        if (moving) this.stoodStill = 0
+        // Both wipe the picture, so they have to come before the painting: the other way round shows one black frame.
+        if (!this.built || !this.scene?.rehearse(dt, moving)) return
+        if (!moving) this.stoodStill += dt
+        // Pictures are only worth timing once nothing else is going on in between them, and not while they wait on purpose.
+        if (flying) this.sharpen(this.quality(dt))
     }
 
     /** The live view stopped. With reduced motion it stays off. */

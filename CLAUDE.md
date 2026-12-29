@@ -146,6 +146,9 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 - The launch and the climb use CSS scroll timelines. The rest of the page, and every frame in browsers without them, uses the same
   keyframes through `--fp`. To test that path, set `data-jr-fallback` on `<html>` and take the `animation-timeline` rules out of
   the styles, both before the page loads.
+- Every picture costs battery and heat. There are 60 a second while the flight moves, also on a screen of 120, and 30 while it stands
+  still: see `PACE` in `flightView.ts`. A screen of 90 keeps its 90, as skipping every other one would leave 45.
+  Never time a resting picture for `quality.ts`.
 - With reduced motion the frames become a plain page over still views. Keep it working.
 
 ## Look and wording

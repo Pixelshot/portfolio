@@ -11,27 +11,28 @@ import { CLOCK_EVENT, type Flight } from "./useJourneyScroll"
 /** The live 3D view behind the whole page, plus the count and the flight readout that belong to it. */
 export function SpaceCanvas({ flight }: { flight: RefObject<Flight | null> }) {
     const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null)
-    const readout = useRef<HTMLParagraphElement>(null), count = useRef<HTMLParagraphElement>(null)
-    const view = useRef<FlightView | null>(null)
+    const readout = useRef<HTMLParagraphElement>(null), count = useRef<HTMLParagraphElement>(null), view = useRef<FlightView | null>(null)
 
     useEffect(() => {
         if (!canvas.current || !box.current) return
-        const live = view.current = new FlightView({
+        const listening = new AbortController(), live = view.current = new FlightView({
             canvas: canvas.current, box: box.current, flight,
             onPaint(shown, scene) {
                 if (readout.current) showReading(readout.current, telemetryAt(shown))
                 if (count.current && scene) showCount(count.current, countdownAt(shown), scene.rocketEdge)
             },
         })
-        const follow = () => live.moved()
-        window.addEventListener(CLOCK_EVENT, follow)
+        window.addEventListener(CLOCK_EVENT, () => live.moved(), listening)
         return () => {
-            window.removeEventListener(CLOCK_EVENT, follow)
+            listening.abort()
             live.dispose()
         }
     }, [flight])
 
-    useMotionLoop(box, { maxStep: 250, onFrame: (dt) => view.current?.frame(dt), onRest: (reduced) => view.current?.rest(reduced) })
+    useMotionLoop(box, {
+        maxStep: 250, pace: () => view.current?.pace() ?? 0,
+        onFrame: (dt) => view.current?.frame(dt), onRest: (reduced) => view.current?.rest(reduced),
+    })
 
     return (
         <>
