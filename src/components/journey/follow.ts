@@ -8,8 +8,8 @@ import { CHANGES, MOVING } from "./pace"
  * plays calmly once and rushes by the next time.
  */
 
-/** The most frames a second. The ship then takes about two and a half seconds from one project's lane to the next. */
-const TOP_SPEED = 0.3
+/** The most frames a second. The ship then takes about two and a half seconds from one project's lane to the next. Play flies at it too. */
+export const TOP_SPEED = 0.3
 /** How far it trails, in ms: just enough for a coarse mouse wheel, and softer where the speed is limited. */
 const TRAIL = { free: 110, calm: 200 }
 /** How long it takes to change speed, in ms. */

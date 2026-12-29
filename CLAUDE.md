@@ -48,6 +48,9 @@ work best: see `SHOTS` in `pace.ts`.
   the flight comes to rest on the next project and the page is put back to there. Test with flicks, not only with steady scrolling.
 - Menu links fly the whole way, forward or back, and longer for a longer trip: see `trip.ts`. Never hand them back to the browser's
   smooth scrolling. It arrives before the flight does, which then rests at a stop halfway. Any scrolling, tap or key ends the trip.
+- Play scrolls the page for the visitor, at `TOP_SPEED` from start to end, and always goes on from where the page is: see `autopilot.ts`.
+  Any scrolling, tap or key pauses it, except a press on a play button itself, which has `data-play` for that. After the landing it
+  flies back to the pad and plays again. There is no play button with reduced motion, as there is nothing to fly.
 - The camera and the Moon follow the plan's clock. `planSpeeds` in `flight.ts` changes its speed, always gradually.
 - `UNHURRIED` in `chapters.ts` is how much slower the way down to the Moon, and the scene after touchdown, are than the crossing.
   Use `moonClock` for anything timed there on the page's clock.
@@ -80,6 +83,8 @@ All in `src/components/journey`.
 | `scrollDrive.ts` | Scroll position to flight clock |
 | `follow.ts` | How the flight follows that clock, and its top speed |
 | `trip.ts` | The flight a menu link makes |
+| `autopilot.ts` | Play, trips, and when scrolling takes over from them |
+| `PlayButton.tsx` | The small play button, and what every play button says |
 | `pageDrive.ts` | Reads the scroll from the page and writes back what changed |
 | `flightView.ts` | Loads, sizes and paints the 3D view |
 | `Heading.tsx`, `Statements.tsx`, `ExternalLink.tsx` | Titles, descriptions and links, shared by all chapters |
@@ -117,6 +122,8 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 - Do not turn the camera while the Earth rises before the landing. The sky slides behind it and the Earth seems to swing.
 - Asteroids fly in from the right edge, solid and at full size. Never fade them in or switch them on in view: see `comesIn` in
   `course.ts`. Their shape and surface are in `scene/boulder.ts`.
+- The small play button shares the bottom of the screen with the readout, the ship and the last lines of text. Look at every size
+  after moving any of them, a phone on its side too.
 - The words must never cover the ship. Each project leaves a lane clear for it: see `laneOf`.
 - Pictures must not wait for the browser's lazy loading, or they pop in late. The portrait loads with the page and
   screenshots load a few frames ahead: see `AHEAD` in `gallery.ts`.

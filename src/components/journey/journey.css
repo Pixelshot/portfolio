@@ -80,7 +80,7 @@
   /* Isolated, so the shading behind the words stays above the 3D view even with animations off. */
   /* The words keep to the part of the screen that is always visible; their shading runs on past it to the very edge. */
   .jr-frame { isolation: isolate; position: absolute; inset: 0 0 auto; height: 100svh; display: grid; padding: calc(var(--bar) + 12px) var(--edge) calc(64px + env(safe-area-inset-bottom)); }
-  .jr-frame[data-on="true"] a { pointer-events: auto; }
+  .jr-frame[data-on="true"] :is(a, button) { pointer-events: auto; }
   .jr-content { min-width: 0; position: relative; }
   /* A soft shadow under the words keeps them readable over bright sky, smoke and moonlit ground. */
   .jr-content::before {
@@ -91,6 +91,8 @@
   .jr-side::before { inset: -8vh 30% calc(-8vh - var(--below)) 0; background: linear-gradient(270deg, var(--fade)); }
   :is(.jr-low, .jr-lower)::before { inset: 30% 0 calc(-8vh - var(--below)); background: linear-gradient(var(--fade)); }
   .jr-low { align-items: end; }
+  /* As low as the readout allows, so the rocket's engines stay clear above the name. */
+  @variant phone { .jr-low { padding-bottom: calc(50px + env(safe-area-inset-bottom)); } }
   .jr-centre, .jr-lower { place-items: center; text-align: center; }
   .jr-lower { padding-top: 46svh; }
   .jr-side { align-items: center; }
