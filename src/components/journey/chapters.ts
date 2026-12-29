@@ -12,7 +12,7 @@ export const UNHURRIED = { descent: 1.2, landed: 1.05 }
 /** The point of the Moon chapter at which the ship stands on the ground. */
 export const TOUCHDOWN = 1.3
 /** The point at which the page ends: the astronaut is out and has just started to wave. */
-const LAST_POINT = 2.15
+const LAST_POINT = 2.59
 /** The scrolling up to a point of the Moon chapter: 0 as it starts, 1 as the landing site comes near. */
 const moonScroll = (point: number) =>
     Math.min(point, TOUCHDOWN) * UNHURRIED.descent + Math.max(0, point - TOUCHDOWN) * UNHURRIED.landed
