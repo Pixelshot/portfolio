@@ -27,7 +27,7 @@ export class FlightView {
     private time = 0
     /** With reduced motion every frame is a still. */
     private still = false
-    private complete = false
+    private built = false
     private gone = false
     private readonly observer = new ResizeObserver(() => {
         this.fit()
@@ -43,10 +43,11 @@ export class FlightView {
     frame(dt: number) {
         this.still = false
         this.time += dt / 1000
-        this.shown = this.options.flight.current?.step(dt) ?? this.shown
-        // Resizing wipes the picture, so it has to come before the painting: the other way round shows one black frame.
-        // Frames are only worth timing once nothing is being built in between them.
-        if (this.complete) this.sharpen(this.quality(dt))
+        const last = this.shown
+        this.shown = this.options.flight.current?.step(dt) ?? last
+        // Both wipe the picture, so they have to come before the painting: the other way round shows one black frame.
+        // Frames are only worth timing once nothing else is going on in between them.
+        if (this.built && this.scene?.rehearse(dt, this.shown !== last)) this.sharpen(this.quality(dt))
         this.paint()
     }
 
@@ -85,7 +86,7 @@ export class FlightView {
         await scene.finish(() => {
             if (this.still) this.paint()
         })
-        this.complete = true
+        this.built = true
     }
 
     private cut() {

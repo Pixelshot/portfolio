@@ -1,6 +1,6 @@
 import * as THREE from "three"
-import { clamp } from "@/lib/math"
-import { canvas, colorTexture, fill, fillDown, fillSpot, shaded, tiled } from "./canvas"
+import { clamp, track, type Key } from "@/lib/math"
+import { canvas, colorTexture, fill, fillDown, shaded, tiled } from "./canvas"
 import { crater, fbm2, seeded } from "./noise"
 
 /** Runs over every pixel of a square, with its place as -1..1 across and down too. */
@@ -18,6 +18,15 @@ function puffHeights(size: number) {
         height[y * size + x] = Math.pow(body, 0.8) * (0.35 + 0.9 * fbm2(u * 2.6 + 3, v * 2.6 + 7, 6))
     })
     return height
+}
+
+/** A picture made of numbers, four for every pixel. */
+function dataTexture(data: Uint8Array<ArrayBuffer>, size: number) {
+    const texture = tiled(new THREE.DataTexture(data, size, size, THREE.RGBAFormat))
+    texture.minFilter = THREE.LinearMipmapLinearFilter
+    texture.magFilter = THREE.LinearFilter
+    texture.generateMipmaps = texture.needsUpdate = true
+    return texture
 }
 
 /** One puff of cloud or smoke: surface normal in RG, billow detail in B, density in A. */
@@ -40,11 +49,17 @@ export function puffTexture() {
     return texture
 }
 
-/** A soft round glow, for engine light and the sun. */
+/** How bright the glow is from its middle, 0, to its edge, 1. */
+const GLOW: Key[] = [[0, 1], [0.12, 0.62], [0.35, 0.18], [0.7, 0.035], [1, 0]]
+
+/**
+ * A soft round glow, for engine light and the sun. Made of numbers and never painted on a canvas: Safari changes a few pixels
+ * of those to keep sites from recognizing visitors, and the fire is so much bigger that each one shows as a dark spot.
+ */
 export function glowTexture() {
-    const { el, ctx } = canvas(128, 128)
-    fillSpot(ctx, [[0, "rgba(255,255,255,1)"], [0.12, "rgba(255,255,255,.62)"], [0.35, "rgba(255,255,255,.18)"], [0.7, "rgba(255,255,255,.035)"], [1, "rgba(255,255,255,0)"]], 64, 64, 64)
-    return tiled(new THREE.CanvasTexture(el))
+    const size = 128, data = new Uint8Array(size * size * 4)
+    eachPixel(size, (x, y, u, v) => data.set([255, 255, 255, Math.round(track(GLOW, Math.hypot(u, v)) * 255)], (y * size + x) * 4))
+    return dataTexture(data, size)
 }
 
 type Hull = {
@@ -151,13 +166,12 @@ export function ribTexture(count: number) {
 
 /** Tiling mottled ground: `contrast` 0..1 around a mid grey. */
 export function groundTexture(period: number, contrast: number, size = 512) {
-    const { el, ctx } = canvas(size, size), image = ctx.createImageData(size, size)
+    const data = new Uint8Array(size * size * 4)
     eachPixel(size, (x, y) => {
         const grey = 200 + (fbm2((x / size) * period, (y / size) * period, 6, period) - 0.5) * 255 * contrast
-        image.data.set([grey, grey, grey, 255], (y * size + x) * 4)
+        data.set([grey, grey, grey, 255].map((value) => clamp(Math.round(value), 0, 255)), ((size - 1 - y) * size + x) * 4)
     })
-    ctx.putImageData(image, 0, 0)
-    return tiled(new THREE.CanvasTexture(el))
+    return dataTexture(data, size)
 }
 
 /** Adds something round to a height map that tiles. `rise` gives its height from the middle, 0, to its edge, 1, and a bit beyond. */
@@ -190,9 +204,5 @@ export function rubbleTexture() {
         const hollow = at(x, y) - (at(x - 7, y) + at(x + 7, y) + at(x, y - 7) + at(x, y + 7)) / 4
         data.set([slope(at(x + 1, y) - at(x - 1, y)), slope(at(x, y + 1) - at(x, y - 1)), clamp(0.72 + hollow * 0.07, 0.3, 1) * 255, 255], (y * size + x) * 4)
     })
-    const texture = tiled(new THREE.DataTexture(data, size, size, THREE.RGBAFormat))
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.magFilter = THREE.LinearFilter
-    texture.generateMipmaps = texture.needsUpdate = true
-    return texture
+    return dataTexture(data, size)
 }

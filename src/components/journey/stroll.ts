@@ -1,9 +1,12 @@
-import { ease, mix, ramp } from "@/lib/math"
+import { ease, mix, ramp, track } from "@/lib/math"
 
 /** The hatch, in stack heights, and half its width as an angle around the hull. It faces the way the ship lands: +z. */
 export const HATCH = { sill: 8.02, top: 9.44, half: 0.56 }
 
 type Place = { x: number; z: number }
+
+/** Up and down again, 0..1..0, leaving the ground softly and touching it softly. */
+const bound = (t: number) => Math.sin(t * Math.PI) ** 2
 
 /**
  * The astronaut's way out, 0..1: a step to the open hatch, a slow jump down to the ground, then two
@@ -12,20 +15,21 @@ type Place = { x: number; z: number }
 export function strollAt(walk: number, sill: number, spot: Place) {
     const landing = { x: -0.12, z: 1.5 }, middle = { x: mix(landing.x, spot.x, 0.52), z: mix(landing.z, spot.z, 0.6) }
     const legs = [
-        { until: 0.2, from: { x: 0, z: -0.06 }, to: { x: 0, z: 0.42 }, rise: 0 },
-        { until: 0.56, from: { x: 0, z: 0.42 }, to: landing, rise: 0.22 },
-        { until: 0.8, from: landing, to: middle, rise: 0.42 },
-        { until: 1, from: middle, to: spot, rise: 0.26 },
+        { until: 0.2, to: { x: 0, z: 0.42 }, rise: 0 },
+        { until: 0.56, to: landing, rise: 0.22 },
+        { until: 0.8, to: middle, rise: 0.42 },
+        { until: 1, to: spot, rise: 0.26 },
     ]
+    // One flowing line through all of it: they never stop or change speed at once between two steps.
+    const along = (axis: keyof Place, start: number) => track([[0, start], ...legs.map(({ until, to }) => [until, to[axis]] as const)], walk)
     const now = Math.max(0, walk < 1 ? legs.findIndex((leg) => walk < leg.until) : legs.length - 1)
-    const start = now ? legs[now - 1].until : 0, t = (walk - start) / (legs[now].until - start), { from, to, rise } = legs[now]
-    const along = now === 0 ? ease(t) : t
+    const start = now ? legs[now - 1].until : 0, t = (walk - start) / (legs[now].until - start), { rise } = legs[now]
     return {
-        x: mix(from.x, to.x, along),
-        z: mix(from.z, to.z, along),
-        lift: 4 * t * (1 - t) * rise + (now === 0 ? sill : now === 1 ? sill * (1 - t * t) : 0),
+        x: along("x", 0),
+        z: along("z", -0.06),
+        lift: bound(t) * rise + (now === 0 ? sill : now === 1 ? sill * (1 - ease(t)) : 0),
         /** 0 on the ground, 1 at the top of a bound; and which foot leads. */
-        air: now === 0 ? Math.sin(t * Math.PI) * 0.35 : Math.sin(t * Math.PI),
+        air: bound(t) * (now === 0 ? 0.35 : 1),
         lead: now % 2 ? 1 : -1,
         /** The cabin is small, so the figure starts small and reaches full size on the way to the camera. */
         size: mix(0.64, 0.92, ramp(walk, 0.2, 0.92)),

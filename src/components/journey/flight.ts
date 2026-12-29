@@ -1,5 +1,5 @@
 import { clamp, distance, mix, ramp, track, type Key } from "@/lib/math"
-import { chapterStart, LAST_OF_CLIMB, moonClock, TOUCHDOWN, UNHURRIED } from "./chapters"
+import { chapterStart, JOURNEY_END, LAST_OF_CLIMB, moonClock, TOUCHDOWN, UNHURRIED } from "./chapters"
 
 /**
  * The flight plan: where the rocket, camera, sky and planets are at a given flight clock.
@@ -44,6 +44,17 @@ export function planClock(page: number) {
     if (page < launch) return mix(away, half, page - away)
     if (page < launch + added) return mix(half, launch, (page - launch) / added)
     return page < SPEEDS[0][0] ? page - added : 12 + distance(SPEEDS, page)
+}
+
+/** The page's clock when the plan's says `plan`: the way back, found by halving. */
+export function pageClock(plan: number) {
+    let from = 0, to = JOURNEY_END
+    for (let i = 0; i < 24; i++) {
+        const middle = (from + to) / 2
+        if (planClock(middle) < plan) from = middle
+        else to = middle
+    }
+    return to
 }
 
 /** The stars start to slide gently, always pass at one speed, that of the page's clock, and come to rest gently near the Moon. */
@@ -91,12 +102,16 @@ const SHOTS: readonly Shot[] = [
     { at: 15.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
     { at: 16.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
     { at: 17.5, az: 0, el: 3, dist: 50, focus: 9.4, wide: [0, 0], tall: [0, 0] },
-    { at: 18.3, az: 0, el: 18, dist: 46, focus: 9.4, wide: [0.1, 0], tall: [0, 0.1] },
+    { at: 18, az: 0, el: 11.8, dist: 47, focus: 9.4, wide: [0.07, 0], tall: [0, 0.07] },
+    { at: 18.1, az: -0.4, el: 16, dist: 46.6, focus: 9.4, wide: [0.08, 0], tall: [0, 0.08] },
+    { at: 18.2, az: -1.8, el: 23, dist: 46.2, focus: 9.4, wide: [0.09, 0], tall: [0, 0.09] },
+    { at: 18.3, az: -4, el: 30, dist: 46, focus: 9.4, wide: [0.1, 0.03], tall: [0, 0.11] },
     // Down to the Moon: rise above the ship to look down on the surface, then sink with it to eye level. It turns no more
     // from here on and hardly drifts sideways: that slides the sky, and the Earth would seem to swing as it rises.
-    // These heights keep the Moon's edge sinking steadily under the ship. Change one alone and it bobs up and down.
-    { at: 18.38, az: -4, el: 35, dist: 46, focus: 9.4, wide: [0.14, 0.1], tall: [0, 0.16] },
-    { at: 18.46, az: -8, el: 39, dist: 44, focus: 9.4, wide: [0.2, 0.17], tall: [0, 0.24] },
+    // These heights, `DESCENT` and `arrival` together keep the Moon's edge sinking steadily under the ship. Change one alone and
+    // it lurches, or bobs up and down.
+    { at: 18.38, az: -5.8, el: 33.6, dist: 45.4, focus: 9.4, wide: [0.14, 0.1], tall: [0, 0.16] },
+    { at: 18.46, az: -7.2, el: 35, dist: 44, focus: 9.4, wide: [0.2, 0.17], tall: [0, 0.24] },
     { at: 18.6, az: -8, el: 34, dist: 38, focus: 9.4, wide: [0.26, 0.18], tall: [0, 0.28] },
     { at: 18.8, az: -8, el: 23, dist: 30, focus: 9, wide: [0.28, 0.12], tall: [0, 0.36] },
     { at: 19.02, az: -8, el: 12, dist: 21, focus: 8.8, wide: [0.28, -0.02], tall: [0, 0.36] },
@@ -142,7 +157,7 @@ const PITCH: Key[] = [[CLOCK.pitchOver, 0], [13.4, 1], [17.6, 1], [17.9, 0.9], [
 const AWAY: Key[] = [[17.6, 0], [18, 0.95], [18.3, 1], [18.4, 0.7], [18.54, 0.12], [18.66, 0]]
 
 /** Height above the landing site, all the way down from orbit. */
-const DESCENT: Key[] = [[18.2, 520], [18.46, 270], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
+const DESCENT: Key[] = [[18.1, 345], [18.3, 215], [18.46, 200], [18.6, 180], [18.8, 84], [19, 24], [19.15, 6], [19.3, 0]]
 
 /** Off the pad and up through the air. */
 const climbAt = (clock: number) => ({
@@ -174,7 +189,7 @@ const cruiseAt = (clock: number) => ({
 /** Down to the Moon's surface. */
 const descentAt = (clock: number) => ({
     /** 0 out in space, 1 at the landing site: light, stars and the Moon itself change over along it. */
-    arrival: ramp(clock, 18.24, 18.56),
+    arrival: ramp(clock, 18.13, 18.56),
     /** The landing site's own ground comes into focus over the Moon's map as it draws near. */
     ground: ramp(clock, 18.4, 18.74),
     /** The Earth climbs from behind the Moon's edge into the landing site's sky. */

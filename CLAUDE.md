@@ -55,6 +55,8 @@ work best: see `SHOTS` in `pace.ts`.
   Any scrolling, tap or key pauses it, except a press on a play button itself, which has `data-play` for that. After the landing it
   flies back to the pad and plays again. There is no play button with reduced motion, as there is nothing to fly.
 - The camera and the Moon follow the plan's clock. `planSpeeds` in `flight.ts` changes its speed, always gradually.
+- On the way down to the Moon the camera's height, `DESCENT` and `arrival` in `flight.ts` belong together. They let the Moon's edge
+  sink evenly under the ship while the camera tilts no faster than about 20 degrees a second. Change one alone and it lurches.
 - `UNHURRIED` in `chapters.ts` is how much slower the way down to the Moon, and the scene after touchdown, are than the crossing.
   Use `moonClock` for anything timed there on the page's clock.
 - `jr-come` and `jr-go` in `journey.css` are how a project comes in and leaves. Going is coming in played
@@ -112,6 +114,11 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 ## Easy to break
 
 - Never call `pow()` with a negative base in a shader. Apple devices return NaN, which shows as black squares.
+- Pictures that are stretched large, like the engine glow and the mottling, are made of numbers (`dataTexture` in `scene/textures.ts`),
+  never painted on a canvas. Safari changes a few pixels of painted ones to keep sites from recognizing visitors, and each showed as a
+  colored circle in the fire.
+- The first time something is in the picture, the graphics card takes a moment to get it ready, and the flight stalls. So after loading
+  every later scene is painted once, unseen: see `FIRST_SEEN` in `scene/createScene.ts`. Add the moment there when you add a new piece.
 - Resize the renderer before painting, never after. The other way round flashes one black frame.
 - Fine detail on surfaces is painted in the shader or from a picture with smaller copies (`rubbleTexture`, `groundTexture`). Raised
   ribs or grain finer than a pixel shimmer: that is why the engine bells have painted ribs, and Moon dust loses its grain far away.

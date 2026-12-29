@@ -24,6 +24,13 @@ export function createPainter(canvas: HTMLCanvasElement) {
             if (misty) depth.render(scene, camera)
             renderer.render(scene, camera)
         },
+        /** The same picture, but only one pixel of it. Everything in it gets ready on the graphics card at hardly any cost. */
+        rehearse(paint: () => void) {
+            renderer.setScissorTest(true)
+            renderer.setScissor(0, 0, 1, 1)
+            paint()
+            renderer.setScissorTest(false)
+        },
         dispose() {
             depth.dispose()
             renderer.dispose()

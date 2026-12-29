@@ -144,10 +144,10 @@ export function createLater({ scene, camera, board, ...setting }: Setting) {
     const tools: Tools = { ...setting, pictures, join, board: () => compile(board()), puff: () => (puff ??= puffTexture()), rubble: () => (rubble ??= rubbleTexture()) }
     const builder = createBuilder([...planClimb(built, tools), ...planCrossing(built, tools)])
     return {
-        /** Builds it all, a piece at a time. `onChange` runs whenever there is more to see. */
+        /** Builds it all, a piece at a time, and waits for the pictures. `onChange` runs whenever there is more to see. */
         finish(onChange: () => void) {
             changed = onChange
-            return builder.all(onChange)
+            return builder.all(onChange).then(pictures.settled)
         },
         resize: (pixelRatio: number) => built.stars?.resize(pixelRatio),
         update(moment: Moment) {

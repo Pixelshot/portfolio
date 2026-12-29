@@ -1,6 +1,6 @@
 /** Frames per reading. Long enough to shrug off a hiccup, short enough to react within a second or so. */
 const SAMPLE = 40
-/** A frame slower than this misses more than one screen refresh in two. */
+/** Slower than this, a frame has missed a screen refresh. */
 const SLOW = 24, QUICK = 19
 /** Readings to sit out after an attempt that did not help. It doubles each time, so the picture settles. */
 const PATIENCE = 24
@@ -10,15 +10,18 @@ type Trial = { from: number; time: number }
 /** Fewer pixels must buy speed, and more pixels must not cost any. */
 const failed = (trial: Trial, ratio: number, time: number) => (ratio < trial.from ? time > trial.time * 0.9 : time > SLOW)
 
-/** Collects frame times. Every `SAMPLE` frames it answers with the middle one, and with null in between. */
+/**
+ * Collects frame times. Every `SAMPLE` frames it answers with one that a quarter of them are slower than, and with null in
+ * between. The middle one would hide a device that misses four frames in ten, which already looks choppy.
+ */
 function createSampler() {
     let times: number[] = []
     return (dt: number) => {
         times.push(dt)
         if (times.length < SAMPLE) return null
-        const middle = times.sort((a, b) => a - b)[times.length >> 1]
+        const typical = times.sort((a, b) => a - b)[Math.floor(times.length * 0.75)]
         times = []
-        return middle
+        return typical
     }
 }
 
