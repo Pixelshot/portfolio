@@ -12,7 +12,7 @@ export const MOVING = 0.6
  * A project's screenshots. The first change starts a moment after the card has settled in its place. Every change takes the same scrolling,
  * and then the new screenshot stands still for a while: also the last one, before its card starts to leave.
  */
-const SHOTS = { first: 0.7, change: 0.55, still: 0.3 }
+const SHOTS = { first: 0.85, change: 0.55, still: 0.45 }
 
 /** From one card gone to the next one coming in. */
 const GAP = 0.25

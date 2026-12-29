@@ -69,5 +69,5 @@ export function createAutopilot(signal: AbortSignal, onPlaying: (playing: boolea
     }
 }
 
-/** Whether the journey is over. The page's end can be a pixel short of it. */
-export const hasLanded = (clock: number) => clock > JOURNEY_END - 0.03
+/** Whether the journey is over. The menu's link to the landing stops a little short of the end. */
+export const hasLanded = (clock: number) => clock > JOURNEY_END - 0.06

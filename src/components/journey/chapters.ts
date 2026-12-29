@@ -11,13 +11,15 @@ export const LAST_OF_CLIMB = frameTime(9, 1.6)
 export const UNHURRIED = { descent: 1.2, landed: 1.05 }
 /** The point of the Moon chapter at which the ship stands on the ground. */
 export const TOUCHDOWN = 1.3
-/** The scrolling up to a point of the Moon chapter: 0 as it starts, 1 as the landing site comes near, 2 at the end of the page. */
+/** The point at which the page ends: the astronaut is out and has just started to wave. */
+const LAST_POINT = 2.15
+/** The scrolling up to a point of the Moon chapter: 0 as it starts, 1 as the landing site comes near. */
 const moonScroll = (point: number) =>
     Math.min(point, TOUCHDOWN) * UNHURRIED.descent + Math.max(0, point - TOUCHDOWN) * UNHURRIED.landed
 
 /** The descent, and the landing. That one rests at its end, with the astronaut out and waving. */
 const DESCENT = frameTime(0, moonScroll(1))
-export const LANDING = frameTime(moonScroll(1), moonScroll(2) - moonScroll(1), moonScroll(1.95))
+export const LANDING = frameTime(moonScroll(1), moonScroll(LAST_POINT) - moonScroll(1), moonScroll(LAST_POINT - 0.05))
 
 /**
  * The journey in reading order. Every frame fills the screen, and the flight clock counts frames of scrolling:
