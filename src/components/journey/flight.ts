@@ -210,8 +210,8 @@ const moonwalkAt = (clock: number) => ({
     leave: ramp(clock, 19.14, 19.31),
     /** The hatch swings open, the astronaut walks out to their spot, and the arm goes up to wave: each 0..1. */
     hatch: ramp(clock, 19.32, 19.46),
-    walk: clamp((clock - 19.57) / 1.143, EXIT),
-    wave: ramp(clock, 20.64, 20.8),
+    walk: clamp((clock - 19.64) / 1.143, EXIT),
+    wave: ramp(clock, 20.71, 20.87),
     /** The flag: its pole runs up, then the cloth is drawn out. */
     pole: ramp(clock, 19.52, 19.72),
     flag: clamp((clock - 19.68) / 0.21),

@@ -128,7 +128,8 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
   ribs or grain finer than a pixel shimmer: that is why the engine bells have painted ribs, and Moon dust loses its grain far away.
 - The astronaut lopes, as the Apollo crews did: push off with one foot, float ahead, land on the other. Never both feet at once, as that
   looks like jumping on the spot. `FLOATS` and `STANDS` in `stroll.ts` say when. In the air the body makes the arc of a thrown thing.
-  Out of the hatch it is one step to the edge, a bend of that knee, and the other leg out in front before the drop.
+  The way out of the hatch is the same leap as the ones on the ground, only longer: crouch, spring up, legs split, lean into the turn.
+  The owner asked for that, so never make it a careful step down or a drop with straight legs.
 - The boots are placed first, and the legs bend to reach them: see `footAt` in `stroll.ts` and `scene/legs.ts`. A boot on the ground
   stays exactly where it came down while the body moves on over it. Look at the boots close up at every step after changing the walk.
 - The Moon's ground is level where the pads, the astronaut and the flag stand. Keep craters and stones off it: see `pitAt` and `CLEAR`
