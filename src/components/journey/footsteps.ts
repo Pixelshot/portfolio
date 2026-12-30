@@ -5,14 +5,13 @@ import { between, EXIT, LANDS, LEAP, liftAt, type Place, type Point, type Pose }
 
 /** When a foot is on the ground, and the moment the body passes over it. */
 type Stand = { from: number; to: number; over: number }
-/** The left foot leads out of the hatch, then they take turns. */
+/** Both feet stand still in the hatch until they hop off. From the landing on, the feet take turns. */
 const STANDS: Record<"left" | "right", readonly Stand[]> = {
     left: [
-        { from: -1, to: -0.2, over: EXIT }, { from: -0.07, to: 0.072, over: 0.01 },
-        { from: 0.4, to: 0.49, over: 0.445 }, { from: 0.895, to: 2, over: 1 },
+        { from: -1, to: 0.1, over: EXIT }, { from: 0.4, to: 0.49, over: 0.45 }, { from: 0.895, to: 2, over: 1 },
     ],
     right: [
-        { from: -1, to: -0.06, over: EXIT }, { from: 0.025, to: 0.1, over: 0.055 },
+        { from: -1, to: 0.09, over: EXIT }, { from: 0.406, to: 0.474, over: 0.42 },
         { from: 0.675, to: 0.75, over: 0.712 }, { from: 0.975, to: 2, over: 1 },
     ],
 }
@@ -32,7 +31,7 @@ const TOES = { leaves: 0.6, lands: -0.22 }
 
 /** Heel first, then flat, and off over the toes. */
 function pitchOn({ from, to }: Stand, walk: number) {
-    const flat = from + (to - from) * 0.35, lands = Math.min(flat, from + 0.022), leaves = Math.max(flat, to - 0.045)
+    const flat = from + (to - from) * 0.35, lands = Math.min(flat, from + 0.022), leaves = Math.max(flat, to - 0.034)
     return TOES.lands * (1 - ramp(walk, from, lands)) + TOES.leaves * ramp(walk, leaves, to)
 }
 
@@ -44,24 +43,45 @@ const higher = (a: number, b: number, soft: number) => (a + b + Math.hypot(a - b
 
 /** How much further than the ground asks for the legs open in the air: first behind, then ahead. */
 const STRIDE = 0.17
+/** Out of the hatch both legs hang down together instead, one a little ahead of the other. */
+const HANGS = 0.07
+/** How far the feet are drawn up in the air. */
+const TUCK = 0.16
+
+/** A spot as the astronaut has it: how far to their side, and how far ahead of them. */
+function seenFrom({ x, z, heading }: Pose, spot: Place) {
+    const dx = spot.x - x, dz = spot.z - z, sin = Math.sin(heading), cos = Math.cos(heading)
+    return { aside: dx * cos - dz * sin, ahead: dx * sin + dz * cos }
+}
+
+/**
+ * The way of a foot through the air, as the astronaut has it. So each foot stays on its own side when the body turns, and the feet never
+ * cross. From the body the ground moves back, so a foot that leaves it or lands on it does too.
+ */
+function passing(walk: number, [last, next]: readonly [Stand, Stand], [from, to]: readonly [Place, Place], poseAt: Walker["poseAt"]) {
+    const seen = (axis: "aside" | "ahead", at: number, spot: Place): Point => {
+        const step = 0.004, value = (t: number) => seenFrom(poseAt(t), spot)[axis]
+        return [at, value(at), (value(at + step) - value(at - step)) / (2 * step)]
+    }
+    const way = (axis: "aside" | "ahead") => between(seen(axis, last.to, from), seen(axis, next.from, to), walk)
+    return { aside: way("aside"), ahead: way("ahead") }
+}
 
 /** A foot in the air on its way from one stand to the next. It stays behind at first, swings through under the body, and reaches ahead. */
-function swing(walk: number, [last, next]: readonly [Stand, Stand], side: Side, walker: Walker) {
-    const from = spotOf(last, side, walker), to = spotOf(next, side, walker), { poseAt, heightAt, sill } = walker
+function swing(walk: number, stands: readonly [Stand, Stand], side: Side, walker: Walker) {
+    const [last, next] = stands, { poseAt, heightAt, sill } = walker, from = spotOf(last, side, walker), to = spotOf(next, side, walker)
     const pose = poseAt(walk), part = (walk - last.to) / (next.from - last.to), high = Math.sin(part * Math.PI)
-    // Seen from the body the ground moves back, so a foot that leaves it or lands on it does too.
-    const seen = (axis: keyof Place, at: number, spot: Place): Point => {
-        const step = 0.004, speed = (poseAt(at + step)[axis] - poseAt(at - step)[axis]) / (2 * step)
-        return [at, spot[axis] - poseAt(at)[axis], -speed]
-    }
-    const open = STRIDE * pose.size * -Math.sin(part * 2 * Math.PI) * high, facing = { x: Math.sin(pose.heading), z: Math.cos(pose.heading) }
-    const along = (axis: keyof Place) => pose[axis] + between(seen(axis, last.to, from), seen(axis, next.from, to), walk) + open * facing[axis]
+    const { aside, ahead } = passing(walk, stands, [from, to], poseAt)
+    const apart = last.to <= LEAP.from ? side * HANGS - 0.1 : -STRIDE * Math.sin(part * 2 * Math.PI), open = ahead + apart * pose.size * high
     // It hangs from the body with the knee drawn up, and never touches the ground on the way.
-    const hanging = heightAt(pose.x, pose.z) + liftAt(walk, sill) - LANDS * part + 0.1 * high * pose.size
+    const hanging = heightAt(pose.x, pose.z) + liftAt(walk, sill) - LANDS * part + TUCK * high * pose.size
     const pitch = mix(TOES.leaves, TOES.lands, ease(part)), floor = mix(from.floor, to.floor, ramp(part, 0.25, 0.45))
+    // In the air the boots point the way the body does.
+    const turned = (from.heading - poseAt(last.to).heading) * (1 - ramp(part, 0, 0.4)) + (to.heading - poseAt(next.from).heading) * ramp(part, 0.6, 1)
     return {
-        x: along("x"), z: along("z"), y: higher(hanging, floor + 0.08 * high, 0.1 * high) + onEdge(pitch, pose.size),
-        heading: mix(from.heading, to.heading, ease(part)), pitch,
+        x: pose.x + Math.cos(pose.heading) * aside + Math.sin(pose.heading) * open,
+        z: pose.z - Math.sin(pose.heading) * aside + Math.cos(pose.heading) * open,
+        y: higher(hanging, floor + 0.08 * high, 0.1 * high) + onEdge(pitch, pose.size), heading: pose.heading + turned, pitch,
     }
 }
 

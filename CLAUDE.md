@@ -130,11 +130,14 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
   ribs or grain finer than a pixel shimmer: that is why the engine bells have painted ribs, and Moon dust loses its grain far away.
 - The astronaut lopes, as the Apollo crews did: push off with one foot, float ahead, land on the other. Never both feet at once, as that
   looks like jumping on the spot. `LEAP` and `LOPES` in `stroll.ts` say when, and `STANDS` in `footsteps.ts` which foot. In the air the body makes the arc of a thrown thing.
-  The way out of the hatch is the same leap as the ones on the ground, only longer: crouch, spring up, legs split, land on one foot.
-  They always travel the way they face. Turned aside while they drop toward the camera, the legs open sideways and it looks wrong.
-  The owner asked for that, so never make it a careful step down or a drop with straight legs.
+  Out of the hatch they stand still, bend the knees and hop straight off with both feet. No step first: the cabin is too small for one,
+  and a foot that reaches over the edge and comes back looks wrong. The owner asked for that.
+- They go to the spot in a straight line, so they turn once on the way out and once at the end. There the head turns to the visitor first
+  and the body follows: `looks` and `face` in `stroll.ts`.
 - The boots are placed first, and the legs bend to reach them: see `footAt` in `footsteps.ts` and `scene/legs.ts`. A boot on the ground
-  stays exactly where it came down while the body moves on over it. Look at the boots close up at every step after changing the walk.
+  stays exactly where it came down while the body moves on over it. In the air it moves along with the body, on its own side, so the feet
+  never cross. The figure is scaled: take the scale out of a matrix before reading a rotation from it, or the boots come out bent.
+  Look at the boots close up at every step after changing the walk.
 - At the end the astronaut stands between the ship and the flag, close to the pole and away from the "Contact" title: see `flagSpot` and
   `posesFor` in `scene/landing.ts`. On a narrow phone the ship moves aside for them: `asideFor` in `scene/view.ts`. They pass the hatch
   door on the way, so it opens wide.

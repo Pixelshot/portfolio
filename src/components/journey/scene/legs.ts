@@ -28,7 +28,8 @@ export function createLeg({ suit, boot, strap, stripe, sole }: Cloths, side: -1 
 
 /** Bends a leg so that its boot is exactly at `foot`. `toBody` turns places on the ground into places on the body. */
 export function poseLeg({ hip, knee, ankle }: ReturnType<typeof createLeg>, foot: Foot, size: number, toBody: THREE.Matrix4) {
-    const boot = new THREE.Quaternion().setFromRotationMatrix(toBody)
+    // The figure is smaller than life, and a rotation read from a scaled matrix comes out bent. So the scale has to go first.
+    const boot = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(toBody))
         .multiply(new THREE.Quaternion().setFromAxisAngle(UP, foot.heading))
     const reach = new THREE.Vector3(foot.x, foot.y + ANKLE * size, foot.z).applyMatrix4(toBody).sub(hip.position)
     const far = Math.min(reach.length(), LONGEST)

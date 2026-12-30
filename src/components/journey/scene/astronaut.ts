@@ -117,8 +117,8 @@ export function createAstronaut(sun: THREE.Vector3) {
     const group = new THREE.Group().add(body)
     return {
         group,
-        /** Poses the figure once `group` is in its place: `going` is 1 while loping, `wave` 0..1 raises the arm. */
-        update(time: number, going: number, wave: number, feet: readonly Foot[]) {
+        /** Poses the figure once `group` is in its place: `going` is 1 while loping, `wave` 0..1 raises the arm, `look` turns the head. */
+        update(time: number, { going, wave, look }: Record<"going" | "wave" | "look", number>, feet: readonly Foot[]) {
             // A heavy backpack: the wearer leans forward a little to stay balanced, and more to get ahead.
             body.rotation.set(0.05 + going * 0.15 + Math.sin(time * 1.3) * 0.005, 0, Math.sin(time * 0.9) * 0.008 * wave)
             group.updateMatrix()
@@ -127,7 +127,7 @@ export function createAstronaut(sun: THREE.Vector3) {
             legs.forEach((leg, i) => poseLeg(leg, feet[i], group.scale.x, toBody))
             const [rightAt, leftAt] = feet.map(({ x, y, z }) => new THREE.Vector3(x, y, z).applyMatrix4(toBody).z)
             poseArms(waving, resting, { time, going, stride: clamp((leftAt - rightAt) / 0.7, -1, 1), wave })
-            helmet.rotation.y = Math.sin(time * 0.6) * 0.04
+            helmet.rotation.y = look + Math.sin(time * 0.6) * 0.04
         },
     }
 }
