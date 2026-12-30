@@ -47,10 +47,10 @@ export function createAsteroids(small: boolean, materials: readonly THREE.Materi
             group.visible = clock < COURSE.to + 0.2
             if (!group.visible) return
             for (const { rock, mesh, spin, start } of rocks) {
-                const { x, size } = rockAt(rock, clock, view.tall)
-                mesh.visible = Math.abs(x) < 1.6 && comesIn(rock, view.tall)
+                const { x, y, size } = rockAt(rock, clock, view)
+                mesh.visible = Math.abs(x) < 1.6 && comesIn(rock, view)
                 if (!mesh.visible) continue
-                const reach = view.place(mesh.position, [x, rock.y], view.shot.dist / rock.near)
+                const reach = view.place(mesh.position, [x, y], view.shot.dist / rock.near)
                 // The far ones dwindle away as the ship leaves the belt for the Moon.
                 mesh.scale.setScalar(size * reach * (rock.near < 1 ? 1 - ramp(clock, COURSE.to - 0.32, COURSE.to + 0.08) : 1))
                 const turn = time + clock * 7

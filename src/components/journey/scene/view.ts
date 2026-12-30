@@ -35,11 +35,14 @@ export class View {
     shot = cameraAt(0, false)
     /** True on a screen that is taller than it is wide. */
     tall = false
+    /** The part of the picture's height that the browser's bars never cover. */
+    visible = 1
     private readonly size = { width: 1, height: 1 }
     private readonly focus = new THREE.Vector3()
     private readonly point = new THREE.Vector3()
 
-    resize(width: number, height: number) {
+    resize(width: number, height: number, visible: number) {
+        this.visible = visible
         this.size.width = width
         this.size.height = height
         this.camera.aspect = width / height

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react"
-import { CHAPTERS, isSteady, STOPS, type ChapterId } from "./chapters"
+import { CHAPTERS, STOPS, type ChapterId } from "./chapters"
 import { frameTime, type FrameTime } from "./pace"
 
 /** Where an element's animation starts and ends, in frames from the start of its chapter. */
@@ -9,11 +9,11 @@ const range = (from: number, to: number) => ({
     style: { "--from": from, "--to": to } as CSSProperties,
 })
 
-/** One pinned stage. Its frames share the screen and take turns as the chapter scrolls. */
+/** One stage. Its frames share the screen and take turns as the chapter scrolls. */
 export function Chapter({ id, children }: { id: ChapterId; children: ReactNode }) {
     const { length } = CHAPTERS.find((chapter) => chapter.id === id)!
     return (
-        <section className="jr-chapter" data-chapter={id} data-steady={isSteady(id) || undefined} data-first={id === CHAPTERS[0].id || undefined} style={{ "--frames": length } as CSSProperties}>
+        <section className="jr-chapter" data-chapter={id} data-first={id === CHAPTERS[0].id || undefined} style={{ "--frames": length } as CSSProperties}>
             {STOPS.filter(({ chapter }) => chapter === id).map((stop) => (
                 <span key={stop.id} id={stop.id} tabIndex={-1} className="jr-anchor outline-none" style={{ "--i": stop.frame, "--at": stop.at } as CSSProperties} />
             ))}

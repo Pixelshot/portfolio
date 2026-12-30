@@ -18,7 +18,8 @@ export type JourneyScene = {
     ready: Promise<void>
     /** Builds everything further along the flight, a piece at a time. `onChange` runs after each. */
     finish(onChange: () => void): Promise<void>
-    resize(width: number, height: number, pixelRatio: number): void
+    /** `visible` is the part of the height that the browser's bars never cover. */
+    resize(width: number, height: number, pixelRatio: number, visible: number): void
     /**
      * Shows the graphics card every later scene once, unseen. Without it each first sight of something, like the landing site or the
      * astronaut, holds the flight up for a moment. Call it before `render` in every frame, `dt` ms after the last, until it is true.
@@ -106,9 +107,9 @@ export function createScene(canvas: HTMLCanvasElement, small: boolean): JourneyS
         finish: later.finish,
         rehearse,
         rocketEdge: () => view.rocketEdge(),
-        resize(width, height, pixelRatio) {
+        resize(width, height, pixelRatio, visible) {
             painter.resize(width, height, pixelRatio)
-            view.resize(width, height)
+            view.resize(width, height, visible)
             later.resize(pixelRatio)
         },
         render,

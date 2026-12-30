@@ -129,7 +129,9 @@ export class FlightView {
     }
 
     private fit() {
-        const { clientWidth, clientHeight } = this.options.box
-        this.scene?.resize(clientWidth, clientHeight, this.ratio)
+        const { box } = this.options, { clientWidth, clientHeight } = box
+        // The padding is as high as the browser's bars can get: see `.jr-canvas`.
+        const covered = parseFloat(getComputedStyle(box).paddingBottom)
+        this.scene?.resize(clientWidth, clientHeight, this.ratio, 1 - covered / clientHeight)
     }
 }

@@ -32,6 +32,7 @@ function createPlayer(onPlaying: (playing: boolean) => void) {
     }
     return {
         stop,
+        isPlaying: () => playing,
         /** Returns whether it plays now. Pausing glides to a stop. */
         toggle() {
             set(!playing)
@@ -57,6 +58,7 @@ export function createAutopilot(signal: AbortSignal, onPlaying: (playing: boolea
         if (!isPress(event)) player.stop()
     }, { passive: true, signal })
     return {
+        isFlying: () => trip.isUnderway() || player.isPlaying(),
         flyTo(from: number, to: number) {
             player.stop()
             trip.start(from, to)

@@ -17,6 +17,7 @@ export function createTrip() {
             trip = { from, to, takes: clamp(TIME.base + Math.abs(to - from) * TIME.perFrame, 0, TIME.most), passed: 0 }
         },
         stop: () => { trip = null },
+        isUnderway: () => trip !== null,
         /** The clock `dt` ms further on, or null when there is no trip. */
         step(dt: number) {
             if (!trip) return null

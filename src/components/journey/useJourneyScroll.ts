@@ -32,38 +32,69 @@ const placeAt = (clock: number): Place => {
     return hasLanded(clock) ? "landed" : "flying"
 }
 
-/** How long the page has stood still, in ms. With a finger on the screen it never does. */
-function watchScrolling(signal: AbortSignal, onScroll: () => void) {
+const tell = () => window.dispatchEvent(new Event(CLOCK_EVENT))
+
+/** Watches what moves the page. */
+function watchScrolling(signal: AbortSignal) {
     const listen = { passive: true, signal }
-    let last = 0, touching = false
+    let last = 0, touching = false, byHand = false, untouched = true
     window.addEventListener("scroll", () => {
         last = performance.now()
-        onScroll()
+        tell()
     }, listen)
-    window.addEventListener("touchstart", () => { touching = true }, listen)
+    for (const act of ["wheel", "keydown", "touchstart", "pointerdown", "click"]) window.addEventListener(act, () => { untouched = false }, listen)
+    window.addEventListener("wheel", () => { byHand = true }, listen)
+    window.addEventListener("keydown", () => { byHand = false }, listen)
+    window.addEventListener("touchstart", () => { touching = byHand = true }, listen)
     for (const end of ["touchend", "touchcancel"]) window.addEventListener(end, () => {
         touching = false
         last = performance.now()
     }, listen)
-    return () => (touching ? 0 : performance.now() - last)
+    return {
+        /** Nobody did anything yet. If the page moves, the browser is opening it where it should be: at a link's place, or where it was before. */
+        isUntouched: () => untouched,
+        /** How long the page has stood still, in ms. With a finger on the screen it never does. */
+        stillFor: () => (touching ? 0 : performance.now() - last),
+        /** Whether a finger or a wheel set it off. If not it was sent somewhere: by the End key, the scrollbar or a tap on the status bar. */
+        isByHand: () => byHand,
+        /** The flight is where the page is. Whatever moves the page next is new. */
+        arrived: () => { byHand = false },
+    }
+}
+
+/** Calls `onTurn` when the screen gets another width, as it does on its side or unfolded, and not just browser bars that come or go. */
+function watchTurning(signal: AbortSignal, onTurn: () => void) {
+    let width = window.innerWidth
+    window.addEventListener("resize", () => {
+        if (window.innerWidth !== width) onTurn()
+        width = window.innerWidth
+        tell()
+    }, { signal })
+}
+
+/** Being sent somewhere is worth a flight all the way. Scrolling by hand that far only leads to the next stop. */
+function createSender(scrolling: ReturnType<typeof watchScrolling>, follower: ReturnType<typeof createFollower>, autopilot: ReturnType<typeof createAutopilot>) {
+    return (shown: number, still: number) => {
+        const left = follower.leftBehind(still)
+        if (left !== null && !scrolling.isByHand() && !autopilot.isFlying()) autopilot.flyTo(shown, left)
+        if (follower.hasArrived(still)) scrolling.arrived()
+    }
 }
 
 /** Flies the page's frames after its scrolling, and calls `onShow` for every new clock. */
 function createFlight(page: HTMLElement, signal: AbortSignal, { onShow, onPlaying }: Listeners): Flight {
     const drive = createPageDrive(page), follower = createFollower(), autopilot = createAutopilot(signal, onPlaying), reduced = window.matchMedia(REDUCED_MOTION)
-    const tell = () => window.dispatchEvent(new Event(CLOCK_EVENT)), stillFor = watchScrolling(signal, tell)
+    const scrolling = watchScrolling(signal), sendOn = createSender(scrolling, follower, autopilot)
     let shown = -1
-    window.addEventListener("resize", tell, { signal })
     const show = (clock: number) => {
-        if (clock !== shown) {
-            drive.write(clock)
-            onShow(clock)
-        }
+        if (clock === shown) return clock
+        drive.write(clock)
+        onShow(clock)
         return shown = clock
     }
-    page.addEventListener("focusin", ({ target }) => {
-        if (!reduced.matches) drive.follow(target as HTMLElement)
-    }, { signal })
+    // On its side the page has another length. The flight stays where it is, and the page goes along.
+    watchTurning(signal, () => reduced.matches || drive.scrollTo(shown))
+    page.addEventListener("focusin", ({ target }) => reduced.matches || drive.follow(target as HTMLElement), { signal })
     return {
         travel(clock) {
             if (!reduced.matches) autopilot.flyTo(shown, clock)
@@ -71,7 +102,10 @@ function createFlight(page: HTMLElement, signal: AbortSignal, { onShow, onPlayin
         },
         togglePlay: () => autopilot.toggle(shown),
         step(dt) {
-            const underway = autopilot.step(shown, dt), place = underway ?? follower.settle(stillFor())
+            if (scrolling.isUntouched()) return show(follower.cut(drive.read()))
+            const still = scrolling.stillFor()
+            sendOn(shown, still)
+            const underway = autopilot.step(shown, dt), place = underway ?? follower.settle(still)
             // Nothing on screen moves with the page itself, so putting it back does not show.
             if (place !== null) drive.scrollTo(place)
             return show(underway === null ? follower.step(place ?? drive.read(), dt) : follower.cut(underway))

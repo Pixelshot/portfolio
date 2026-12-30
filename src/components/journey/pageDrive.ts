@@ -1,4 +1,4 @@
-import { CHAPTERS, isSteady } from "./chapters"
+import { CHAPTERS } from "./chapters"
 import { createGallery } from "./gallery"
 import { flightClock, hasScreen, rangeProgress } from "./scrollDrive"
 
@@ -22,7 +22,7 @@ type FoundFrame = ReturnType<typeof findFrames>[number]
 const findGalleries = (frames: FoundFrame[]) => frames.flatMap(({ el, chapter, time }) =>
     query(el, ".jr-gallery").map((root) => ({ start: chapter.start + time.start, update: createGallery(root) })))
 
-/** Moves frames along by hand, through `--fp`: the ones on the steady clock, and all of them in browsers without CSS scroll timelines. */
+/** Moves frames along through `--fp`. */
 function createMovers(frames: FoundFrame[]) {
     const movers = frames.map(({ el, chapter: { start } }) => (
         { el, from: start + Number(el.dataset.from), to: start + Number(el.dataset.to) }
@@ -36,8 +36,6 @@ function createMovers(frames: FoundFrame[]) {
     }
 }
 
-const hasTimelines = () => CSS.supports("animation-timeline: view()") && !("jrFallback" in document.documentElement.dataset)
-
 /** Scrolls to a point of a chapter, in frames from its start. */
 function scrollToPoint({ el, length }: Chapter, at: number) {
     window.scrollTo({ top: el.offsetTop + ((el.offsetHeight - window.innerHeight) * at) / length, behavior: "instant" })
@@ -49,10 +47,8 @@ const stillClock = (frames: FoundFrame[]) => {
 }
 
 export function createPageDrive(page: HTMLElement) {
-    const chapters = findChapters(page), frames = findFrames(chapters), timelines = hasTimelines()
-    const galleries = findGalleries(frames)
-    const move = createMovers(timelines ? frames.filter(({ chapter }) => isSteady(chapter.id)) : frames)
-    page.setAttribute("data-drive", timelines ? "css" : "js")
+    const chapters = findChapters(page), frames = findFrames(chapters)
+    const galleries = findGalleries(frames), move = createMovers(frames)
     return {
         /** The flight clock for where the page is scrolled to now. */
         read: () => flightClock(chapters.map(({ el }) => el.getBoundingClientRect()), window.innerHeight),

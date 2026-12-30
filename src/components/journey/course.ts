@@ -1,4 +1,4 @@
-import { mix, track, type Key } from "@/lib/math"
+import { mix, ramp, track, type Key } from "@/lib/math"
 import { chapterStart, moonClock } from "./chapters"
 import { CARDS } from "./pace"
 
@@ -45,15 +45,25 @@ const heights = (lane: { top: number; bottom: number }, start: number, end: numb
     glide(start, STOPS.map((_, i) => [lane[laneOf(i)], lane[laneOf(i)]] as const), end)
 const Y = { wide: heights(LANE.wide, -0.56, 0), tall: heights(LANE.tall, -0.5, 0.1) }
 
-export function shipAt(clock: number, tall: boolean) {
-    const shape = tall ? "tall" : "wide"
-    return { x: track(X[shape], clock), y: track(Y[shape], clock) }
+/** The picture: whether it is taller than it is wide, and the part of its height that the browser's bars never cover. */
+export type Screen = { tall: boolean; visible: number }
+
+/** Lifts what flies low, so that the bottom lane is as far above the browser's bars as it is above the edge without them. */
+function aboveBars(y: number, { tall, visible }: Screen) {
+    const { bottom } = LANE[tall ? "tall" : "wide"]
+    return y < 0 ? y + (y / bottom) * (1 - bottom) * (1 - visible) : y
+}
+
+export function shipAt(clock: number, screen: Screen) {
+    const shape = screen.tall ? "tall" : "wide", y = track(Y[shape], clock)
+    // It sets off from where the climb left it.
+    return { x: track(X[shape], clock), y: mix(y, aboveBars(y, screen), ramp(clock, COURSE.from, STOPS[0].from)) }
 }
 
 /** The way the nose points, in radians up from level: the climb rate against the speed ahead. */
-export function headingAt(clock: number, tall: boolean, aspect: number) {
-    const step = 0.03, before = shipAt(clock - step, tall), after = shipAt(clock + step, tall)
-    const up = (after.y - before.y) / (2 * step), ahead = (after.x - before.x) / (2 * step) + AHEAD[tall ? "tall" : "wide"]
+export function headingAt(clock: number, screen: Screen, aspect: number) {
+    const step = 0.03, before = shipAt(clock - step, screen), after = shipAt(clock + step, screen)
+    const up = (after.y - before.y) / (2 * step), ahead = (after.x - before.x) / (2 * step) + AHEAD[screen.tall ? "tall" : "wide"]
     return Math.atan2(up, Math.max(2, ahead) * Math.max(aspect, 0.8))
 }
 
@@ -78,23 +88,25 @@ export const HAZARDS: readonly Rock[] = [
 ]
 
 /** Where a rock is on screen, and how big. A narrow window gets smaller rocks, arriving a touch later. */
-export const rockAt = (rock: Rock, clock: number, tall: boolean) => ({
-    x: (rock.at + (tall ? 0.08 : 0) - clock) * SPEED[tall ? "tall" : "wide"] * rock.near,
-    size: rock.size * (tall ? 0.55 : 1),
+export const rockAt = (rock: Rock, clock: number, screen: Screen) => ({
+    x: (rock.at + (screen.tall ? 0.08 : 0) - clock) * SPEED[screen.tall ? "tall" : "wide"] * rock.near,
+    y: aboveBars(rock.y, screen),
+    size: rock.size * (screen.tall ? 0.55 : 1),
 })
 
 /** As the ship starts to level off into the belt. Only rocks still out of the picture then are there: they fly in from the right. */
 const ENTRY = START - 0.1
-export const comesIn = (rock: Rock, tall: boolean) => rockAt(rock, ENTRY, tall).x > 1.1
+export const comesIn = (rock: Rock, screen: Screen) => rockAt(rock, ENTRY, screen).x > 1.1
 
 /** Whether a background rock stays visibly clear of the ship for the whole crossing. */
 export function staysClear(rock: Rock) {
     for (const [tall, aspect] of [[false, 1.6], [true, 0.5]] as const) {
+        const screen = { tall, visible: 1 }
         // Only while it is on screen.
         const reach = 1.6 / (SPEED[tall ? "tall" : "wide"] * rock.near)
         for (let clock = Math.max(COURSE.from, rock.at - reach); clock < Math.min(COURSE.to, rock.at + reach); clock += 0.02) {
-            const ship = shipAt(clock, tall), { x, size } = rockAt(rock, clock, tall)
-            if (Math.hypot((x - ship.x) * aspect, rock.y - ship.y) < size + 0.13) return false
+            const ship = shipAt(clock, screen), { x, y, size } = rockAt(rock, clock, screen)
+            if (Math.hypot((x - ship.x) * aspect, y - ship.y) < size + 0.13) return false
         }
     }
     return true

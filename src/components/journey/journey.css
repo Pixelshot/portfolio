@@ -16,13 +16,14 @@
   /* The painted sky shows until the 3D view is ready, or for good where WebGL is missing. Its colours are the
      3D sunrise's own, so the pad and rocket simply fade up in front of it. */
   .jr-canvas {
-    position: fixed; inset: 0; height: 100lvh;
+    /* The padding only tells the 3D view how much the browser's bars can cover: see `fit` in flightView.ts. */
+    position: fixed; inset: 0; height: 100lvh; padding-bottom: var(--below);
     background: linear-gradient(#8f6a80, #a0717d 10%, #b37878 20%, #c98172 30%, #e58d6b 40%, #f99765 49%, #f99665 52%, #d1825a 56%, #9d664a 60%, #6e4d3c 66%, #533d31 72%, #473a2f 80%, #352f26);
   }
   @media (max-aspect-ratio: 9/10) {
     .jr-canvas { background: linear-gradient(#996e7d, #ae7678 10%, #c98173 20%, #e98f6a 30%, #fa9765 37%, #f99665 40%, #d4845b 44%, #a1694c 48%, #7e5741 52%, #684c3a 56%, #553f32 60%, #46362c 66%, #4d3f38 80%, #4d423c); }
   }
-  .jr-canvas canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .9s ease; }
+  .jr-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s ease; }
   .jr-canvas[data-ready] canvas { opacity: 1; }
 
   /* Shading is painted by an empty layer behind the words. */
@@ -58,11 +59,11 @@
     .jr[data-counting] .jr-lower .jr-content { opacity: 0; transition-duration: .1s; }
   }
 
-  /* Chapters: each stage stays pinned while its frames take turns. Neighbours overlap by exactly
-     one screen, so the next stage is already in place when this one lets go. */
+  /* Chapters give the page its length. Neighbours overlap by exactly one screen, so one ends where the next begins.
+     Their stages stay in place: the flight has its own pace, so the page may already be further than what it shows. */
   .jr-chapter {
     position: relative; height: calc(var(--frames) * var(--frame) + 100lvh); margin-top: -100lvh;
-    view-timeline: --chapter block; pointer-events: none;
+    pointer-events: none;
   }
   .jr-chapter[data-first] { margin-top: 0; }
   /* The crossing gets more scroll per frame, for a calm entrance, the slalom between projects and time to read each one.
@@ -72,9 +73,7 @@
   .jr-chapter[data-chapter="background"] { --frame: 140lvh; }
   /* The launch gets room for its countdown. */
   .jr-chapter[data-chapter="launch"] { --frame: 150lvh; }
-  .jr-stage { position: sticky; top: 0; height: 100lvh; overflow: clip; }
-  /* From the first project on the flight has its own pace, so the page may already be further than what it shows. */
-  .jr-chapter[data-steady] .jr-stage { position: fixed; inset: 0 0 auto; }
+  .jr-stage { position: fixed; inset: 0 0 auto; height: 100lvh; overflow: clip; }
   .jr-anchor { position: absolute; top: calc(var(--at) * var(--frame)); }
 
   /* Isolated, so the shading behind the words stays above the 3D view even with animations off. */
@@ -98,21 +97,12 @@
   .jr-side { align-items: center; }
   .jr-side .jr-content { width: min(46vw, 660px); }
 
-  /* Motion: one set of keyframes. The launch and the climb are driven by the browser's scroll timeline where it exists.
-     Everything else is a paused animation scrubbed from --fp. */
-  .jr-frame { animation: jr-fade linear both; }
+  /* Motion: paused animations that --fp moves along, on the flight's clock. */
+  .jr-frame { animation: jr-fade 1s linear calc(var(--fp, 0) * -1s) both paused; }
   .jr-move-first { animation-name: jr-leave; }
   .jr-move-last { animation-name: jr-arrive; }
   .jr-move-slide { animation-name: jr-come, jr-go; }
-  @supports (animation-timeline: view()) {
-    .jr:not([data-drive="js"]) .jr-chapter:not([data-steady]) .jr-frame {
-      animation-timeline: --chapter;
-      animation-range-start: contain calc(var(--from) / var(--frames) * 100%);
-      animation-range-end: contain calc(var(--to) / var(--frames) * 100%);
-    }
-  }
-  :is(.jr[data-drive="js"], [data-steady]) .jr-frame { animation-duration: 1s; animation-play-state: paused; animation-delay: calc(var(--fp, 0) * -1s); }
-  .jr [data-steady] .jr-move-slide { --done: calc(var(--fp, 0) * (var(--to) - var(--from))); animation-duration: .6s; animation-delay: calc(var(--done) * -1s), calc((var(--to) - var(--from) - .6 - var(--done)) * 1s); }
+  .jr .jr-move-slide { --done: calc(var(--fp, 0) * (var(--to) - var(--from))); animation-duration: .6s; animation-delay: calc(var(--done) * -1s), calc((var(--to) - var(--from) - .6 - var(--done)) * 1s); }
 
   @keyframes jr-fade {
     0%, 15% { opacity: 0; transform: translateY(5vh); }
@@ -192,8 +182,8 @@
 
   /* Reduced motion: the same frames as a plain page, one after another, over still views. */
   @variant motion-reduce {
-    .jr-chapter { height: auto; margin-top: 0; view-timeline: none; }
-    .jr-stage, .jr-chapter[data-steady] .jr-stage { position: static; height: auto; }
+    .jr-chapter { height: auto; margin-top: 0; }
+    .jr-stage { position: static; height: auto; }
     .jr-frame { position: relative; inset: auto; }
     /* Stacked frames: the shading fades out both ways, so one never ends in a line against the next. */
     .jr .jr-frame:is(.jr-side, .jr-low, .jr-lower)::before { inset: 0; background: linear-gradient(rgb(var(--shade) / 0), rgb(var(--shade) / .5) 30%, rgb(var(--shade) / .62) 55%, rgb(var(--shade) / .5) 80%, rgb(var(--shade) / 0)); }

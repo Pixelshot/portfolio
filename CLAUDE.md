@@ -42,10 +42,14 @@ work best: see `SHOTS` in `pace.ts`.
 - `pace.ts` places every project on the scroll. The clock is the scroll itself, so the ship, the rocks and the cards keep one
   speed from the first project to the last. A project with more screenshots only stays longer. Never slow the clock down while
   a card is read: then the flight and the cards run at different speeds, and it feels quick in one place and slow in another.
-- From the first project to the landing everything on screen shows the clock in `follow.ts`: cards, screenshots, ship and Moon.
-  It follows the scroll, but never faster than `TOP_SPEED`. Quick flicks on a touch screen add up and carry further each time, so
-  without a limit the same stretch is calm once and rushes by the next time. When the scrolling stops far ahead of the flight,
-  the flight comes to rest on the next project and the page is put back to there. Test with flicks, not only with steady scrolling.
+- Everything on screen shows the clock in `follow.ts`: words, cards, screenshots, ship and Moon. It follows the scroll, forward and
+  back, but never faster than `TOP_SPEED` from the first project on, and `CLIMB_SPEED` before it. Quick flicks on a touch screen add up
+  and carry further each time, so without a limit the same stretch is calm once and rushes by the next time. Never add a way around the
+  limit. A big step between two pictures used to count as a jump that may go straight there, but a device that stutters makes such
+  steps all the time. When the scrolling stops far ahead of the flight, the flight comes to rest at the next stop and the page is put
+  back to there. Test with flicks, forward and back, and on a device that is too slow, not only with steady scrolling.
+- When the page is sent somewhere without a finger or a wheel, as with the End key, the flight makes a trip there. Only while nobody has
+  touched the page yet does it go straight to where the page is: that is the browser opening a link or a reloaded page.
 - The climb and the crossing have a different `--frame`, so the same flight passes four times as fast at one side of that border as at
   the other. `evenPace.ts` evens it out for all that flies by itself, and `follow.ts` brakes toward it. Whatever moves the clock by
   itself has to count in `evenTime`, or the ship turns with a jolt on the way into the projects.
@@ -122,9 +126,10 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 - Resize the renderer before painting, never after. The other way round flashes one black frame.
 - Fine detail on surfaces is painted in the shader or from a picture with smaller copies (`rubbleTexture`, `groundTexture`). Raised
   ribs or grain finer than a pixel shimmer: that is why the engine bells have painted ribs, and Moon dust loses its grain far away.
-- The astronaut's boots are placed first, and the legs bend to reach them: see `footAt` in `stroll.ts` and `scene/legs.ts`. A boot on the
-  ground stays exactly where it came down, flat, while the body moves on over it with bent knees. Turn the body only in the air. Look at
-  the boots close up at every landing after changing the walk.
+- The astronaut lopes, as the Apollo crews did: push off with one foot, float ahead, land on the other. Never both feet at once, as that
+  looks like jumping on the spot. `FLOATS` and `STANDS` in `stroll.ts` say when. In the air the body makes the arc of a thrown thing.
+- The boots are placed first, and the legs bend to reach them: see `footAt` in `stroll.ts` and `scene/legs.ts`. A boot on the ground
+  stays exactly where it came down while the body moves on over it. Look at the boots close up at every step after changing the walk.
 - The Moon's ground is level where the pads, the astronaut and the flag stand. Keep craters and stones off it: see `pitAt` and `CLEAR`
   in `scene/landingSite.ts`.
 - The surroundings of the pad follow Launch Complex 39A at Kennedy Space Center in the Shuttle years, about 14 feet to a unit: see
@@ -143,9 +148,10 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 - The words must never cover the ship. Each project leaves a lane clear for it: see `laneOf`.
 - Pictures must not wait for the browser's lazy loading, or they pop in late. The portrait loads with the page and
   screenshots load a few frames ahead: see `AHEAD` in `gallery.ts`.
-- The launch and the climb use CSS scroll timelines. The rest of the page, and every frame in browsers without them, uses the same
-  keyframes through `--fp`. To test that path, set `data-jr-fallback` on `<html>` and take the `animation-timeline` rules out of
-  the styles, both before the page loads.
+- All words move through `--fp`, on the flight's clock. Never tie them to the browser's own scroll timelines: those follow the page,
+  which may be far ahead of the flight.
+- The 3D view is as high as the page without the browser's bars, and the words only as high as the page with them. So the ship's bottom
+  lane is lifted by what the bars can cover: see `aboveBars` in `course.ts`. Without it the ship hides behind the bars of an unfolded phone.
 - Every picture costs battery and heat. There are 60 a second while the flight moves, also on a screen of 120, and 30 while it stands
   still: see `PACE` in `flightView.ts`. A screen of 90 keeps its 90, as skipping every other one would leave 45.
   Never time a resting picture for `quality.ts`.

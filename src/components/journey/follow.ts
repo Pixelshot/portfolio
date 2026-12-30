@@ -4,19 +4,19 @@ import { clockOf, evenTime } from "./evenPace"
 import { CHANGES, MOVING } from "./pace"
 
 /**
- * The clock that everything on screen shows. It follows the scroll, but from the first project to the landing it has a top
- * speed. On a touch screen quick flicks add up, each one carrying further than the last. Without a limit the same stretch
- * plays calmly once and rushes by the next time.
+ * The clock that everything on screen shows. It follows the scroll, forward and back, but never above a top speed. On a touch
+ * screen quick flicks add up, each one carrying further than the last. Without a limit the same stretch plays calmly once and
+ * rushes by the next time. There is no way around the limit: whatever has to go further flies there, see `trip.ts`.
  */
 
 /** The most frames a second. The ship then takes about two and a half seconds from one project's lane to the next. Play flies at it too. */
 export const TOP_SPEED = 0.3
-/** How far it trails, in ms: just enough for a coarse mouse wheel, and softer where the speed is limited. */
-const TRAIL = { free: 110, calm: 200 }
+/** The same for the launch and the climb, where a frame takes a quarter of the scrolling. Only hard flicks get there. */
+const CLIMB_SPEED = 1.6
+/** How far it trails, in ms: just enough for a coarse mouse wheel, and softer from the first project on. */
+const TRAIL = { climb: 110, calm: 200 }
 /** How long it takes to change speed, in ms. */
 const SOFTEN = 90
-/** A step this big between two pictures is no scrolling but a leap: a menu link, or the End key. That goes straight there. */
-const LEAP = 0.3
 /** When the scrolling stops, the flight still finishes the last stretch if it is shorter than this. */
 const NEARLY = 0.3
 /** How far it glides on when it has to stop. */
@@ -24,22 +24,28 @@ const GLIDE = 0.1
 
 /** A change of screenshots this close to its start or end already shows a clear picture. */
 const UNCLEAR = 0.12
-/** How long the scrolling has to have stopped, in ms, before the flight stops too, and before it finishes a change by itself. */
-const STILL = { stops: 160, finishes: 450 }
+/** How long the scrolling has to have stopped, in ms, before the flight stops too, before it finishes a change by itself, and before it is over. */
+const STILL = { stops: 160, finishes: 450, over: 1000 }
 
 const CALM_FROM = chapterStart("space")
 /** How hard it brakes on its way there: the most frames a second it may be above the top speed, for every frame still to go. */
 const BRAKE = 2.4
 const BRAKES_FROM = CALM_FROM - LAST_OF_CLIMB.length
-/** The most frames a second. It comes down to the top speed in time for the first project, or the flight would arrive with a jolt. */
-const speedLimit = (even: number) => TOP_SPEED + BRAKE * Math.max(0, evenTime(CALM_FROM) - even)
+/** The most frames a second. It comes down in time for the first project, or the flight would arrive with a jolt. */
+const speedLimit = (even: number) => Math.min(CLIMB_SPEED, TOP_SPEED + BRAKE * Math.max(0, evenTime(CALM_FROM) - even))
 /** How far it trails on the way there. */
-const trailAt = (shown: number) => mix(TRAIL.free, TRAIL.calm, ramp(shown, BRAKES_FROM, CALM_FROM))
+const trailAt = (shown: number) => mix(TRAIL.climb, TRAIL.calm, ramp(shown, BRAKES_FROM, CALM_FROM))
 
-/** Where the flight can come to rest: from a card standing still until it leaves, and at the landing. */
+/** The part of a frame of the launch and the climb in which its words stand still: see `jr-fade` in journey.css. */
+const READABLE = { from: 0.3, to: 0.7 }
+/** Where the flight can come to rest: while words or a card stand still, and at the landing. */
 const RESTS = CHAPTERS.flatMap(({ id, start, frames, length }) => {
     if (id === "moon") return [{ from: moonClock(1.5), to: start + length }]
-    return id === "space" ? frames.map((frame) => ({ from: start + frame.start + MOVING, to: start + frame.start + frame.length - MOVING })) : []
+    return frames.map((frame) => {
+        const at = start + frame.start
+        if (id === "space") return { from: at + MOVING, to: at + frame.length - MOVING }
+        return { from: at + frame.length * READABLE.from, to: at + frame.length * READABLE.to }
+    })
 })
 
 /** Where to stop when the scrolling has stopped but the flight is still at `shown`, on its way to `goal`. */
@@ -56,57 +62,35 @@ function finishedChange(clock: number, way: number) {
     return change ? CALM_FROM + (way < 0 ? change.from : change.to) : null
 }
 
-/** Closes in on the goal, faster the further it is. */
-const chase = (shown: number, goal: number, dt: number) => shown + (goal - shown) * (1 - Math.exp(-dt / TRAIL.free))
-
-/** The same, but in even time, never above the speed limit, and changing speed softly. */
-function createCruise() {
-    let speed = 0
-    return {
-        stop: () => { speed = 0 },
-        /** Goes on from the speed of a step that was not its own. */
-        takeOver(from: number, to: number, dt: number) {
-            if (dt) speed = ((evenTime(to) - evenTime(from)) * 1000) / dt
-            return to
-        },
-        step(shown: number, goal: number, dt: number) {
-            const from = evenTime(shown), to = evenTime(goal), limit = speedLimit(from)
-            const wanted = clamp(((to - from) * 1000) / trailAt(shown), -limit, limit)
-            speed += (wanted - speed) * (1 - Math.exp(-dt / SOFTEN))
-            const next = from + (speed * dt) / 1000
-            return clockOf(goal > shown ? Math.min(to, next) : Math.max(to, next))
-        },
-    }
-}
-
 export function createFollower() {
-    const cruise = createCruise()
-    let shown = 0, goal = 0, way = 1, leaping = false
-    const isFree = () => leaping || Math.min(shown, goal) < CALM_FROM
-    const isBraking = () => !leaping && shown > BRAKES_FROM && goal > shown
+    let shown = 0, goal = 0, speed = 0, way = 1
+    const isBehind = (still: number) => still > STILL.stops && Math.abs(goal - shown) > NEARLY
     return {
-        /** One picture further, `dt` ms after the last, with the page scrolled to `clock`. */
+        /** One picture further, `dt` ms after the last, with the page scrolled to `clock`. Counted in even time, and changing speed softly. */
         step(clock: number, dt: number) {
-            if (Math.abs(clock - goal) > LEAP) leaping = true
             if (clock !== goal) way = Math.sign(clock - goal)
             goal = clock
-            shown = isFree() && !isBraking() ? cruise.takeOver(shown, chase(shown, goal, dt), dt) : cruise.step(shown, goal, dt)
+            const from = evenTime(shown), to = evenTime(goal), limit = speedLimit(from)
+            speed += (clamp(((to - from) * 1000) / trailAt(shown), -limit, limit) - speed) * (1 - Math.exp(-dt / SOFTEN))
+            const next = from + (speed * dt) / 1000
+            shown = clockOf(goal > shown ? Math.min(to, next) : Math.max(to, next))
             if (Math.abs(goal - shown) < 0.0004) shown = goal
-            if (Math.abs(goal - shown) < 0.03) leaping = false
             return shown
         },
+        /** Where the page is, if it stopped `still` ms ago and the flight is still far from there. */
+        leftBehind: (still: number) => (isBehind(still) ? goal : null),
+        /** Whether it is where the page is, and the scrolling is really over. */
+        hasArrived: (still: number) => still > STILL.over && goal === shown,
         /** The scrolling stopped `still` ms ago. Tells where the page belongs, if not where it is. */
         settle(still: number) {
-            if (isFree()) return null
             let place: number | null = null
-            if (still > STILL.stops && Math.abs(goal - shown) > NEARLY) place = restingPlace(shown, goal)
+            if (isBehind(still)) place = restingPlace(shown, goal)
             else if (still > STILL.finishes && goal === shown) place = finishedChange(shown, way)
             return place === null ? null : goal = place
         },
         /** Straight to `clock`, with nothing to see. */
         cut(clock: number) {
-            leaping = false
-            cruise.stop()
+            speed = 0
             return shown = goal = clock
         },
     }

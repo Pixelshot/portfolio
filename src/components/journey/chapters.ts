@@ -47,9 +47,6 @@ export const CHAPTERS = STORY.reduce<ChapterTime[]>((chapters, { id, frames }) =
 /** The flight clock at the bottom of the page. */
 export const JOURNEY_END = CHAPTERS.reduce((clock, { length }) => clock + length, 0)
 
-/** From the first project to the landing nothing moves with the scroll itself, only with the clock in follow.ts. */
-export const isSteady = (id: ChapterId) => id === "space" || id === "moon"
-
 const chapterOf = (id: ChapterId) => CHAPTERS.find((chapter) => chapter.id === id)!
 export const chapterStart = (id: ChapterId) => chapterOf(id).start
 /** The flight clock at a point of the Moon chapter: see `moonScroll`. */
