@@ -1,5 +1,6 @@
 import { clamp, distance, mix, ramp, track, type Key } from "@/lib/math"
 import { chapterStart, JOURNEY_END, LAST_OF_CLIMB, moonClock, TOUCHDOWN, UNHURRIED } from "./chapters"
+import { EXIT } from "./stroll"
 
 /**
  * The flight plan: where the rocket, camera, sky and planets are at a given flight clock.
@@ -209,8 +210,8 @@ const moonwalkAt = (clock: number) => ({
     leave: ramp(clock, 19.14, 19.31),
     /** The hatch swings open, the astronaut walks out to their spot, and the arm goes up to wave: each 0..1. */
     hatch: ramp(clock, 19.32, 19.46),
-    walk: clamp((clock - 19.43) / 1.143),
-    wave: ramp(clock, 20.5, 20.66),
+    walk: clamp((clock - 19.57) / 1.143, EXIT),
+    wave: ramp(clock, 20.64, 20.8),
     /** The flag: its pole runs up, then the cloth is drawn out. */
     pole: ramp(clock, 19.52, 19.72),
     flag: clamp((clock - 19.68) / 0.21),
