@@ -134,6 +134,9 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
   The owner asked for that, so never make it a careful step down or a drop with straight legs.
 - The boots are placed first, and the legs bend to reach them: see `footAt` in `footsteps.ts` and `scene/legs.ts`. A boot on the ground
   stays exactly where it came down while the body moves on over it. Look at the boots close up at every step after changing the walk.
+- At the end the astronaut stands between the ship and the flag, close to the pole and away from the "Contact" title: see `flagSpot` and
+  `posesFor` in `scene/landing.ts`. On a narrow phone the ship moves aside for them: `asideFor` in `scene/view.ts`. They pass the hatch
+  door on the way, so it opens wide.
 - The Moon's ground is level where the pads, the astronaut and the flag stand. Keep craters and stones off it: see `pitAt` and `CLEAR`
   in `scene/landingSite.ts`.
 - The surroundings of the pad follow Launch Complex 39A at Kennedy Space Center in the Shuttle years, about 14 feet to a unit: see

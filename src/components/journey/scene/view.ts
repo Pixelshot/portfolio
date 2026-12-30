@@ -29,6 +29,9 @@ export type Moment = {
     sunView: THREE.Vector3
 }
 
+/** How far the landed ship moves aside, as a share of half the width: on a narrow phone the astronaut and the flag need the room next to it. */
+export const asideFor = (aspect: number) => 0.08 * (1 - ramp(aspect, 0.5, 0.75))
+
 /** The camera, and the sums that turn a place on screen into a place in the world. */
 export class View {
     readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 3000)
@@ -53,6 +56,7 @@ export class View {
         const { camera, focus, size: { width, height } } = this
         this.tall = width / height < 0.9
         const shot = this.shot = cameraAt(clock, this.tall)
+        shot.x -= asideFor(camera.aspect) * ramp(clock, 19.3, 20)
         // A slow sway keeps still moments alive. It rests on the way down, so the Earth rises against a steady sky.
         const sway = 1 - ramp(clock, 18.2, 18.5) * (1 - ramp(clock, 19.3, 20))
         const az = THREE.MathUtils.degToRad(shot.az + Math.sin(time * 0.21) * 0.7 * sway), el = THREE.MathUtils.degToRad(shot.el + Math.sin(time * 0.17) * 0.35 * sway)

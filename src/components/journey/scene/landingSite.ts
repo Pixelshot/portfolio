@@ -90,7 +90,7 @@ function createGround(detail: number, heightAt: HeightAt, soil: THREE.Material) 
 }
 
 /** Kept clear of stones: where the astronaut stands and walks, and the foot of the flag. */
-const CLEAR = [{ x: -1.85, z: 2.9, r: 1.25 }, { x: -0.9, z: 1.9, r: 0.8 }, { x: 1.9, z: 2.3, r: 0.5 }]
+const CLEAR = [{ x: 0.2, z: 1.8, r: 0.8 }, { x: 1.1, z: 2.4, r: 1.1 }, { x: 2.05, z: 2.3, r: 0.5 }]
 
 /** Stones of one shape, sunk into the dust. `sizes` turns chance, 0..1, into a radius. */
 function scatterStones(shape: THREE.BufferGeometry, stone: THREE.Material, count: number, random: Random, heightAt: HeightAt, sizes: (chance: number, far: number) => number) {

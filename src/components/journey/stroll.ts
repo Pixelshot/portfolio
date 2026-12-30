@@ -55,7 +55,7 @@ export function liftAt(walk: number, sill: number) {
     return next < 0 ? 0 : between(points[next - 1], points[next], walk)
 }
 
-const LANDING = { x: -0.4, z: 1.5 }
+const LANDING = { x: 0.05, z: 1.48 }
 
 /** Where the body is on its way to `spot`, and how it faces. */
 export function strollAt(walk: number, sill: number, spot: Place) {
@@ -64,7 +64,7 @@ export function strollAt(walk: number, sill: number, spot: Place) {
     const along = (axis: keyof Place, start: number, hatch: number) =>
         track([[EXIT, start], [0.055, hatch], [0.445, LANDING[axis]], [0.712, middle[axis]], [1, spot[axis]]], walk)
     return {
-        x: along("x", 0, -0.02),
+        x: along("x", 0, 0),
         z: along("z", -0.06, 0.42),
         lift: liftAt(walk, sill),
         /** The cabin is small, so the figure starts small and reaches full size on the way to the camera. */

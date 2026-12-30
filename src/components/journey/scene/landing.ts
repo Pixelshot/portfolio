@@ -8,14 +8,21 @@ import { createFlag, FLAG_WIDTH } from "./flag"
 import { createFootShadows } from "./footShadows"
 import { createLandingSite } from "./landingSite"
 import { FOOT_LEVEL } from "./rocket"
-import { SUN, type Moment } from "./view"
+import { asideFor, SUN, type Moment } from "./view"
 
 /** The drop from the hatch to the ground. */
 const SILL = HATCH.sill - FOOT_LEVEL
 
-/** The astronaut's walk to a spot fixed on the ground, chosen so the last shot shows it beside the ship. */
+/** Where the flag stands and how big it is: as far out as the last shot has room for, with the cloth clear of the edge of the picture. */
+function flagSpot(aspect: number, tall: boolean) {
+    const edge = (tall ? 4.5 : 2.5) * aspect * (1 + asideFor(aspect)) - 0.36, size = tall ? mix(0.66, 0.85, ramp(aspect, 0.5, 0.75)) : mix(0.75, 1, ramp(aspect, 1, 1.6))
+    return { x: Math.min(tall ? 1.75 : 2.05, edge - FLAG_WIDTH * size - 0.12), z: 2.3, size }
+}
+
+/** The astronaut's walk to their spot next to the flag, on the ship's side of it. A narrow screen has them close to the pole. */
 function posesFor(camera: THREE.PerspectiveCamera, tall: boolean) {
-    const spot = tall ? { x: -1.5, z: 2 } : { x: -1.7 - 0.25 * Math.min(camera.aspect, 1.8), z: 3 }
+    const flag = flagSpot(camera.aspect, tall), beside = tall ? mix(0.38, 0.6, ramp(camera.aspect, 0.5, 0.75)) : 0.66
+    const spot = { x: flag.x - beside, z: flag.z + (tall ? 0.05 : 0.2) }
     return (walk: number) => {
         const step = strollAt(walk, SILL, spot), facing = Math.atan2(camera.position.x - step.x, camera.position.z - step.z)
         return { ...step, heading: mix(step.way * step.turn, facing, step.face) }
@@ -40,11 +47,9 @@ function createCrew(heightAt: (x: number, z: number) => number) {
             astronaut.update(time, going, wave, feet)
             shadows.update(feet, size, heightAt)
         },
-        /** The Malaysian flag goes up on the open side of the ship while the astronaut walks out on the other. */
-        raise({ flight: { pole, flag: open }, view: { camera: { aspect }, tall } }: Moment) {
-            // As far out as the last shot has room for, with the cloth clear of the edge of the picture.
-            const edge = (tall ? 4.5 : 2.5) * aspect - 0.36, size = tall ? mix(0.66, 0.85, ramp(aspect, 0.5, 0.75)) : mix(0.75, 1, ramp(aspect, 1, 1.6))
-            const x = Math.min(tall ? 1.55 : 1.9, edge - FLAG_WIDTH * size - 0.12), z = 2.3
+        /** The Malaysian flag goes up while the astronaut is still at the hatch, and flies by the time they get to it. */
+        raise({ flight: { pole, flag: open }, view: { camera, tall } }: Moment) {
+            const { x, z, size } = flagSpot(camera.aspect, tall)
             flag.group.position.set(x, heightAt(x, z), z)
             flag.group.rotation.y = -0.12
             flag.update(pole, open, size)

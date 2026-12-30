@@ -15,7 +15,7 @@ const EARTH_START = -0.35
 /** The line from pole to pole on the Earth's own map. */
 const POLES = new THREE.Vector3(0, 1, 0)
 /** Where it hangs over the landing site, how big and how far away. */
-const OVERHEAD = { depth: 900, wide: { x: -0.12, y: 0.62, radius: 38 }, tall: { x: -0.42, y: 0.72, radius: 26 } }
+const OVERHEAD = { depth: 900, wide: { x: -0.12, y: 0.62, radius: 38 }, tall: { x: -0.48, y: 0.72, radius: 26 } }
 
 type Earth = ReturnType<typeof createEarth>
 

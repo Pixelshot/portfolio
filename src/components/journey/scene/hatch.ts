@@ -55,7 +55,8 @@ export function createHatch(materials: Materials) {
         hull: new THREE.Group().add(...createDoorway(materials), cabin, door),
         open(amount: number) {
             cabin.visible = amount > 0
-            door.rotation.y = amount * 1.95
+            // Wide enough to be out of the way: the astronaut leaves on this side.
+            door.rotation.y = amount * 2.35
         },
     }
 }
