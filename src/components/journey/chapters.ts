@@ -57,11 +57,10 @@ const stop = (id: string, label: string, chapter: ChapterId, frame: number, from
     return { id, label, chapter, frame, at, clock: start + at, from: start + frames[from].start }
 }
 
-/** Nav links in the order of the menu: where in its chapter each one goes, and the clock from which it counts as current. */
+/** Nav links, in the menu as on the page: where in its chapter each one goes, and the clock from which it counts as current. */
 export const STOPS = [
-    stop("experience", "Experience", "background", 1),
-    // On the way it comes before the experience.
     stop("about", "About", "background", 0),
+    stop("experience", "Experience", "background", 1),
     stop("projects", "Projects", "space", 0),
     stop("contributions", "Contributions", "space", 1 + FIRST_CONTRIBUTION),
     // Current from the descent on, but the link goes to the landing.
