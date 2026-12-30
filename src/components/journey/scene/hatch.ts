@@ -56,7 +56,7 @@ export function createHatch(materials: Materials) {
         open(amount: number) {
             cabin.visible = amount > 0
             // Wide enough to be out of the way: the astronaut leaves on this side.
-            door.rotation.y = amount * 2.35
+            door.rotation.y = amount * 2.8
         },
     }
 }

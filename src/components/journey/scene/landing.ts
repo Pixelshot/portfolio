@@ -25,7 +25,7 @@ function posesFor(camera: THREE.PerspectiveCamera, tall: boolean) {
     const spot = { x: flag.x - beside, z: flag.z + (tall ? 0.05 : 0.2) }
     return (walk: number) => {
         const step = strollAt(walk, SILL, spot), facing = Math.atan2(camera.position.x - step.x, camera.position.z - step.z)
-        return { ...step, heading: mix(step.way * step.turn, facing, step.face) }
+        return { ...step, heading: mix(step.heading, facing, step.face) }
     }
 }
 

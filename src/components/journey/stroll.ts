@@ -55,23 +55,26 @@ export function liftAt(walk: number, sill: number) {
     return next < 0 ? 0 : between(points[next - 1], points[next], walk)
 }
 
-const LANDING = { x: 0.05, z: 1.48 }
+/** Where they stand in the open hatch as they push off, and how far out they come down: on the way to the spot already, not straight ahead. */
+const HATCHWAY = { x: 0, z: 0.42 }
+const landingFor = (spot: Place): Place => ({ x: spot.x * 0.35, z: 1.46 })
+/** Which way it is from one place to another. */
+const wayFrom = (from: Place, to: Place) => Math.atan2(to.x - from.x, to.z - from.z)
 
 /** Where the body is on its way to `spot`, and how it faces. */
 export function strollAt(walk: number, sill: number, spot: Place) {
-    const middle = { x: mix(LANDING.x, spot.x, 0.52), z: mix(LANDING.z, spot.z, 0.52) }
+    const landing = landingFor(spot), middle = { x: mix(landing.x, spot.x, 0.52), z: mix(landing.z, spot.z, 0.52) }
     // One flowing line through all of it: the body never stops or changes speed at once between two steps.
-    const along = (axis: keyof Place, start: number, hatch: number) =>
-        track([[EXIT, start], [0.055, hatch], [0.445, LANDING[axis]], [0.712, middle[axis]], [1, spot[axis]]], walk)
+    const along = (axis: keyof Place, start: number) =>
+        track([[EXIT, start], [0.055, HATCHWAY[axis]], [0.445, landing[axis]], [0.712, middle[axis]], [1, spot[axis]]], walk)
     return {
-        x: along("x", 0, 0),
-        z: along("z", -0.06, 0.42),
+        x: along("x", 0),
+        z: along("z", -0.06),
         lift: liftAt(walk, sill),
         /** The cabin is small, so the figure starts small and reaches full size on the way to the camera. */
         size: mix(0.64, 0.92, ramp(walk, 0.14, 0.9)),
-        /** The way to the spot, which is where a loping person looks. They turn to it in the air (`turn` 1), and to the visitor with the last steps. */
-        way: Math.atan2(spot.x - LANDING.x, spot.z - LANDING.z),
-        turn: 0.45 * ramp(walk, -0.02, 0.2) + 0.25 * ramp(walk, 0.2, 0.4) + 0.3 * ramp(walk, 0.49, 0.66),
+        /** They always face the way they go, or the legs would open sideways. With the last steps they turn to the visitor (`face` 1). */
+        heading: mix(wayFrom(HATCHWAY, landing) * ramp(walk, -0.06, 0.12), wayFrom(landing, spot), ramp(walk, 0.4, 0.6)),
         face: ramp(walk, 0.76, 0.98),
         /** 1 while loping: leaning into it, with the arms out for balance. */
         going: ramp(walk, -0.02, 0.14) * (1 - ramp(walk, 0.84, 0.99)),
