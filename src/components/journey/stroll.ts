@@ -1,84 +1,135 @@
-import { mix, ramp, track, type Key } from "@/lib/math"
+import { ease, mix, ramp, track } from "@/lib/math"
 
 /** The hatch, in stack heights, and half its width as an angle around the hull. It faces the way the ship lands: +z. */
 export const HATCH = { sill: 8.02, top: 9.44, half: 0.56 }
 
 type Place = { x: number; z: number }
-/** The astronaut at one moment: where they are, which way they face, how big they are, and how far they are into a bound. */
-export type Pose = Place & { heading: number; size: number; air: number; lead: number }
+/** The astronaut at one moment: where they are, which way they face, and how big they are. */
+export type Pose = Place & { heading: number; size: number }
 
 /**
- * The astronaut's way out, 0..1: a step to the open hatch, a slow jump down to the ground, then two low-gravity bounds to
- * their spot. A bound takes about a second. Quicker looks funny, and much lower looks like no Moon at all.
- *
- * These are the moments the feet stand: `under` is when the body is right above them, and `split` how far one is ahead.
+ * The astronaut's way out, 0..1: a step to the open hatch, a slow jump down to the ground, then a lope to their spot. That is how
+ * most of the Apollo crews got around: push off with one foot, float ahead, land on the other. Never both feet at once, as that
+ * looks like jumping on the spot. A step takes about a second. Quicker looks funny, and much lower looks like no Moon at all.
  */
-const STANDS = [
-    { at: 0, under: 0, split: 0 }, { at: 0.13, under: 0.13, split: 0.03 }, { at: 0.42, under: 0.42, split: 0.06 },
-    { at: 0.69, under: 0.69, split: 0.1 }, { at: 0.92, under: 1, split: 0.03 },
+
+/** When both feet are off the ground, and how far the body then rises above a straight line. In between, one leg carries it. */
+const FLOATS = [{ from: 0.17, to: 0.4, rise: 0.3 }, { from: 0.49, to: 0.675, rise: 0.45 }, { from: 0.75, to: 0.895, rise: 0.29 }]
+/** How low the body is as a foot comes down in front of it. */
+const LANDS = -0.05
+
+/** When each foot is on the ground, and the moment the body passes over it. The left one leads on the way down, then they take turns. */
+type Stand = { from: number; to: number; over: number }
+const STANDS: Record<"left" | "right", readonly Stand[]> = {
+    left: [
+        { from: -1, to: 0.02, over: 0 }, { from: 0.08, to: 0.17, over: 0.12 },
+        { from: 0.4, to: 0.49, over: 0.445 }, { from: 0.895, to: 2, over: 1 },
+    ],
+    right: [
+        { from: -1, to: 0.06, over: 0 }, { from: 0.12, to: 0.165, over: 0.14 },
+        { from: 0.42, to: 0.462, over: 0.4 }, { from: 0.675, to: 0.75, over: 0.712 }, { from: 0.975, to: 2, over: 1 },
+    ],
+}
+
+/** A value at a moment, and how fast it changes there. */
+type Point = readonly [at: number, value: number, speed: number]
+
+/** The smoothest way from one point to the next. Between the ends of a throw it is exactly the arc that a thrown thing makes. */
+function between([t0, a, v0]: Point, [t1, b, v1]: Point, t: number) {
+    const span = t1 - t0, u = (t - t0) / span, back = 1 - u
+    return back * back * ((1 + 2 * u) * a + u * span * v0) + u * u * ((3 - 2 * u) * b - back * span * v1)
+}
+
+/** The body's height at each start and end of a float. It leaves and lands at the speed of the throw, so the knees give way just as much. */
+const heights = (sill: number): Point[] => [
+    [0, sill, 0], [0.08, sill, 0],
+    ...FLOATS.flatMap(({ from, to, rise }, i): Point[] => {
+        const start = i ? 0 : sill, falls = LANDS - start, span = to - from
+        return [[from, start, (falls + 4 * rise) / span], [to, LANDS, (falls - 4 * rise) / span]]
+    }),
+    [1, 0, 0],
 ]
-/** The feet hold their spot for this part of the way to the next stand: a little longer than they are on the ground. */
-const HOLDS = 0.14
-/** Before this the feet are still over the floor of the ship. */
-const JUMP = 0.2
 
-/** The body sinks as the knees take its weight at every landing, and rises again. `sill` is the drop from the hatch to the ground. */
-const liftAt = (walk: number, sill: number) => track([
-    [0, sill], [0.13, sill - 0.05], [0.17, sill], [0.42, -0.12], [0.555, 0.42], [0.69, -0.1], [0.805, 0.26], [0.92, -0.09], [1, 0],
-], walk)
+function liftAt(walk: number, sill: number) {
+    const points = heights(sill), next = points.findIndex(([at]) => at > walk)
+    return next < 0 ? 0 : between(points[next - 1], points[next], walk)
+}
 
-/** 0 while standing, 1 at the top of a bound. */
-const AIR: Key[] = [[0, 0], [0.065, 0.35], [0.13, 0], [0.275, 1], [0.42, 0], [0.555, 1], [0.69, 0], [0.805, 1], [0.92, 0]]
+const LANDING = { x: -0.12, z: 1.5 }
 
+/** Where the body is on its way to `spot`, and how it faces. */
 export function strollAt(walk: number, sill: number, spot: Place) {
-    const landing = { x: -0.12, z: 1.5 }, middle = { x: mix(landing.x, spot.x, 0.52), z: mix(landing.z, spot.z, 0.6) }
+    const middle = { x: mix(LANDING.x, spot.x, 0.52), z: mix(LANDING.z, spot.z, 0.52) }
     // One flowing line through all of it: the body never stops or changes speed at once between two steps.
     const along = (axis: keyof Place, start: number, hatch: number) =>
-        track([[0, start], [0.13, hatch], [0.42, landing[axis]], [0.69, middle[axis]], [1, spot[axis]]], walk)
+        track([[0, start], [0.13, hatch], [0.445, LANDING[axis]], [0.712, middle[axis]], [1, spot[axis]]], walk)
     return {
         x: along("x", 0, 0),
         z: along("z", -0.06, 0.42),
         lift: liftAt(walk, sill),
-        air: track(AIR, walk),
-        /** Which foot goes first. They take turns. */
-        lead: STANDS.filter(({ at }) => walk >= at).length % 2 ? -1 : 1,
         /** The cabin is small, so the figure starts small and reaches full size on the way to the camera. */
         size: mix(0.64, 0.92, ramp(walk, 0.14, 0.9)),
-        /** Turned toward the spot during the first bound (1), then toward the visitor (`face` 1). Always in the air, never on the feet. */
-        turn: ramp(walk, 0.45, 0.66),
-        face: ramp(walk, 0.72, 0.89),
+        /** The way to the spot, which is where a loping person looks. They turn to it in the air (`turn` 1), and to the visitor with the last steps. */
+        way: Math.atan2(spot.x - LANDING.x, spot.z - LANDING.z),
+        turn: 0.7 * ramp(walk, 0.2, 0.4) + 0.3 * ramp(walk, 0.49, 0.66),
+        face: ramp(walk, 0.76, 0.98),
+        /** 1 while loping: leaning into it, with the arms out for balance. */
+        going: ramp(walk, 0.36, 0.5) * (1 - ramp(walk, 0.84, 0.99)),
     }
 }
-
-/** The stand nearest to this moment, and how firmly the feet are on it: 1 while they carry the weight, 0 halfway a bound. */
-function standAt(walk: number) {
-    const i = STANDS.reduce((best, { at }, j) => (Math.abs(walk - at) < Math.abs(walk - STANDS[best].at) ? j : best), 0)
-    const stand = STANDS[i], next = STANDS[walk < stand.at ? i - 1 : i + 1]
-    return { stand, hold: next ? 1 - ramp(Math.abs(walk - stand.at) / Math.abs(next.at - stand.at), HOLDS, 0.42) : 1 }
-}
-
-/** The spot under one leg, `ahead` of the body. */
-const under = ({ x, z, heading, size }: Pose, side: number, ahead: number) => ({
-    x: x + size * (Math.cos(heading) * side * 0.14 + Math.sin(heading) * ahead),
-    z: z + size * (Math.cos(heading) * ahead - Math.sin(heading) * side * 0.14),
-})
 
 type Walker = { poseAt: (walk: number) => Pose; heightAt: (x: number, z: number) => number; sill: number }
+type Side = -1 | 1
 
-/** Where one boot is. On the ground it stays exactly where it came down, and the body moves on over it. In the air it swings along. */
-export function footAt(walk: number, side: number, { poseAt, heightAt, sill }: Walker) {
-    const { stand, hold } = standAt(walk), pose = poseAt(walk), before = walk < stand.at, planted = poseAt(stand.under)
-    // The leg that swings forward now is the one that lands in front.
-    const ahead = side * pose.lead < 0, front = side * poseAt(stand.at - 0.01).lead < 0
-    const down = under(planted, side, front ? stand.split : -stand.split), swung = under(pose, side, pose.air * (ahead ? 0.4 : -0.24))
-    const floor = heightAt(down.x, down.z) + (walk < JUMP ? sill : 0)
-    // It hangs from the body with the knee drawn up, and is on the ground as soon as the leg can reach. The front one is there first.
-    const hanging = heightAt(pose.x, pose.z) + liftAt(walk, sill) + (ahead ? 0.14 : 0.19) * Math.sqrt(pose.air) * pose.size
-    // Off over the toes, and down on the heel.
-    const pitch = 4 * hold * (1 - hold) * (before ? -0.2 : 0.55)
-    return {
-        x: mix(swung.x, down.x, hold), z: mix(swung.z, down.z, hold),
-        y: Math.max(floor, hanging) + Math.abs(pitch) * 0.2 * pose.size,
-        heading: mix(pose.heading, planted.heading, hold), pitch,
+/** The spot that a foot stands on: right under the body as it passes, a little to the side. Before the jump that is the floor of the ship. */
+function spotOf({ over, to }: Stand, side: Side, { poseAt, heightAt, sill }: Walker) {
+    const { x, z, heading, size } = poseAt(over), aside = side * 0.13 * size
+    const spot = { x: x + Math.cos(heading) * aside, z: z - Math.sin(heading) * aside }
+    return { ...spot, heading, floor: heightAt(spot.x, spot.z) + (to < 0.2 ? sill : 0) }
+}
+
+/** How far the toes point down as the foot leaves, and up as it comes down. */
+const TOES = { leaves: 0.6, lands: -0.22 }
+
+/** Heel first, then flat, and off over the toes. */
+function pitchOn({ from, to }: Stand, walk: number) {
+    const flat = from + (to - from) * 0.35, lands = Math.min(flat, from + 0.022), leaves = Math.max(flat, to - 0.045)
+    return TOES.lands * (1 - ramp(walk, from, lands)) + TOES.leaves * ramp(walk, leaves, to)
+}
+
+/** Tilted, a boot stands on its heel or toes, so its middle is higher. */
+const onEdge = (pitch: number, size: number) => Math.abs(Math.sin(pitch)) * 0.15 * size
+
+/** The higher of two heights, with the corner between them rounded off by `soft`. */
+const higher = (a: number, b: number, soft: number) => (a + b + Math.hypot(a - b, soft)) / 2
+
+/** How much further than the ground asks for the legs open in the air: first behind, then ahead. */
+const STRIDE = 0.17
+
+/** A foot in the air on its way from one stand to the next. It stays behind at first, swings through under the body, and reaches ahead. */
+function swing(walk: number, [last, next]: readonly [Stand, Stand], side: Side, walker: Walker) {
+    const from = spotOf(last, side, walker), to = spotOf(next, side, walker), { poseAt, heightAt, sill } = walker
+    const pose = poseAt(walk), part = (walk - last.to) / (next.from - last.to), high = Math.sin(part * Math.PI)
+    // Seen from the body the ground moves back, so a foot that leaves it or lands on it does too.
+    const seen = (axis: keyof Place, at: number, spot: Place): Point => {
+        const step = 0.004, speed = (poseAt(at + step)[axis] - poseAt(at - step)[axis]) / (2 * step)
+        return [at, spot[axis] - poseAt(at)[axis], -speed]
     }
+    const open = STRIDE * pose.size * -Math.sin(part * 2 * Math.PI) * high, facing = { x: Math.sin(pose.heading), z: Math.cos(pose.heading) }
+    const along = (axis: keyof Place) => pose[axis] + between(seen(axis, last.to, from), seen(axis, next.from, to), walk) + open * facing[axis]
+    // It hangs from the body with the knee drawn up, and never touches the ground on the way.
+    const hanging = heightAt(pose.x, pose.z) + liftAt(walk, sill) - LANDS * part + 0.1 * high * pose.size
+    const pitch = mix(TOES.leaves, TOES.lands, ease(part)), floor = mix(from.floor, to.floor, ramp(part, 0, 0.25))
+    return {
+        x: along("x"), z: along("z"), y: higher(hanging, floor + 0.08 * high, 0.1 * high) + onEdge(pitch, pose.size),
+        heading: mix(from.heading, to.heading, ease(part)), pitch,
+    }
+}
+
+/** Where one boot is. On the ground it stays exactly where it came down, and the body moves on over it. */
+export function footAt(walk: number, side: Side, walker: Walker) {
+    const stands = STANDS[side < 0 ? "right" : "left"], i = stands.findLastIndex(({ from }) => walk >= from), stand = stands[i]
+    if (walk > stand.to) return swing(walk, [stand, stands[i + 1]], side, walker)
+    const { floor, ...spot } = spotOf(stand, side, walker), pitch = pitchOn(stand, walk)
+    return { ...spot, y: floor + onEdge(pitch, walker.poseAt(walk).size), pitch }
 }

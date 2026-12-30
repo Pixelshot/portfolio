@@ -85,14 +85,25 @@ function createArm(materials: Materials, side: Side) {
 
 type Arm = ReturnType<typeof createArm>
 
-/** A suit is stiff: the wave is slow, mostly from the elbow. The other arm just hangs. */
-function poseArms(waving: Arm, resting: Arm, time: number, air: number, wave: number) {
-    const beat = Math.sin(time * 3.4)
-    waving.shoulder.rotation.set(mix(-0.12 - air * 0.4, -0.12, wave), 0, mix(-0.13 - air * 0.6, -1.95 + beat * 0.03, wave))
-    waving.elbow.rotation.set(mix(-0.4, -0.05, wave), 0, mix(-0.1, -0.92 + beat * 0.26, wave))
+type Moves = {
+    /** Seconds, for what never quite stands still. */
+    time: number
+    /** 1 while loping, 0 while standing. */
+    going: number
+    /** How far the left foot is ahead of the right one, against the longest stride. */
+    stride: number
+    /** 1 with the arm up. */
+    wave: number
+}
+
+/** A suit is stiff: the wave is slow, mostly from the elbow. While loping the arms are held out for balance and swing against the legs. */
+function poseArms(waving: Arm, resting: Arm, { time, going, stride, wave }: Moves) {
+    const beat = Math.sin(time * 3.4), swung = stride * going * 0.42, out = going * 0.24, bent = going * 0.35
+    waving.shoulder.rotation.set(-0.12 - swung * (1 - wave), 0, mix(-0.13 - out, -1.95 + beat * 0.03, wave))
+    waving.elbow.rotation.set(mix(-0.4 - bent, -0.05, wave), 0, mix(-0.1, -0.92 + beat * 0.26, wave))
     waving.wrist.rotation.z = beat * 0.1 * wave
-    resting.shoulder.rotation.set(-0.08 + air * 0.3, 0, 0.13 + wave * 0.14 + air * 0.6)
-    resting.elbow.rotation.set(-0.42, 0, -0.1)
+    resting.shoulder.rotation.set(-0.08 + swung, 0, 0.13 + wave * 0.14 + out)
+    resting.elbow.rotation.set(-0.42 - bent, 0, -0.1)
 }
 
 /** An astronaut in a full surface suit with the gold visor down: about 2 units tall, facing +z, boots at y = 0. */
@@ -106,15 +117,16 @@ export function createAstronaut(sun: THREE.Vector3) {
     const group = new THREE.Group().add(body)
     return {
         group,
-        /** Poses the figure once `group` is in its place: `air` is how high they are in a bound, `wave` 0..1 raises the arm. */
-        update(time: number, air: number, wave: number, feet: readonly Foot[]) {
-            // A heavy backpack: the wearer leans forward a little to stay balanced.
-            body.rotation.set(0.05 + air * 0.14 + Math.sin(time * 1.3) * 0.005, 0, Math.sin(time * 0.9) * 0.008 * wave)
+        /** Poses the figure once `group` is in its place: `going` is 1 while loping, `wave` 0..1 raises the arm. */
+        update(time: number, going: number, wave: number, feet: readonly Foot[]) {
+            // A heavy backpack: the wearer leans forward a little to stay balanced, and more to get ahead.
+            body.rotation.set(0.05 + going * 0.15 + Math.sin(time * 1.3) * 0.005, 0, Math.sin(time * 0.9) * 0.008 * wave)
             group.updateMatrix()
             body.updateMatrix()
             toBody.multiplyMatrices(group.matrix, body.matrix).invert()
             legs.forEach((leg, i) => poseLeg(leg, feet[i], group.scale.x, toBody))
-            poseArms(waving, resting, time, air, wave)
+            const [rightAt, leftAt] = feet.map(({ x, y, z }) => new THREE.Vector3(x, y, z).applyMatrix4(toBody).z)
+            poseArms(waving, resting, { time, going, stride: THREE.MathUtils.clamp((leftAt - rightAt) / 0.7, -1, 1), wave })
             helmet.rotation.y = Math.sin(time * 0.6) * 0.04
         },
     }

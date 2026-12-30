@@ -17,7 +17,7 @@ function posesFor(camera: THREE.PerspectiveCamera, tall: boolean) {
     const spot = tall ? { x: -1.5, z: 2 } : { x: -1.7 - 0.25 * Math.min(camera.aspect, 1.8), z: 3 }
     return (walk: number) => {
         const step = strollAt(walk, SILL, spot), facing = Math.atan2(camera.position.x - step.x, camera.position.z - step.z)
-        return { ...step, heading: mix(-0.75 * step.turn, facing, step.face) }
+        return { ...step, heading: mix(step.way * step.turn, facing, step.face) }
     }
 }
 
@@ -26,17 +26,17 @@ function createCrew(heightAt: (x: number, z: number) => number) {
     const astronaut = createAstronaut(SUN), shadows = createFootShadows(), flag = createFlag()
     return {
         groups: [astronaut.group, shadows.group, flag.group],
-        /** The astronaut climbs out of the hatch, bounds to a spot in the open, then waves at the visitor. */
+        /** The astronaut climbs out of the hatch, lopes to a spot in the open, then waves at the visitor. */
         walk({ time, flight: { hatch, walk, wave }, view: { camera, tall } }: Moment) {
             const { group } = astronaut
             shadows.group.visible = group.visible = hatch > 0
             if (!group.visible) return
-            const poseAt = posesFor(camera, tall), { x, z, lift, size, heading, air } = poseAt(walk)
+            const poseAt = posesFor(camera, tall), { x, z, lift, size, heading, going } = poseAt(walk)
             group.position.set(x, heightAt(x, z) + lift, z)
             group.scale.setScalar(size)
             group.rotation.y = heading
-            const feet = [-1, 1].map((side) => footAt(walk, side, { poseAt, heightAt, sill: SILL }))
-            astronaut.update(time, air, wave, feet)
+            const feet = ([-1, 1] as const).map((side) => footAt(walk, side, { poseAt, heightAt, sill: SILL }))
+            astronaut.update(time, going, wave, feet)
             shadows.update(feet, size, heightAt)
         },
         /** The Malaysian flag goes up on the open side of the ship while the astronaut walks out on the other. */
