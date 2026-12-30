@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { mix } from "@/lib/math"
+import { clamp, mix } from "@/lib/math"
 import { createLeg, poseLeg, type Foot } from "./legs"
 import { lay, solid } from "./mesh"
 import { ball, band, box, cloth, createHelmet } from "./suit"
@@ -126,7 +126,7 @@ export function createAstronaut(sun: THREE.Vector3) {
             toBody.multiplyMatrices(group.matrix, body.matrix).invert()
             legs.forEach((leg, i) => poseLeg(leg, feet[i], group.scale.x, toBody))
             const [rightAt, leftAt] = feet.map(({ x, y, z }) => new THREE.Vector3(x, y, z).applyMatrix4(toBody).z)
-            poseArms(waving, resting, { time, going, stride: THREE.MathUtils.clamp((leftAt - rightAt) / 0.7, -1, 1), wave })
+            poseArms(waving, resting, { time, going, stride: clamp((leftAt - rightAt) / 0.7, -1, 1), wave })
             helmet.rotation.y = Math.sin(time * 0.6) * 0.04
         },
     }

@@ -49,7 +49,7 @@ const RESTS = CHAPTERS.flatMap(({ id, start, frames, length }) => {
 })
 
 /** Where to stop when the scrolling has stopped but the flight is still at `shown`, on its way to `goal`. */
-export function restingPlace(shown: number, goal: number) {
+function restingPlace(shown: number, goal: number) {
     const onward = shown + Math.sign(goal - shown) * GLIDE
     if (RESTS.some(({ from, to }) => shown >= from && shown <= to)) return onward
     if (goal > shown) return Math.min(goal, RESTS.find(({ from }) => from > shown)?.from ?? goal)

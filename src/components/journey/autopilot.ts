@@ -1,12 +1,10 @@
 import { JOURNEY_END } from "./chapters"
 import { clockOf, evenTime } from "./evenPace"
 import { TOP_SPEED } from "./follow"
+import { HANDS_ON } from "./scrolling"
 import { createTrip } from "./trip"
 
 /** Flies for the visitor: the whole journey after a press of play, or a trip to a menu link. Scrolling takes over from both. */
-
-/** Everything a visitor does to take over the scrolling. */
-const TAKE_OVER = ["wheel", "touchstart", "pointerdown", "keydown"]
 
 /** How long play takes to get up to speed, and to come to a stop again, in ms. */
 const SOFTEN = 350
@@ -53,7 +51,7 @@ function createPlayer(onPlaying: (playing: boolean) => void) {
 /** `onPlaying` hears when play starts and when it stops, whatever the reason. `signal` ends the listening for scrolling. */
 export function createAutopilot(signal: AbortSignal, onPlaying: (playing: boolean) => void) {
     const trip = createTrip(), player = createPlayer(onPlaying)
-    for (const act of TAKE_OVER) window.addEventListener(act, (event) => {
+    for (const act of HANDS_ON) window.addEventListener(act, (event) => {
         trip.stop()
         if (!isPress(event)) player.stop()
     }, { passive: true, signal })

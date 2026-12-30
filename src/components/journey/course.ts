@@ -48,14 +48,16 @@ const Y = { wide: heights(LANE.wide, -0.56, 0), tall: heights(LANE.tall, -0.5, 0
 /** The picture: whether it is taller than it is wide, and the part of its height that the browser's bars never cover. */
 export type Screen = { tall: boolean; visible: number }
 
+const shapeOf = ({ tall }: Screen) => (tall ? "tall" : "wide")
+
 /** Lifts what flies low, so that the bottom lane is as far above the browser's bars as it is above the edge without them. */
-function aboveBars(y: number, { tall, visible }: Screen) {
-    const { bottom } = LANE[tall ? "tall" : "wide"]
-    return y < 0 ? y + (y / bottom) * (1 - bottom) * (1 - visible) : y
+function aboveBars(y: number, screen: Screen) {
+    const { bottom } = LANE[shapeOf(screen)]
+    return y < 0 ? y + (y / bottom) * (1 - bottom) * (1 - screen.visible) : y
 }
 
 export function shipAt(clock: number, screen: Screen) {
-    const shape = screen.tall ? "tall" : "wide", y = track(Y[shape], clock)
+    const shape = shapeOf(screen), y = track(Y[shape], clock)
     // It sets off from where the climb left it.
     return { x: track(X[shape], clock), y: mix(y, aboveBars(y, screen), ramp(clock, COURSE.from, STOPS[0].from)) }
 }
@@ -63,7 +65,7 @@ export function shipAt(clock: number, screen: Screen) {
 /** The way the nose points, in radians up from level: the climb rate against the speed ahead. */
 export function headingAt(clock: number, screen: Screen, aspect: number) {
     const step = 0.03, before = shipAt(clock - step, screen), after = shipAt(clock + step, screen)
-    const up = (after.y - before.y) / (2 * step), ahead = (after.x - before.x) / (2 * step) + AHEAD[screen.tall ? "tall" : "wide"]
+    const up = (after.y - before.y) / (2 * step), ahead = (after.x - before.x) / (2 * step) + AHEAD[shapeOf(screen)]
     return Math.atan2(up, Math.max(2, ahead) * Math.max(aspect, 0.8))
 }
 
@@ -89,7 +91,7 @@ export const HAZARDS: readonly Rock[] = [
 
 /** Where a rock is on screen, and how big. A narrow window gets smaller rocks, arriving a touch later. */
 export const rockAt = (rock: Rock, clock: number, screen: Screen) => ({
-    x: (rock.at + (screen.tall ? 0.08 : 0) - clock) * SPEED[screen.tall ? "tall" : "wide"] * rock.near,
+    x: (rock.at + (screen.tall ? 0.08 : 0) - clock) * SPEED[shapeOf(screen)] * rock.near,
     y: aboveBars(rock.y, screen),
     size: rock.size * (screen.tall ? 0.55 : 1),
 })
@@ -103,7 +105,7 @@ export function staysClear(rock: Rock) {
     for (const [tall, aspect] of [[false, 1.6], [true, 0.5]] as const) {
         const screen = { tall, visible: 1 }
         // Only while it is on screen.
-        const reach = 1.6 / (SPEED[tall ? "tall" : "wide"] * rock.near)
+        const reach = 1.6 / (SPEED[shapeOf(screen)] * rock.near)
         for (let clock = Math.max(COURSE.from, rock.at - reach); clock < Math.min(COURSE.to, rock.at + reach); clock += 0.02) {
             const ship = shipAt(clock, screen), { x, y, size } = rockAt(rock, clock, screen)
             if (Math.hypot((x - ship.x) * aspect, y - ship.y) < size + 0.13) return false

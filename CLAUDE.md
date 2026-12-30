@@ -95,11 +95,13 @@ All in `src/components/journey`.
 | `trip.ts` | The flight a menu link makes |
 | `autopilot.ts` | Play, trips, and when scrolling takes over from them |
 | `PlayButton.tsx` | The small play button, and what every play button says |
+| `scrolling.ts` | What the visitor and the browser do to the page |
 | `pageDrive.ts` | Reads the scroll from the page and writes back what changed |
 | `flightView.ts` | Loads, sizes and paints the 3D view |
 | `Heading.tsx`, `Statements.tsx`, `ExternalLink.tsx` | Titles, descriptions and links, shared by all chapters |
 | `gallery.ts` | Loads a project's screenshots and shows the right one |
 | `course.ts` | The ship's path and the asteroids in the crossing |
+| `stroll.ts`, `footsteps.ts` | The astronaut's way out of the ship, and where each boot is |
 | `flight.ts` | Camera, rocket, sky and planets at each moment |
 | `scene/` | The 3D models and shaders |
 | `Countdown.tsx` | The launch count over the pad |
@@ -127,10 +129,10 @@ square, so keep what matters there. Give a new picture a new file name, or apps 
 - Fine detail on surfaces is painted in the shader or from a picture with smaller copies (`rubbleTexture`, `groundTexture`). Raised
   ribs or grain finer than a pixel shimmer: that is why the engine bells have painted ribs, and Moon dust loses its grain far away.
 - The astronaut lopes, as the Apollo crews did: push off with one foot, float ahead, land on the other. Never both feet at once, as that
-  looks like jumping on the spot. `FLOATS` and `STANDS` in `stroll.ts` say when. In the air the body makes the arc of a thrown thing.
+  looks like jumping on the spot. `LEAP` and `LOPES` in `stroll.ts` say when, and `STANDS` in `footsteps.ts` which foot. In the air the body makes the arc of a thrown thing.
   The way out of the hatch is the same leap as the ones on the ground, only longer: crouch, spring up, legs split, lean into the turn.
   The owner asked for that, so never make it a careful step down or a drop with straight legs.
-- The boots are placed first, and the legs bend to reach them: see `footAt` in `stroll.ts` and `scene/legs.ts`. A boot on the ground
+- The boots are placed first, and the legs bend to reach them: see `footAt` in `footsteps.ts` and `scene/legs.ts`. A boot on the ground
   stays exactly where it came down while the body moves on over it. Look at the boots close up at every step after changing the walk.
 - The Moon's ground is level where the pads, the astronaut and the flag stand. Keep craters and stones off it: see `pitAt` and `CLEAR`
   in `scene/landingSite.ts`.

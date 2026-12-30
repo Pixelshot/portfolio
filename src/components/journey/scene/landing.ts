@@ -1,6 +1,7 @@
 import type * as THREE from "three"
 import { mix, ramp } from "@/lib/math"
-import { footAt, HATCH, strollAt } from "../stroll"
+import { footAt } from "../footsteps"
+import { HATCH, strollAt } from "../stroll"
 import { createAstronaut } from "./astronaut"
 import { markSolid } from "./depth"
 import { createFlag, FLAG_WIDTH } from "./flag"

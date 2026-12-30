@@ -6,7 +6,8 @@ import { Countdown, showCount } from "./Countdown"
 import { countdownAt, telemetryAt } from "./flight"
 import { FlightView } from "./flightView"
 import { Readout, showReading } from "./Readout"
-import { CLOCK_EVENT, type Flight } from "./useJourneyScroll"
+import { CLOCK_EVENT } from "./scrolling"
+import type { Flight } from "./useJourneyScroll"
 
 /** The live 3D view behind the whole page, plus the count and the flight readout that belong to it. */
 export function SpaceCanvas({ flight }: { flight: RefObject<Flight | null> }) {
